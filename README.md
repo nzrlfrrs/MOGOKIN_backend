@@ -3,7 +3,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Laravel-11.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 11" />
   <img src="https://img.shields.io/badge/Flutter-3.x-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
-  <img src="https://img.shields.io/badge/MySQL-8.3-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Auth-Laravel%20Sanctum-orange?style=for-the-badge" alt="Sanctum" />
   <img src="https://img.shields.io/badge/Project-PBL%20Polines-brightgreen?style=for-the-badge" alt="PBL" />
 </p>
@@ -27,7 +27,7 @@ Proyek ini dikembangkan dalam rangka tugas **Project Based Learning (PBL-202601-
 ## 🛠️ Tech Stack & Arsitektur
 - **Mobile Frontend:** Flutter (GoRouter, Dio, State Management)
 - **Backend REST API:** Laravel 11 + Laravel Sanctum (Token-Based Authentication)
-- **Database:** MySQL 8.3 Native Relational Database
+- **Database:** PostgreSQL (Relational Database)
 - **Location Algorithm:** Formula Haversine (Pencarian montir terdekat berbasis GPS)
 - **Cloud Notification:** Firebase Cloud Messaging (FCM)
 
