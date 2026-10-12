@@ -21,6 +21,8 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'string', 'in:user,mitra'],
             'phone' => ['nullable', 'string', 'max:20'],
+            'workshop_name' => ['nullable', 'string', 'max:150'],
+            'workshop_address' => ['nullable', 'string'],
         ], [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -47,6 +49,8 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'role' => $request->role,
             'phone' => $request->phone,
+            'workshop_name' => $request->workshop_name,
+            'workshop_address' => $request->workshop_address,
             'is_active' => true,
             'is_online' => false,
         ]);

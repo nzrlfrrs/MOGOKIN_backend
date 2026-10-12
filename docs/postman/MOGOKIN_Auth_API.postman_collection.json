@@ -1,8 +1,8 @@
 {
 	"info": {
-		"_postman_id": "mogokin-auth-api-v1",
+		"_postman_id": "mogokin-auth-api-v2",
 		"name": "MOGOKIN - Auth API",
-		"description": "Koleksi API Autentikasi untuk MOGOKIN (Laravel 11 + Sanctum)",
+		"description": "Koleksi API Autentikasi untuk MOGOKIN (Laravel 11 + PostgreSQL + Sanctum) - Diperbarui sesuai feedback Frontend",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -111,7 +111,21 @@
 			"response": []
 		},
 		{
-			"name": "3. Register Pengguna Baru",
+			"name": "3. Login Admin",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.success && jsonData.data && jsonData.data.token) {",
+							"    pm.collectionVariables.set('auth_token', jsonData.data.token);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
 			"request": {
 				"method": "POST",
 				"header": [
@@ -128,7 +142,71 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n    \"name\": \"Ahmad Dani\",\n    \"email\": \"ahmad@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\",\n    \"role\": \"user\",\n    \"phone\": \"08987654321\"\n}"
+					"raw": "{\n    \"email\": \"admin@mogokin.id\",\n    \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "4. Login Password Salah (Test 401)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"user@mogokin.id\",\n    \"password\": \"passwordsalah!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "5. Register User (Pengendara)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Ahmad Dani\",\n    \"email\": \"ahmad.dani@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\",\n    \"role\": \"user\",\n    \"phone\": \"08987654321\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/register",
@@ -143,7 +221,71 @@
 			"response": []
 		},
 		{
-			"name": "4. Get Profile (Bearer Token)",
+			"name": "6. Register Mitra (Dengan Data Bengkel)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Rudi Hartono\",\n    \"email\": \"rudi.montir@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\",\n    \"role\": \"mitra\",\n    \"phone\": \"081322223333\",\n    \"workshop_name\": \"Bengkel Berkah Jaya\",\n    \"workshop_address\": \"Jl. Pemuda No. 12, Semarang\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/register",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "7. Register Email Duplikat (Test 422)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Jizdan Duplikat\",\n    \"email\": \"user@mogokin.id\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\",\n    \"role\": \"user\",\n    \"phone\": \"081234567890\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/register",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "8. Get Profile (Bearer Token)",
 			"request": {
 				"method": "GET",
 				"header": [
@@ -171,7 +313,30 @@
 			"response": []
 		},
 		{
-			"name": "5. Logout",
+			"name": "9. Get Profile Tanpa Token (Test 401)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/profile",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"profile"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "10. Logout (Bearer Token)",
 			"request": {
 				"method": "POST",
 				"header": [
