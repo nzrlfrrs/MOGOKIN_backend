@@ -1,0 +1,34 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes - MOGOKIN
+|--------------------------------------------------------------------------
+|
+| Base URL: /api
+| Header: Accept: application/json
+|
+*/
+
+// Health Check / Sambutan API (Bisa dibuka langsung di browser)
+Route::get('/', function () {
+    return response()->json([
+        'success' => true,
+        'message' => 'MOGOKIN API is running successfully!',
+        'version' => '1.0.0',
+        'server_time' => now()->toIso8601String(),
+    ]);
+});
+
+// Public Authentication Routes
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+// Protected Routes (Bearer Token Sanctum)
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/profile', [AuthController::class, 'profile']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+});
