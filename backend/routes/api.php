@@ -30,5 +30,6 @@ Route::post('/login', [AuthController::class, 'login']);
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
 });

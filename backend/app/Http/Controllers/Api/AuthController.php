@@ -21,8 +21,8 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'string', 'in:user,mitra'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'workshop_name' => ['nullable', 'string', 'max:150'],
-            'workshop_address' => ['nullable', 'string'],
+            'workshop_name' => ['required_if:role,mitra', 'nullable', 'string', 'max:150'],
+            'workshop_address' => ['required_if:role,mitra', 'nullable', 'string'],
         ], [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -33,6 +33,8 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'role.required' => 'Peran (role) wajib dipilih.',
             'role.in' => 'Peran harus berupa user atau mitra.',
+            'workshop_name.required_if' => 'Nama bengkel wajib diisi untuk mitra.',
+            'workshop_address.required_if' => 'Alamat bengkel wajib diisi untuk mitra.',
         ]);
 
         if ($validator->fails()) {
@@ -49,8 +51,8 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'role' => $request->role,
             'phone' => $request->phone,
-            'workshop_name' => $request->workshop_name,
-            'workshop_address' => $request->workshop_address,
+            'workshop_name' => $request->role === 'mitra' ? $request->workshop_name : null,
+            'workshop_address' => $request->role === 'mitra' ? $request->workshop_address : null,
             'is_active' => true,
             'is_online' => false,
         ]);
@@ -67,6 +69,9 @@ class AuthController extends Controller
                     'email' => $user->email,
                     'phone' => $user->phone,
                     'role' => $user->role,
+                    'workshop_name' => $user->workshop_name,
+                    'workshop_address' => $user->workshop_address,
+                    'is_active' => (bool) $user->is_active,
                 ],
                 'token' => $token,
             ],
@@ -104,6 +109,15 @@ class AuthController extends Controller
             ], 401);
         }
 
+        // B2: Tolak login role admin di mobile API
+        if ($user->role === 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun admin hanya dapat masuk melalui web dashboard.',
+            ], 403);
+        }
+
+        // B5: Tolak akun yang dinonaktifkan
         if (! $user->is_active) {
             return response()->json([
                 'success' => false,
@@ -111,8 +125,6 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Hapus token lama jika ingin single-session per device, atau biarkan accumulate.
-        // Di sini kita buat token baru:
         $token = $user->createToken('mogokin_auth_token')->plainTextToken;
 
         return response()->json([
@@ -141,6 +153,13 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
+            ], 403);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Profil berhasil dimuat.',
@@ -158,11 +177,48 @@ class AuthController extends Controller
     }
 
     /**
+     * Update atau hapus token FCM perangkat pengguna.
+     */
+    public function updateFcmToken(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'fcm_token' => ['nullable', 'string', 'max:255'],
+        ], [
+            'fcm_token.string' => 'FCM token harus berupa teks.',
+            'fcm_token.max' => 'FCM token maksimal 255 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $user = $request->user();
+        $user->update([
+            'fcm_token' => $request->fcm_token,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'FCM token berhasil diperbarui.',
+            'data' => [
+                'fcm_token' => $user->fcm_token,
+            ],
+        ], 200);
+    }
+
+    /**
      * Logout pengguna dan cabut token saat ini.
      */
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        if ($user) {
+            $user->currentAccessToken()?->delete();
+        }
 
         return response()->json([
             'success' => true,
