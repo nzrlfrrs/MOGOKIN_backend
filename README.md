@@ -82,17 +82,14 @@ Seluruh route API terdaftar di bawah prefix `/api` dengan header `Accept: applic
 ### 2. Langkah Instalasi
 
 ```bash
-# 1. Masuk ke direktori backend
-cd backend
-
-# 2. Pasang dependensi PHP
+# 1. Pasang dependensi PHP
 composer install
 
-# 3. Buat file environment lokal
+# 2. Buat file environment lokal
 copy .env.example .env
 php artisan key:generate
 
-# 4. Buka .env dan sesuaikan kredensial PostgreSQL Anda:
+# 3. Buka .env dan sesuaikan kredensial PostgreSQL Anda:
 # DB_CONNECTION=pgsql
 # DB_HOST=127.0.0.1
 # DB_PORT=5432
@@ -100,10 +97,10 @@ php artisan key:generate
 # DB_USERNAME=postgres
 # DB_PASSWORD=password_postgres_anda
 
-# 5. Buat database "mogokin_db" di pgAdmin 4, lalu jalankan migrasi & seeder
+# 4. Buat database "mogokin_db" di pgAdmin 4, lalu jalankan migrasi & seeder
 php artisan migrate:fresh --seed
 
-# 6. Jalankan server lokal
+# 5. Jalankan server lokal
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 

@@ -54,12 +54,7 @@ git checkout main
 git pull origin main
 ```
 
-### Langkah 2: Masuk ke Direktori Backend
-```powershell
-cd backend
-```
-
-### Langkah 3: Install Dependensi PHP (Composer)
+### Langkah 2: Install Dependensi PHP (Composer)
 ```powershell
 composer install
 ```
