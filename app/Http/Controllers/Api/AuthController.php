@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -30,11 +33,11 @@ class AuthController extends Controller
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
             'role.required' => 'Peran (role) wajib dipilih.',
             'role.in' => 'Peran harus berupa user atau mitra.',
-            'workshop_name.required_if' => 'Nama bengkel wajib diisi untuk mitra.',
-            'workshop_address.required_if' => 'Alamat bengkel wajib diisi untuk mitra.',
+            'workshop_name.required_if' => 'Nama bengkel wajib diisi.',
+            'workshop_address.required_if' => 'Alamat bengkel wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -223,6 +226,183 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Berhasil keluar',
+        ], 200);
+    }
+
+    /**
+     * Permintaan kode verifikasi OTP ke email.
+     */
+    public function requestOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email tidak terdaftar.',
+                'errors' => [
+                    'email' => ['Email tidak terdaftar.'],
+                ],
+            ], 404);
+        }
+
+        if ($user->role === 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun admin hanya dapat masuk melalui web dashboard.',
+            ], 403);
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
+            ], 403);
+        }
+
+        // Rate limit: 1 permintaan per 60 detik per email
+        $rateKey = 'otp_rate_' . $user->email;
+        if (Cache::has($rateKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mohon tunggu 1 menit sebelum meminta kode verifikasi baru.',
+            ], 429);
+        }
+
+        // Generate 6 digit angka acak
+        $code = sprintf('%06d', mt_rand(100000, 999999));
+
+        // Simpan di Cache selama 5 menit
+        Cache::put('otp_' . $user->email, [
+            'code' => $code,
+            'attempts' => 0,
+        ], now()->addMinutes(5));
+
+        Cache::put($rateKey, true, now()->addSeconds(60));
+
+        // Catat di log server (selalu tercatat di storage/logs/laravel.log untuk kemudahan demo)
+        Log::info("MOGOKIN OTP Code for [{$user->email}]: {$code} (berlaku 5 menit)");
+
+        // Kirim email via Laravel Mailer (MAIL_MAILER=log)
+        try {
+            Mail::raw("Halo {$user->name},\n\nKode verifikasi login MOGOKIN Anda adalah: {$code}\n\nKode ini berlaku selama 5 menit. Jangan berikan kode ini kepada siapa pun.", function ($message) use ($user) {
+                $message->to($user->email)->subject('Kode Verifikasi Masuk MOGOKIN');
+            });
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim email OTP: " . $e->getMessage());
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kode verifikasi telah dikirim ke email Anda',
+        ], 200);
+    }
+
+    /**
+     * Verifikasi kode OTP dan langsung terbitkan token sesi (login).
+     */
+    public function verifyOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email'],
+            'code' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'code.required' => 'Kode verifikasi wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $cached = Cache::get('otp_' . $request->email);
+
+        if (! $cached) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode verifikasi salah atau sudah kedaluwarsa.',
+            ], 401);
+        }
+
+        // Cek apakah kode cocok
+        if ((string) $cached['code'] !== trim((string) $request->code)) {
+            $cached['attempts']++;
+            if ($cached['attempts'] >= 5) {
+                Cache::forget('otp_' . $request->email);
+            } else {
+                Cache::put('otp_' . $request->email, $cached, now()->addMinutes(5));
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode verifikasi salah atau sudah kedaluwarsa.',
+            ], 401);
+        }
+
+        // Hapus kode OTP yang berhasil digunakan
+        Cache::forget('otp_' . $request->email);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengguna tidak ditemukan.',
+            ], 404);
+        }
+
+        if ($user->role === 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun admin hanya dapat masuk melalui web dashboard.',
+            ], 403);
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
+            ], 403);
+        }
+
+        $token = $user->createToken('mogokin_auth_token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil.',
+            'data' => [
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'role' => $user->role,
+                    'workshop_name' => $user->workshop_name,
+                    'workshop_address' => $user->workshop_address,
+                    'is_active' => (bool) $user->is_active,
+                ],
+                'token' => $token,
+            ],
         ], 200);
     }
 }

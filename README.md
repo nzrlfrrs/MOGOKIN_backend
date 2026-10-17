@@ -66,6 +66,8 @@ Seluruh route API terdaftar di bawah prefix `/api` dengan header `Accept: applic
 | `GET` | `/api` | Publik | Health-check status server dan timestamp aktif. |
 | `POST` | `/api/register` | Publik | Registrasi akun baru (User/Mitra). Mitra wajib isi data bengkel fisik. |
 | `POST` | `/api/login` | Publik | Login email & password. Menolak role admin dan akun non-aktif (`is_active=false`). |
+| `POST` | `/api/otp/request` | Publik | Permintaan 6-digit kode OTP ke email (berlaku 5 menit, rate limit 1 menit). |
+| `POST` | `/api/otp/verify` | Publik | Verifikasi kode OTP dan langsung terbitkan token sesi Bearer. |
 | `GET` | `/api/profile` | Auth (Sanctum) | Memuat profil lengkap pengguna yang sedang login. |
 | `PATCH` | `/api/fcm-token` | Auth (Sanctum) | Update token push notifikasi FCM perangkat atau set `null` saat logout. |
 | `POST` | `/api/logout` | Auth (Sanctum) | Mencabut token akses sesi aktif secara aman dan idempoten. |

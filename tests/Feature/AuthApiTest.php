@@ -130,4 +130,100 @@ class AuthApiTest extends TestCase
                 'message' => 'Berhasil keluar',
             ]);
     }
+
+    public function test_user_can_update_fcm_token()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->patchJson('/api/fcm-token', [
+                'fcm_token' => 'fcm-device-sample-12345',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'fcm_token' => 'fcm-device-sample-12345',
+                ],
+            ]);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'fcm_token' => 'fcm-device-sample-12345',
+        ]);
+    }
+
+    public function test_user_can_clear_fcm_token_with_null()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $user->update(['fcm_token' => 'initial-token']);
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->patchJson('/api/fcm-token', [
+                'fcm_token' => null,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'fcm_token' => null,
+                ],
+            ]);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'fcm_token' => null,
+        ]);
+    }
+
+    public function test_fcm_token_requires_authentication()
+    {
+        $response = $this->patchJson('/api/fcm-token', [
+            'fcm_token' => 'sample-token',
+        ]);
+
+        $response->assertStatus(401)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ]);
+    }
+
+    public function test_user_can_request_and_verify_otp()
+    {
+        $response = $this->postJson('/api/otp/request', [
+            'email' => 'user@mogokin.id',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Kode verifikasi telah dikirim ke email Anda',
+            ]);
+
+        $cached = \Illuminate\Support\Facades\Cache::get('otp_user@mogokin.id');
+        $this->assertNotNull($cached);
+        $code = $cached['code'];
+
+        $verifyResponse = $this->postJson('/api/otp/verify', [
+            'email' => 'user@mogokin.id',
+            'code' => $code,
+        ]);
+
+        $verifyResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Login berhasil.',
+            ])
+            ->assertJsonStructure([
+                'data' => [
+                    'user' => ['id', 'name', 'email', 'role'],
+                    'token',
+                ],
+            ]);
+    }
 }

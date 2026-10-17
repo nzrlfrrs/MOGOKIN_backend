@@ -27,6 +27,10 @@ Route::get('/', function () {
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// OTP Authentication Routes
+Route::post('/otp/request', [AuthController::class, 'requestOtp']);
+Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
+
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
