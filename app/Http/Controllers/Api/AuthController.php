@@ -41,10 +41,17 @@ class AuthController extends Controller
         ]);
 
         if ($validator->fails()) {
+            $errors = $validator->errors()->toArray();
+
+            // Sertakan errors.password_confirmation berdampingan jika konfirmasi kata sandi tidak sama
+            if ($request->password !== $request->password_confirmation) {
+                $errors['password_confirmation'] = ['Konfirmasi kata sandi tidak sama.'];
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal.',
-                'errors' => $validator->errors(),
+                'errors' => $errors,
             ], 422);
         }
 
