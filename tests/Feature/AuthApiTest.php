@@ -56,6 +56,22 @@ class AuthApiTest extends TestCase
             ]);
     }
 
+    public function test_admin_cannot_login_via_mobile_api()
+    {
+        $response = $this->postJson('/api/login', [
+            'email' => 'admin@mogokin.id',
+            'password' => 'password123',
+        ]);
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Admin masuk lewat web dashboard',
+                'errors' => [],
+            ])
+            ->assertJsonMissing(['token']);
+    }
+
     public function test_login_fails_with_invalid_credentials()
     {
         $response = $this->postJson('/api/login', [

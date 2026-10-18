@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\Verification;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AdminVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_non_admin_cannot_access_verification_index()
+    {
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+
+        $response = $this->actingAs($mitra, 'web')->get('/admin/verifikasi');
+
+        $response->assertStatus(403);
+    }
+
+    public function test_admin_can_view_verifications_list()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi');
+
+        $response->assertStatus(200);
+        $response->assertSee('Bengkel Sinar Jaya');
+        $response->assertSee('Bengkel Berkah Abadi');
+        $response->assertSee('Bengkel Hendro Jaya');
+    }
+
+    public function test_admin_can_filter_verifications_by_status()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi?status=pending');
+
+        $response->assertStatus(200);
+        $response->assertSee('Bengkel Berkah Abadi');
+        $response->assertDontSee('Bengkel Sinar Jaya');
+    }
+
+    public function test_admin_can_approve_verification()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        $this->assertEquals('pending', $verification->verification_status);
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/verifikasi/{$verification->id}/approve");
+
+        $response->assertRedirect("/admin/verifikasi/{$verification->id}");
+
+        $verification->refresh();
+        $this->assertEquals('approved', $verification->verification_status);
+        $this->assertNotNull($verification->verified_at);
+        $this->assertNull($verification->rejection_reason);
+    }
+
+    public function test_admin_reject_requires_rejection_reason()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/verifikasi/{$verification->id}/reject", [
+                'rejection_reason' => '',
+            ]);
+
+        // Validasi form server menolak input kosong dengan 302 back dengan error session
+        $response->assertSessionHasErrors('rejection_reason');
+
+        // Jika request via JSON harus 422
+        $jsonResponse = $this->actingAs($admin, 'web')
+            ->postJson("/admin/verifikasi/{$verification->id}/reject", [
+                'rejection_reason' => '',
+            ]);
+        $jsonResponse->assertStatus(422);
+
+        $verification->refresh();
+        $this->assertEquals('pending', $verification->verification_status);
+    }
+
+    public function test_admin_can_reject_verification_with_valid_reason()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/verifikasi/{$verification->id}/reject", [
+                'rejection_reason' => 'Foto KTP dan NIB yang diunggah buram dan tidak terbaca.',
+            ]);
+
+        $response->assertRedirect("/admin/verifikasi/{$verification->id}");
+
+        $verification->refresh();
+        $this->assertEquals('rejected', $verification->verification_status);
+        $this->assertEquals('Foto KTP dan NIB yang diunggah buram dan tidak terbaca.', $verification->rejection_reason);
+        $this->assertNotNull($verification->verified_at);
+    }
+
+    public function test_mitra_can_upload_document_via_api()
+    {
+        Storage::fake('local');
+
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $mitra->createToken('test_token')->plainTextToken;
+
+        $file = UploadedFile::fake()->create('ktp_baru.jpg', 500, 'image/jpeg');
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/mitra/documents', [
+                'type' => 'id_card',
+                'file' => $file,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Dokumen berhasil diunggah.',
+                'data' => [
+                    'type' => 'id_card',
+                ],
+            ]);
+
+        $verification = $mitra->latestVerification;
+        $this->assertNotNull($verification->id_card_photo);
+    }
+}

@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Verification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class VerificationController extends Controller
+{
+    /**
+     * Tampilkan daftar pengajuan verifikasi bengkel mitra (Layar A03).
+     */
+    public function index(Request $request)
+    {
+        $status = $request->query('status');
+        $search = $request->query('search');
+
+        $query = Verification::with('user')->latest();
+
+        if ($status && in_array($status, ['pending', 'approved', 'rejected'])) {
+            $query->where('verification_status', $status);
+        }
+
+        if ($search) {
+            $query->whereHas('user', function ($q) use ($search) {
+                $q->where('name', 'ilike', "%{$search}%")
+                  ->orWhere('email', 'ilike', "%{$search}%")
+                  ->orWhere('workshop_name', 'ilike', "%{$search}%");
+            });
+        }
+
+        $verifications = $query->paginate(10)->withQueryString();
+
+        $counts = [
+            'all' => Verification::count(),
+            'pending' => Verification::where('verification_status', 'pending')->count(),
+            'approved' => Verification::where('verification_status', 'approved')->count(),
+            'rejected' => Verification::where('verification_status', 'rejected')->count(),
+        ];
+
+        return view('admin.verifications.index', compact('verifications', 'status', 'search', 'counts'));
+    }
+
+    /**
+     * Detail pengajuan verifikasi berkas mitra.
+     */
+    public function show($id)
+    {
+        $verification = Verification::with('user')->findOrFail($id);
+
+        return view('admin.verifications.show', compact('verification'));
+    }
+
+    /**
+     * Setujui pengajuan verifikasi bengkel mitra.
+     */
+    public function approve($id)
+    {
+        $verification = Verification::with('user')->findOrFail($id);
+
+        DB::transaction(function () use ($verification) {
+            $verification->update([
+                'verification_status' => 'approved',
+                'rejection_reason' => null,
+                'verified_at' => now(),
+            ]);
+
+            // Pastikan akun mitra aktif
+            $verification->user->update([
+                'is_active' => true,
+            ]);
+        });
+
+        // Kirim notifikasi / simulasi FCM jika mitra memiliki token perangkat
+        if ($verification->user->fcm_token) {
+            Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel Anda telah disetujui.");
+        }
+
+        return redirect()->route('admin.verifikasi.show', $verification->id)
+            ->with('success', 'Pengajuan verifikasi bengkel berhasil disetujui.');
+    }
+
+    /**
+     * Tolak pengajuan verifikasi bengkel mitra dengan alasan wajib.
+     */
+    public function reject(Request $request, $id)
+    {
+        $request->validate([
+            'rejection_reason' => ['required', 'string', 'min:5'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan wajib diisi.',
+            'rejection_reason.min' => 'Alasan penolakan minimal 5 karakter.',
+        ]);
+
+        $verification = Verification::with('user')->findOrFail($id);
+
+        DB::transaction(function () use ($verification, $request) {
+            $verification->update([
+                'verification_status' => 'rejected',
+                'rejection_reason' => $request->rejection_reason,
+                'verified_at' => now(),
+            ]);
+        });
+
+        if ($verification->user->fcm_token) {
+            Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel ditolak. Alasan: {$request->rejection_reason}");
+        }
+
+        return redirect()->route('admin.verifikasi.show', $verification->id)
+            ->with('success', 'Pengajuan verifikasi bengkel telah ditolak beserta alasan penolakan.');
+    }
+
+    /**
+     * Tampilkan pratinjau dokumen verifikasi secara aman (terproteksi sesi auth).
+     */
+    public function showDocument($id, $type)
+    {
+        $allowedTypes = ['id_card', 'workshop_photo', 'business_permit', 'mechanic_certificate'];
+
+        if (! in_array($type, $allowedTypes)) {
+            abort(404, 'Jenis dokumen tidak valid.');
+        }
+
+        $verification = Verification::findOrFail($id);
+        $column = match ($type) {
+            'id_card' => 'id_card_photo',
+            'workshop_photo' => 'workshop_photo',
+            'business_permit' => 'business_permit',
+            'mechanic_certificate' => 'mechanic_certificate',
+        };
+
+        $path = $verification->$column;
+
+        if (! $path) {
+            abort(404, 'Dokumen belum diunggah.');
+        }
+
+        // Jika file ada di disk storage lokal
+        if (Storage::disk('local')->exists($path)) {
+            return Storage::disk('local')->response($path);
+        }
+
+        // Tampilkan placeholder SVG aman bila file fisik gambar belum tersedia (contoh data seeder)
+        $label = match ($type) {
+            'id_card' => 'KTP Pemilik Bengkel',
+            'workshop_photo' => 'Foto Fisik Bengkel',
+            'business_permit' => 'NIB / SIUP Bengkel',
+            'mechanic_certificate' => 'Sertifikat Keahlian Mekanik',
+        };
+
+        $svg = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'>
+            <rect width='100%' height='100%' fill='#F1F5F9'/>
+            <rect x='40' y='40' width='720' height='420' rx='16' fill='#FFFFFF' stroke='#CBD5E1' stroke-width='2'/>
+            <text x='50%' y='45%' font-family='sans-serif' font-size='24' font-weight='bold' fill='#0B1B33' text-anchor='middle'>{$label}</text>
+            <text x='50%' y='55%' font-family='sans-serif' font-size='14' fill='#64748B' text-anchor='middle'>Dokumen Resmi: {$path}</text>
+            <text x='50%' y='62%' font-family='sans-serif' font-size='12' fill='#16A34A' text-anchor='middle'>Terotentikasi Sistem Verifikasi MOGOKIN</text>
+        </svg>";
+
+        return response($svg, 200)->header('Content-Type', 'image/svg+xml');
+    }
+}

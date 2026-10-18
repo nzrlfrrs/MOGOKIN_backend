@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Admin Dashboard') — MOGOKIN</title>
+    
+    <!-- Google Font Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS jika dibutuhkan peta -->
+    @stack('styles')
+
+    <style>
+        :root {
+            --color-navy: #0B1B33;
+            --color-brand-red: #E11D2E;
+            --color-neutral-0: #FFFFFF;
+            --color-neutral-50: #F8FAFC;
+            --color-neutral-100: #F1F5F9;
+            --color-neutral-200: #E2E8F0;
+            --color-neutral-300: #CBD5E1;
+            --color-neutral-500: #64748B;
+            --color-neutral-600: #475569;
+            --color-neutral-700: #334155;
+            --color-green: #16A34A;
+            --color-green-bg: #F0FDF4;
+            --color-amber: #D97706;
+            --color-amber-bg: #FFFBEB;
+            --color-blue: #2563EB;
+            --color-blue-bg: #EFF6FF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--color-neutral-50);
+            color: var(--color-navy);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            font-size: 14px;
+        }
+
+        /* Sidebar 240px */
+        .admin-sidebar {
+            width: 240px;
+            background-color: var(--color-navy);
+            color: #FFFFFF;
+            min-height: 100vh;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 40;
+        }
+
+        .sidebar-brand {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-nav {
+            padding: 24px 12px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-link-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: var(--color-neutral-300);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            position: relative;
+            transition: all 0.15s ease;
+        }
+
+        .nav-link-item:hover {
+            color: #FFFFFF;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link-item.active {
+            color: #FFFFFF;
+            background-color: rgba(225, 29, 46, 0.12);
+            font-weight: 600;
+        }
+
+        .nav-link-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 6px;
+            bottom: 6px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background-color: var(--color-brand-red);
+        }
+
+        /* Topbar 64px */
+        .admin-main {
+            margin-left: 240px;
+            flex-grow: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--color-neutral-50);
+            width: calc(100% - 240px);
+        }
+
+        .admin-topbar {
+            height: 64px;
+            background-color: var(--color-neutral-0);
+            border-bottom: 1px solid var(--color-neutral-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .admin-content {
+            padding: 32px;
+            flex-grow: 1;
+            max-width: 1440px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1;
+        }
+        .badge-success {
+            background-color: var(--color-green-bg);
+            color: var(--color-green);
+            border: 1px solid #BBF7D0;
+        }
+        .badge-warning {
+            background-color: var(--color-amber-bg);
+            color: var(--color-amber);
+            border: 1px solid #FDE68A;
+        }
+        .badge-danger {
+            background-color: #FEF2F2;
+            color: var(--color-brand-red);
+            border: 1px solid #FECACA;
+        }
+        .badge-info {
+            background-color: var(--color-blue-bg);
+            color: var(--color-blue);
+            border: 1px solid #BFDBFE;
+        }
+
+        /* Table */
+        .admin-table-container {
+            background: var(--color-neutral-0);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .admin-table th {
+            background-color: var(--color-neutral-50);
+            color: var(--color-neutral-500);
+            font-weight: 600;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--color-neutral-200);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.05em;
+        }
+
+        .admin-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--color-neutral-200);
+            color: var(--color-neutral-700);
+            vertical-align: middle;
+        }
+
+        .admin-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .admin-table tr:hover td {
+            background-color: #F8FAFC;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            border: none;
+        }
+        .btn-navy {
+            background-color: var(--color-navy);
+            color: #FFFFFF;
+        }
+        .btn-navy:hover {
+            background-color: #071223;
+        }
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--color-neutral-200);
+            color: var(--color-neutral-700);
+        }
+        .btn-outline:hover {
+            background-color: var(--color-neutral-100);
+        }
+        .btn-success {
+            background-color: var(--color-green);
+            color: #FFFFFF;
+        }
+        .btn-success:hover {
+            background-color: #15803D;
+        }
+        .btn-danger {
+            background-color: var(--color-brand-red);
+            color: #FFFFFF;
+        }
+        .btn-danger:hover {
+            background-color: #C81525;
+        }
+
+        /* Metric Card */
+        .metric-card {
+            background: var(--color-neutral-0);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .metric-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-neutral-500);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .metric-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--color-navy);
+            line-height: 1;
+        }
+        .metric-delta {
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar (240px) -->
+    <aside class="admin-sidebar">
+        <!-- Brand -->
+        <div class="sidebar-brand">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="32" rx="8" fill="#FFFFFF"/>
+                <path d="M7 16L12 11V15H20V11L25 16L20 21V17H12V21L7 16Z" fill="#E11D2E"/>
+            </svg>
+            <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">MOGOKIN</span>
+            <span style="background-color: var(--color-brand-red); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">ADMIN</span>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="sidebar-nav">
+            <!-- 1. Overview (A02) -->
+            <a href="{{ route('admin.overview') }}" class="nav-link-item {{ request()->routeIs('admin.overview') ? 'active' : '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <span>Overview</span>
+            </a>
+
+            <!-- 2. Verifikasi Bengkel (A03) -->
+            <a href="{{ route('admin.verifikasi.index') }}" class="nav-link-item {{ request()->routeIs('admin.verifikasi.*') ? 'active' : '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>Verifikasi Bengkel</span>
+            </a>
+
+            <!-- 3. Transaksi (A04) -->
+            <a href="{{ route('admin.transaksi.index') }}" class="nav-link-item {{ request()->routeIs('admin.transaksi.*') ? 'active' : '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+                <span>Transaksi</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div style="padding: 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+            <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.0</div>
+            <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
+        </div>
+    </aside>
+
+    <!-- Main Container -->
+    <div class="admin-main">
+        <!-- Topbar 64px -->
+        <header class="admin-topbar">
+            <div>
+                <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy); margin: 0;">@yield('page_title', 'Dashboard')</h2>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <!-- Identitas Admin -->
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--color-neutral-200); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--color-navy); font-size: 14px;">
+                        A
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 13px; color: var(--color-navy);">{{ Auth::user()->name }}</div>
+                        <div style="font-size: 11px; color: var(--color-neutral-500);">Administrator</div>
+                    </div>
+                </div>
+
+                <!-- Tombol Keluar -->
+                <form action="{{ route('admin.logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-outline" style="padding: 7px 14px; font-size: 12px; gap: 6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Keluar</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Area Konten Halaman -->
+        <main class="admin-content">
+            <!-- Flash Message -->
+            @if(session('success'))
+                <div style="background-color: var(--color-green-bg); border: 1px solid #BBF7D0; color: #166534; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div style="background-color: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+    </div>
+
+    @stack('scripts')
+</body>
+</html>

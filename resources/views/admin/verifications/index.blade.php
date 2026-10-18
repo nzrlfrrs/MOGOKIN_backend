@@ -1,0 +1,138 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Verifikasi Berkas Legalitas Bengkel Mitra')
+@section('page_title', 'Verifikasi Bengkel Mitra')
+
+@section('content')
+<div style="display: flex; flex-direction: column; gap: 24px;">
+    <!-- Header & Filter Bar -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+        <!-- Status Tabs -->
+        <div style="display: flex; gap: 8px; background-color: var(--color-neutral-0); padding: 4px; border-radius: 12px; border: 1px solid var(--color-neutral-200);">
+            <a href="{{ route('admin.verifikasi.index', ['search' => $search]) }}" 
+               style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ empty($status) ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
+                <span>Semua</span>
+                <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ empty($status) ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-neutral-100); color: var(--color-neutral-600);' }}">{{ $counts['all'] }}</span>
+            </a>
+            <a href="{{ route('admin.verifikasi.index', ['status' => 'pending', 'search' => $search]) }}" 
+               style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'pending' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
+                <span>Menunggu</span>
+                <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'pending' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-amber-bg); color: var(--color-amber); border: 1px solid #FDE68A;' }}">{{ $counts['pending'] }}</span>
+            </a>
+            <a href="{{ route('admin.verifikasi.index', ['status' => 'approved', 'search' => $search]) }}" 
+               style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'approved' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
+                <span>Disetujui</span>
+                <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'approved' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-green-bg); color: var(--color-green); border: 1px solid #BBF7D0;' }}">{{ $counts['approved'] }}</span>
+            </a>
+            <a href="{{ route('admin.verifikasi.index', ['status' => 'rejected', 'search' => $search]) }}" 
+               style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'rejected' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
+                <span>Ditolak</span>
+                <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'rejected' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: #FEF2F2; color: var(--color-brand-red); border: 1px solid #FECACA;' }}">{{ $counts['rejected'] }}</span>
+            </a>
+        </div>
+
+        <!-- Search Form -->
+        <form action="{{ route('admin.verifikasi.index') }}" method="GET" style="display: flex; gap: 8px;">
+            @if($status)
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+            <div style="position: relative; width: 280px;">
+                <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama bengkel / pemilik..." 
+                       style="width: 100%; padding: 10px 14px 10px 36px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="position: absolute; left: 12px; top: 12px;">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            <button type="submit" class="btn btn-navy" style="padding: 8px 16px;">Cari</button>
+            @if($search)
+                <a href="{{ route('admin.verifikasi.index', ['status' => $status]) }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
+            @endif
+        </form>
+    </div>
+
+    <!-- Table Container -->
+    <div class="admin-table-container">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="width: 250px;">Nama Bengkel</th>
+                    <th style="width: 180px;">Pemilik</th>
+                    <th style="width: 220px;">Email & Kontak</th>
+                    <th style="width: 150px;">Tanggal Daftar</th>
+                    <th style="width: 130px;">Status</th>
+                    <th style="width: 130px; text-align: right;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($verifications as $v)
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--color-navy); font-size: 14px;">{{ $v->user->workshop_name ?? 'Bengkel Tanpa Nama' }}</div>
+                            <div style="font-size: 12px; color: var(--color-neutral-500); margin-top: 2px;">{{ Str::limit($v->user->workshop_address ?? 'Alamat belum diatur', 45) }}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--color-neutral-700);">{{ $v->user->name }}</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500); font-family: monospace;">KTP: {{ $v->id_card_number }}</div>
+                        </td>
+                        <td>
+                            <div style="color: var(--color-neutral-700);">{{ $v->user->email }}</div>
+                            <div style="font-size: 12px; color: var(--color-neutral-500);">{{ $v->user->phone ?? '-' }}</div>
+                        </td>
+                        <td>
+                            <div style="color: var(--color-neutral-700); font-weight: 500;">{{ $v->created_at->format('d M Y') }}</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $v->created_at->format('H:i') }} WIB</div>
+                        </td>
+                        <td>
+                            @if($v->verification_status === 'approved')
+                                <span class="badge badge-success">
+                                    <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                    </svg>
+                                    Disetujui
+                                </span>
+                            @elseif($v->verification_status === 'rejected')
+                                <span class="badge badge-danger">
+                                    <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                                    </svg>
+                                    Ditolak
+                                </span>
+                            @else
+                                <span class="badge badge-warning">
+                                    <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                                    </svg>
+                                    Menunggu
+                                </span>
+                            @endif
+                        </td>
+                        <td style="text-align: right;">
+                            <a href="{{ route('admin.verifikasi.show', $v->id) }}" class="btn btn-navy" style="padding: 7px 14px; font-size: 12px;">
+                                Periksa Berkas
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 48px 20px; color: var(--color-neutral-500);">
+                            <div style="font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--color-neutral-700);">Tidak ada pengajuan verifikasi ditemukan</div>
+                            <div style="font-size: 13px;">Gunakan filter status lain atau ubah kata kunci pencarian.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-size: 13px; color: var(--color-neutral-500);">
+            Menampilkan {{ $verifications->firstItem() ?? 0 }} - {{ $verifications->lastItem() ?? 0 }} dari {{ $verifications->total() }} pengajuan
+        </div>
+        <div>
+            {{ $verifications->links() }}
+        </div>
+    </div>
+</div>
+@endsection

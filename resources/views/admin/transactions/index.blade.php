@@ -1,0 +1,197 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Transaksi & Rekonsiliasi Finansial')
+@section('page_title', 'Rekonsiliasi Transaksi')
+
+@section('content')
+<div style="display: flex; flex-direction: column; gap: 24px;">
+    <!-- Top Filter Form -->
+    <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+        <form action="{{ route('admin.transaksi.index') }}" method="GET" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+            <!-- Rentang Tanggal Mulai -->
+            <div>
+                <label for="start_date" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Dari Tanggal</label>
+                <input type="date" id="start_date" name="start_date" value="{{ $startDate }}" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit;">
+            </div>
+
+            <!-- Rentang Tanggal Selesai -->
+            <div>
+                <label for="end_date" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Sampai Tanggal</label>
+                <input type="date" id="end_date" name="end_date" value="{{ $endDate }}" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit;">
+            </div>
+
+            <!-- Status Pembayaran -->
+            <div>
+                <label for="status" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Status Bayar</label>
+                <select id="status" name="status" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit; background: white;">
+                    <option value="">Semua Status</option>
+                    <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid (Lunas)</option>
+                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Pending (Menunggu)</option>
+                    <option value="failed" {{ $status === 'failed' ? 'selected' : '' }}>Failed (Gagal)</option>
+                </select>
+            </div>
+
+            <!-- Metode Pembayaran -->
+            <div>
+                <label for="method" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Metode</label>
+                <select id="method" name="method" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit; background: white;">
+                    <option value="">Semua Metode</option>
+                    <option value="qris" {{ $method === 'qris' ? 'selected' : '' }}>QRIS</option>
+                    <option value="transfer_bank" {{ $method === 'transfer_bank' ? 'selected' : '' }}>Transfer Bank</option>
+                    <option value="tunai" {{ $method === 'tunai' ? 'selected' : '' }}>Tunai</option>
+                </select>
+            </div>
+
+            <!-- Pencarian Kata Kunci -->
+            <div style="flex-grow: 1; min-width: 200px;">
+                <label for="search" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Pencarian</label>
+                <input type="text" id="search" name="search" value="{{ $search }}" placeholder="Kode order / pengendara / mitra..." style="width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit;">
+            </div>
+
+            <!-- Tombol Filter -->
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-navy" style="padding: 8px 16px;">Terapkan</button>
+                @if($status || $method || $startDate || $endDate || $search)
+                    <a href="{{ route('admin.transaksi.index') }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    <!-- Baris Ringkasan Rekonsiliasi (Summary Row) -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+        <!-- Total Nominal -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; letter-spacing: 0.04em;">Total Transaksi Terfilter</div>
+            <div style="font-size: 22px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">
+                Rp {{ number_format($totalNominal, 0, ',', '.') }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">{{ $totalTransaksi }} transaksi ditemukan</div>
+        </div>
+
+        <!-- Total Fee Platform (10%) -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-brand-red); text-transform: uppercase; letter-spacing: 0.04em;">Total Fee Platform (10%)</div>
+            <div style="font-size: 22px; font-weight: 800; color: var(--color-brand-red); margin-top: 6px;">
+                Rp {{ number_format($totalPlatformFee, 0, ',', '.') }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bagi hasil resmi platform</div>
+        </div>
+
+        <!-- Total Pendapatan Mitra (90%) -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-green); text-transform: uppercase; letter-spacing: 0.04em;">Total Hak Mitra (90%)</div>
+            <div style="font-size: 22px; font-weight: 800; color: var(--color-green); margin-top: 6px;">
+                Rp {{ number_format($totalMitraEarnings, 0, ',', '.') }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Total hak bengkel mitra</div>
+        </div>
+
+        <!-- Jumlah Transaksi -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-blue); text-transform: uppercase; letter-spacing: 0.04em;">Jumlah Order Lolos Filter</div>
+            <div style="font-size: 22px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">
+                {{ $totalTransaksi }} <span style="font-size: 14px; font-weight: 500; color: var(--color-neutral-500);">Order</span>
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Rekonsiliasi presisi riil</div>
+        </div>
+    </div>
+
+    <!-- Tabel Data Transaksi -->
+    <div class="admin-table-container">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="width: 150px;">Kode Order</th>
+                    <th style="width: 130px;">Tanggal</th>
+                    <th style="width: 160px;">Pengendara</th>
+                    <th style="width: 170px;">Mitra Bengkel</th>
+                    <th style="width: 130px; text-align: right;">Nominal</th>
+                    <th style="width: 130px; text-align: right;">Fee (10%)</th>
+                    <th style="width: 140px; text-align: right;">Mitra (90%)</th>
+                    <th style="width: 100px;">Metode</th>
+                    <th style="width: 110px;">Status</th>
+                    <th style="width: 90px; text-align: right;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($payments as $p)
+                    @php
+                        // Deteksi bila ada ketidakkonsistenan bagi hasil di tabel payments
+                        $expectedFee = round($p->amount * 0.10, 2);
+                        $expectedEarnings = round($p->amount - $expectedFee, 2);
+                        $isConsistent = (abs($p->platform_fee - $expectedFee) < 0.01) && (abs($p->mitra_earnings - $expectedEarnings) < 0.01);
+                    @endphp
+                    <tr>
+                        <td>
+                            <a href="{{ route('admin.orders.show', $p->service_request_id) }}" style="font-family: monospace; font-weight: 700; color: var(--color-navy); text-decoration: none;">
+                                {{ $p->serviceRequest->service_code ?? '-' }}
+                            </a>
+                        </td>
+                        <td>
+                            <div style="font-weight: 500; color: var(--color-neutral-700);">{{ $p->created_at->format('d/m/Y') }}</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $p->created_at->format('H:i') }} WIB</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--color-navy);">{{ $p->serviceRequest->user->name ?? '-' }}</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $p->serviceRequest->user->phone ?? '-' }}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--color-navy);">{{ $p->serviceRequest->mitra->workshop_name ?? ($p->serviceRequest->mitra->name ?? '-') }}</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $p->serviceRequest->mitra->name ?? '-' }}</div>
+                        </td>
+                        <td style="text-align: right; font-weight: 700; color: var(--color-navy);">
+                            Rp {{ number_format($p->amount, 0, ',', '.') }}
+                        </td>
+                        <td style="text-align: right; font-weight: 600; color: var(--color-brand-red);">
+                            Rp {{ number_format($p->platform_fee, 0, ',', '.') }}
+                        </td>
+                        <td style="text-align: right; font-weight: 600; color: var(--color-green);">
+                            Rp {{ number_format($p->mitra_earnings, 0, ',', '.') }}
+                            @if(!$isConsistent)
+                                <span title="Perhatian: Nilai bagi hasil tidak proporsional dengan formula 10%" style="display: inline-block; cursor: help; color: #DC2626; font-size: 11px; font-weight: bold;">⚠</span>
+                            @endif
+                        </td>
+                        <td>
+                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
+                                {{ $p->payment_method }}
+                            </span>
+                        </td>
+                        <td>
+                            @if($p->payment_status === 'paid')
+                                <span class="badge badge-success">Lunas</span>
+                            @elseif($p->payment_status === 'failed')
+                                <span class="badge badge-danger">Gagal</span>
+                            @else
+                                <span class="badge badge-warning">Pending</span>
+                            @endif
+                        </td>
+                        <td style="text-align: right;">
+                            <a href="{{ route('admin.orders.show', $p->service_request_id) }}" class="btn btn-outline" style="padding: 5px 10px; font-size: 11px;" title="Lihat Rincian Order">
+                                Detail
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="10" style="text-align: center; padding: 48px 20px; color: var(--color-neutral-500);">
+                            <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--color-neutral-700);">Tidak ada transaksi yang cocok</div>
+                            <div style="font-size: 12px;">Coba ubah rentang tanggal atau status filter di atas.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-size: 13px; color: var(--color-neutral-500);">
+            Menampilkan {{ $payments->firstItem() ?? 0 }} - {{ $payments->lastItem() ?? 0 }} dari {{ $payments->total() }} data transaksi
+        </div>
+        <div>
+            {{ $payments->links() }}
+        </div>
+    </div>
+</div>
+@endsection

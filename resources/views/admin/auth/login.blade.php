@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Login Administrator — MOGOKIN</title>
+    
+    <!-- Tipografi Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        :root {
+            --color-navy: #0B1B33;
+            --color-brand-red: #E11D2E;
+            --color-neutral-0: #FFFFFF;
+            --color-neutral-50: #F8FAFC;
+            --color-neutral-100: #F1F5F9;
+            --color-neutral-200: #E2E8F0;
+            --color-neutral-300: #CBD5E1;
+            --color-neutral-500: #64748B;
+            --color-neutral-600: #475569;
+            --color-neutral-700: #334155;
+            --color-green: #16A34A;
+            --color-green-bg: #F0FDF4;
+            --color-amber: #D97706;
+            --color-amber-bg: #FFFBEB;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--color-neutral-50);
+            color: var(--color-navy);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            background-color: var(--color-neutral-0);
+            border: 1px solid var(--color-neutral-200);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(11, 27, 51, 0.05), 0 8px 10px -6px rgba(11, 27, 51, 0.03);
+            width: 100%;
+            max-width: 440px;
+            padding: 40px;
+        }
+
+        .badge-admin {
+            background-color: var(--color-brand-red);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--color-neutral-200);
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--color-navy);
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            background-color: var(--color-neutral-0);
+        }
+
+        .input-control:focus {
+            border-color: var(--color-navy);
+            box-shadow: 0 0 0 3px rgba(11, 27, 51, 0.1);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px 20px;
+            background-color: var(--color-navy);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+            box-shadow: 0 4px 6px -1px rgba(11, 27, 51, 0.1);
+        }
+
+        .btn-submit:hover {
+            background-color: #071223;
+        }
+
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
+
+        .alert-error {
+            background-color: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .alert-success {
+            background-color: var(--color-green-bg);
+            border: 1px solid #BBF7D0;
+            color: #166534;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div style="min-width: 100vw; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
+        <div class="login-card">
+            <!-- Header Logo & Badge Admin -->
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 28px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <!-- Logo Icon Mogokin -->
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="#0B1B33"/>
+                        <path d="M7 16L12 11V15H20V11L25 16L20 21V17H12V21L7 16Z" fill="#E11D2E"/>
+                    </svg>
+                    <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--color-navy);">MOGOKIN</span>
+                </div>
+                <span class="badge-admin">ADMIN</span>
+            </div>
+
+            <!-- Judul Form -->
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 20px; font-weight: 700; margin: 0 0 6px 0; color: var(--color-navy);">Masuk ke Portal Internal</h1>
+                <p style="font-size: 13px; color: var(--color-neutral-500); margin: 0; line-height: 1.5;">Gunakan kredensial resmi administrator untuk mengelola layanan MOGOKIN.</p>
+            </div>
+
+            <!-- Pesan Berhasil (mis. setelah logout) -->
+            @if(session('success'))
+                <div class="alert-success">
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            <!-- Pesan Galat -->
+            @if($errors->any())
+                <div class="alert-error">
+                    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style="flex-shrink: 0; margin-top: 1px;">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <div style="flex-grow: 1;">
+                        @foreach($errors->all() as $error)
+                            <div>{{ $error }}</div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <!-- Form Login -->
+            <form action="{{ route('admin.login.post') }}" method="POST">
+                @csrf
+
+                <!-- Email -->
+                <div style="margin-bottom: 20px;">
+                    <label for="email" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">Email Administrator</label>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email" placeholder="admin@mogokin.id" class="input-control">
+                </div>
+
+                <!-- Kata Sandi -->
+                <div style="margin-bottom: 24px;">
+                    <label for="password" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">Kata Sandi</label>
+                    <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••" class="input-control">
+                </div>
+
+                <!-- Ingat Saya -->
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-neutral-600); cursor: pointer;">
+                        <input type="checkbox" name="remember" value="1" style="width: 16px; height: 16px; accent-color: var(--color-navy); border-radius: 4px;">
+                        <span>Ingat sesi saya</span>
+                    </label>
+                </div>
+
+                <!-- Tombol Masuk -->
+                <button type="submit" class="btn-submit">
+                    Masuk ke Dashboard
+                </button>
+            </form>
+
+            <!-- Footer Hak Cipta -->
+            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-neutral-200); text-align: center;">
+                <p style="font-size: 12px; color: var(--color-neutral-500); margin: 0;">
+                    &copy; {{ date('Y') }} MOGOKIN. Hak Cipta Dilindungi.<br>
+                    Khusus Staf & Administrator Terotorisasi.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

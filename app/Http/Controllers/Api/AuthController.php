@@ -119,11 +119,12 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // B2: Tolak login role admin di mobile API
+        // Tahap 0: Tolak role admin di mobile API tanpa menerbitkan token
         if ($user->role === 'admin') {
             return response()->json([
                 'success' => false,
-                'message' => 'Akun admin hanya dapat masuk melalui web dashboard.',
+                'message' => 'Admin masuk lewat web dashboard',
+                'errors' => [],
             ], 403);
         }
 

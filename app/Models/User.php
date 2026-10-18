@@ -60,4 +60,34 @@ class User extends Authenticatable
             'longitude' => 'float',
         ];
     }
+
+    public function vehicles()
+    {
+        return $this->hasMany(Vehicle::class);
+    }
+
+    public function verifications()
+    {
+        return $this->hasMany(Verification::class);
+    }
+
+    public function latestVerification()
+    {
+        return $this->hasOne(Verification::class)->latestOfMany();
+    }
+
+    public function serviceRequestsAsUser()
+    {
+        return $this->hasMany(ServiceRequest::class, 'user_id');
+    }
+
+    public function serviceRequestsAsMitra()
+    {
+        return $this->hasMany(ServiceRequest::class, 'mitra_id');
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
 }
