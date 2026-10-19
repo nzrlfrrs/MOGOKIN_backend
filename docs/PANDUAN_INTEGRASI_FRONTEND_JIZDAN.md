@@ -7,12 +7,14 @@ Dokumen ini ditujukan untuk **Jizdan (Frontend)** agar dapat menghubungkan aplik
 ## 1. Informasi Server & Base URL
 
 - **Status Backend:** Laravel 11 + Laravel Sanctum (Aktif & Teruji)
-- **Database:** MySQL 8.3 (`mogokin_db`)
+- **Database:** PostgreSQL 18 (`mogokin_db`)
 - **Base URL API:**
   ```text
-  http://172.16.161.175:8000/api
+  http://<IP_LAN_SERVER_BACKEND>:8000/api
+  # Catatan: Jika menggunakan Android Emulator lokal, gunakan:
+  # http://10.0.2.2:8000/api
   ```
-  *(Catatan: Pastikan laptop backend dan HP/laptop frontend terhubung ke jaringan Wi-Fi yang sama).*
+  *(Catatan: Pastikan laptop backend dan HP/laptop pengembang Flutter terhubung ke jaringan Wi-Fi yang sama).*
 
 ---
 
@@ -33,7 +35,7 @@ Gunakan akun di bawah ini untuk menguji login:
 ### Langkah A: Tes Koneksi Jaringan Dulu (Sanity Check)
 Buka browser di HP/laptop pengembang Flutter dan akses:
 ```text
-http://172.16.161.175:8000/api
+http://<IP_LAN_SERVER_BACKEND>:8000/api
 ```
 Jika muncul pesan sukses JSON berikut, artinya koneksi jaringan aman:
 ```json
@@ -46,7 +48,7 @@ Jika muncul pesan sukses JSON berikut, artinya koneksi jaringan aman:
 
 ### Langkah B: Konfigurasi Base URL Dio
 Pada file konfigurasi Dio / API Client Flutter:
-- Ubah `baseUrl` menjadi: `http://172.16.161.175:8000/api`
+- Ubah `baseUrl` menjadi: `http://<IP_LAN_SERVER_BACKEND>:8000/api` (atau `http://10.0.2.2:8000/api` untuk emulator)
 - Pastikan request header membawa:
   ```dart
   headers: {

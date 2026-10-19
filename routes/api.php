@@ -37,8 +37,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Mitra Document Upload
+    // Mitra Document Upload & Status Siaga
     Route::post('/mitra/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
+    Route::patch('/mitra/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
 
     // Admin Sebaran Montir (Polling JSON 30 Detik)
     Route::get('/admin/montir-sebaran', [\App\Http\Controllers\Admin\OverviewController::class, 'montirSebaran'])->middleware('admin');

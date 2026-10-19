@@ -42,14 +42,15 @@ class TransactionController extends Controller
 
         // Pencarian: kode order / nama pengendara / nama mitra
         if ($search) {
-            $query->whereHas('serviceRequest', function ($q) use ($search) {
-                $q->where('service_code', 'ilike', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('name', 'ilike', "%{$search}%");
+            $like = \Illuminate\Support\Facades\DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->whereHas('serviceRequest', function ($q) use ($search, $like) {
+                $q->where('service_code', $like, "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search, $like) {
+                      $uq->where('name', $like, "%{$search}%");
                   })
-                  ->orWhereHas('mitra', function ($mq) use ($search) {
-                      $mq->where('name', 'ilike', "%{$search}%")
-                         ->orWhere('workshop_name', 'ilike', "%{$search}%");
+                  ->orWhereHas('mitra', function ($mq) use ($search, $like) {
+                      $mq->where('name', $like, "%{$search}%")
+                         ->orWhere('workshop_name', $like, "%{$search}%");
                   });
             });
         }
@@ -60,6 +61,9 @@ class TransactionController extends Controller
         $totalPlatformFee = (float) $summaryQuery->sum('platform_fee');
         $totalMitraEarnings = (float) $summaryQuery->sum('mitra_earnings');
         $totalTransaksi = $summaryQuery->count();
+
+        // Deteksi anomali formula: baris dengan selisih pembagian hasil != 10%
+        $anomalyCount = (clone $query)->whereRaw("ABS(platform_fee - (amount * 0.10)) > 0.01 OR ABS(mitra_earnings - (amount - platform_fee)) > 0.01")->count();
 
         // Paginasi 10 transaksi per halaman
         $payments = $query->paginate(10)->withQueryString();
@@ -74,7 +78,8 @@ class TransactionController extends Controller
             'totalNominal',
             'totalPlatformFee',
             'totalMitraEarnings',
-            'totalTransaksi'
+            'totalTransaksi',
+            'anomalyCount'
         ));
     }
 }

@@ -120,6 +120,9 @@ class AdminVerificationTest extends TestCase
         Storage::fake('local');
 
         $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        // Hapus verification lama agar NIK unik tidak tabrakan
+        $mitra->verifications()->delete();
+
         $token = $mitra->createToken('test_token')->plainTextToken;
 
         $file = UploadedFile::fake()->create('ktp_baru.jpg', 500, 'image/jpeg');
@@ -128,6 +131,7 @@ class AdminVerificationTest extends TestCase
             ->postJson('/api/mitra/documents', [
                 'type' => 'id_card',
                 'file' => $file,
+                'id_card_number' => '3301234567890001',
             ]);
 
         $response->assertStatus(200)
@@ -139,7 +143,25 @@ class AdminVerificationTest extends TestCase
                 ],
             ]);
 
-        $verification = $mitra->latestVerification;
+        $verification = $mitra->fresh()->latestVerification;
         $this->assertNotNull($verification->id_card_photo);
+        $this->assertEquals('3301234567890001', $verification->id_card_number);
+    }
+
+    public function test_admin_can_search_verifications_by_workshop_or_owner_name()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        // Cari berdasarkan nama bengkel 'Jaya'
+        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi?search=Jaya');
+        $response->assertStatus(200);
+        $response->assertSee('Bengkel Sinar Jaya');
+
+        // Cari string yang tidak ada
+        $responseEmpty = $this->actingAs($admin, 'web')->get('/admin/verifikasi?search=BengkelTidakAdaXYZ');
+        $responseEmpty->assertStatus(200);
+        $responseEmpty->assertDontSee('Bengkel Sinar Jaya');
     }
 }
+
+

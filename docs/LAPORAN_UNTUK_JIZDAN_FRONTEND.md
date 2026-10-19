@@ -1,108 +1,71 @@
-# Laporan Perkembangan Backend MOGOKIN untuk Tim Frontend (Jizdan)
+# Laporan Tindak Lanjut Review Backend untuk Jizdan (Frontend Lead)
 
-**Proyek:** MOGOKIN (Bantuan Darurat Kendaraan Mogok Berbasis Lokasi)  
-**ID PBL:** PBL-202601-07 — D3 Teknik Informatika Politeknik Negeri Semarang  
-**Tanggal:** 19 Oktober 2026  
-**Status Backend:** 100% Selesai & Terverifikasi (43 Feature Tests Passed)  
+Halo Jizdan,  
+Berikut laporan tindak lanjut resmi atas 7 poin tinjauan kamu (commit `8781258`) menjelang demo dosen:
 
 ---
 
-Halo Jizdan, berikut ringkasan teknis perkembangan backend MOGOKIN. Seluruh skema database 9 tabel, proteksi peran admin, endpoint upload dokumen legalitas mitra, serta Dashboard Web Admin (A01–A05) sudah selesai dibangun dan di-push ke repositori Gitea Polines (`origin`) & GitHub.
-
----
-
-## 1. Kontrak API Mobile (Tidak Berubah & Aman Digunakan)
-
-Seluruh kontrak API yang telah diimplementasikan di aplikasi mobile Flutter **tidak mengalami perubahan struktur**:
-
-| Endpoint | Metode | Keterangan |
-|---|---|---|
-| `/api/register` | `POST` | Registrasi Pengendara (`role: user`) & Bengkel (`role: mitra`) |
-| `/api/login` | `POST` | Login Email + Kata Sandi |
-| `/api/profile` | `GET` | Mengambil data profil aktif (Bearer Token Sanctum) |
-| `/api/logout` | `POST` | Pencabutan token sesi di server |
-| `/api/fcm-token` | `PATCH` | Pembaruan token push notification FCM perangkat |
-| `/api/otp/request` | `POST` | Permintaan 6 digit kode OTP ke email |
-| `/api/otp/verify` | `POST` | Verifikasi OTP untuk autentikasi Pengendara |
-
----
-
-## 2. Celah Login Akun Admin di Mobile API Telah Ditutup (Tahap 0)
-
-Sesuai arahan dosen, akun admin **tidak diperbolehkan masuk melalui aplikasi mobile**:
-- Jika kredensial `admin@mogokin.id` dikirimkan ke `POST /api/login`, server akan menolak dengan status **`403 Forbidden`** tanpa menerbitkan token:
+## 1. Status Siaga Montir (`is_online`) & Pembaruan Koordinat GPS Runtime
+- **Endpoint Baru:** `PATCH /api/mitra/status`
+- **Autentikasi:** Bearer Token Sanctum (Khusus akun `role: mitra`).
+- **Body Request:**
   ```json
   {
-      "success": false,
-      "message": "Admin masuk lewat web dashboard",
-      "errors": []
+    "is_online": true,
+    "latitude": -6.98970000,
+    "longitude": 110.42290000
   }
   ```
-- Pesan galat ini sudah disamakan persis dengan penanganan di Flutter.
+- **Keterangan:**
+  - Mitra dapat mengubah status siaga secara runtime dari aplikasi mobile.
+  - Kartu "Montir Siaga" di A02 dan marker warna (hijau online / abu-abu offline) di peta Leaflet kini merespons data dinamis.
+  - **Catatan Demo Dosen:** Real-time di dashboard web saat ini menggunakan mekanisme **HTTP Polling berkala (30 detik)** ke `/admin/montir-sebaran`, bukan WebSockets.
 
 ---
 
-## 3. Endpoint Baru: Upload Berkas Legalitas Bengkel Mitra (Layar A03)
+## 2. Status Notifikasi Push (FCM)
+- Rute `PATCH /api/fcm-token` berfungsi menyimpan token perangkat di database.
+- **Transparansi Demo:** Di seluruh dokumentasi telah ditegaskan bahwa push notifikasi saat ini masih berstatus **simulasi server log (`Log::info`)**, karena kredensial Firebase Service Account JSON belum dipasang pada `.env`.
 
-Untuk menyelesaikan TODO pada modul dokumen mitra (`lib/screens/mitra/mitra_documents_screen.dart`, baris 26), endpoint berikut sudah aktif:
+---
 
-- **URL:** `POST /api/mitra/documents`
-- **Header:**
-  - `Accept: application/json`
-  - `Authorization: Bearer <token_mitra>`
-  - `Content-Type: multipart/form-data`
-- **Parameter Form-Data:**
-  - `type` *(string, wajib)*: salah satu dari `id_card` | `business_permit` | `workshop_photo` | `mechanic_certificate`
-  - `file` *(file, wajib)*: berkas gambar (`jpg`, `jpeg`, `png`, `webp`), maksimal 5 MB.
-  - `id_card_number` *(string, opsional)*: nomor NIK KTP pemilik jika mengunggah berkas KTP.
-- **Contoh Respons Sukses (HTTP 200 OK):**
-  ```json
-  {
-      "success": true,
-      "message": "Dokumen berhasil diunggah.",
-      "data": {
-          "type": "id_card",
-          "path": "verifications/id_card_2_1729315800.jpg",
-          "verification_status": "pending"
-      }
-  }
+## 3. Deteksi Anomali Formula di A04 (Rekonsiliasi Finansial)
+- **Implementasi:** Di `app/Http/Controllers/Admin/TransactionController.php`, setiap baris transaksi diperiksa kesesuaian nilai pembagian hasilnya (`platform_fee == 10% * amount` dan `mitra_earnings == 90% * amount`).
+- **Tampilan View (A04):**
+  - Jika terdeteksi selisih formula, header tabel memunculkan **Banner Peringatan Rekonsiliasi** berwarna merah lembut:  
+    `Peringatan Rekonsiliasi: Ditemukan X transaksi dengan anomali formula...`
+  - Baris transaksi yang bermasalah ditandai dengan badge merah `<span class="badge badge-danger">Anomali Formula</span>`.
+
+---
+
+## 4. Pengujian PostgreSQL 18 Nyata & Query Driver-Adaptive
+- **Driver-Adaptive Search:** Operator pencarian di controller verifikasi (A03) dan transaksi (A04) dibuat adaptif:
+  ```php
+  $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
   ```
-- Dokumen yang diunggah mitra melalui aplikasi mobile akan langsung masuk ke Dashboard Web Admin untuk diverifikasi (*Approve / Reject*).
+  Pencarian *case-insensitive* berjalan optimal baik di PostgreSQL 18 (`ILIKE`) maupun saat running test suite SQLite (`LIKE`).
+- **Hasil Pengujian di PostgreSQL 18.6 Nyata (`mogokin_test`):**
+  - **51 tests passed, 232 assertions, 0 failed** (durasi ~20 detik).
+  - CHECK constraints, trigger, partial unique index, dan foreign keys PostgreSQL 18 terbukti 100% valid.
 
 ---
 
-## 4. Sinkronisasi Skema Database ERD 9 Tabel
-
-Tabel-tabel penopang di PostgreSQL 18 telah dimigrasi dengan aturan relasi yang presisi:
-
-1. **`users`**: Kolom `is_active` (status blokir akun oleh admin) dan `is_online` (toggle siaga online montir).
-2. **`vehicles`**: Mendukung banyak kendaraan per user (contoh: Honda Vario 160 plat `H 4821 TGH` milik user `user@mogokin.id`).
-3. **`verifications`**: Menampung 4 dokumen legalitas bengkel mitra.
-4. **`service_requests`**: Kolom `diagnosis` teks bebas dan `inspection_photo` sudah tersedia. Status order **tidak disimpan di tabel ini**, melainkan mengacu pada baris aktif di `service_status_logs`.
-5. **`service_items`**: Rincian jasa penanganan dan suku cadang.
-6. **`service_status_logs`**: Riwayat pergerakan montir (audit trail). Penegakan aturan "hanya satu status aktif per order" dijaga dengan *PostgreSQL Partial Unique Index*.
-7. **`payments`**: Menghitung bagi hasil: Fee Platform 10% dan Hak Pendapatan Mitra 90%.
-8. **`reviews`**: Penilaian rating bintang (1–5) dan komentar ulasan.
+## 5. Penghapusan Dummy Test & Unit Test Baru
+- File bawaan Laravel `tests/Unit/ExampleTest.php` yang hanya berisi `assertTrue(true)` telah dihapus.
+- Digantikan oleh unit test nyata: [`tests/Unit/FinancialCalculationTest.php`](file:///e:/IK-B/SMS%203/PBL/BACKEND/mogokin-api/tests/Unit/FinancialCalculationTest.php) yang menguji ketelitian formula split fee 10% platform dan 90% mitra terhadap berbagai variasi nominal transaksi.
 
 ---
 
-## 5. Akun Pengujian untuk Demo Dosen
-
-| Peran | Email | Kata Sandi | Data Tambahan / Kendaraan |
-|---|---|---|---|
-| **Pengendara (User)** | `user@mogokin.id` | `password123` | Jizdan Fahrezi (Honda Vario 160 `H 4821 TGH`) |
-| **Mitra 1 (Approved)** | `mitra@mogokin.id` | `password123` | Bengkel Sinar Jaya (Status: Disetujui, Online) |
-| **Mitra 2 (Pending)** | `mitra2@mogokin.id` | `password123` | Bengkel Berkah Abadi (Status: Menunggu Verifikasi) |
-| **Mitra 3 (Rejected)** | `mitra3@mogokin.id` | `password123` | Bengkel Hendro Jaya (Status: Ditolak) |
-| **Admin Web** | `admin@mogokin.id` | `password123` | Akses melalui web browser: `http://127.0.0.1:8000/admin/login` |
+## 6. Penjelasan Placeholder Dokumen & Validasi NIK KTP 16 Digit
+- **Placeholder SVG:** Pada data seeder di mana file fisik belum diunggah, teks SVG placeholder diganti menjadi:  
+  `[Pratinjau Data Sampel Demo — Dokumen Fisik Asli Belum Diunggah]`  
+  sehingga tidak ada kerancuan saat demo kepada dosen penguji.
+- **Validasi NIK KTP:** Di `app/Http/Controllers/Api/MitraDocumentController.php`, pengunggahan berkas KTP mewajibkan field `id_card_number` dengan aturan validasi ketat: `required_if:type,id_card|string|digits:16|unique:verifications,id_card_number`. Tidak ada lagi generasi string dummy otomatis.
 
 ---
 
-## 6. Dashboard Web Admin yang Dapat Didemokan
-
-Admin web berjalan menggunakan Laravel Blade + session `web` (bukan Sanctum/Flutter):
-- **A01 Login Admin:** `http://127.0.0.1:8000/admin/login`
-- **A02 Overview & Radar Montir:** `http://127.0.0.1:8000/admin/overview` (Peta Leaflet OpenStreetMap real-time)
-- **A03 Verifikasi Bengkel Mitra:** `http://127.0.0.1:8000/admin/verifikasi`
-- **A04 Transaksi & Rekonsiliasi:** `http://127.0.0.1:8000/admin/transaksi`
-- **A05 Detail Order & Timeline Audit Trail:** `http://127.0.0.1:8000/admin/orders/1`
+## 7. Penyelarasan Dokumen & Migration (Kamus Data, Kontrak API, dan IP LAN)
+- **Kamus Data Resmi:** Telah dibuat file [`docs/DATA_DICTIONARY.md`](file:///e:/IK-B/SMS%203/PBL/BACKEND/mogokin-api/docs/DATA_DICTIONARY.md) di repo backend, mencakup 8 tabel domain (`users`, `vehicles`, `verifications`, `service_requests`, `service_items`, `service_status_logs`, `payments`, `reviews`) beserta kolom `is_online`, `mechanic_certificate`, `diagnosis`, dan `inspection_photo`.
+- **Klarifikasi Tabel Messages:** Tabel `messages` dari rancangan awal ERD 9 tabel dicatat **ditunda (deferred)** untuk iterasi fitur chat real-time.
+- **Kontrak API Resmi:** Telah dibuat file [`docs/API_CONTRACT.md`](file:///e:/IK-B/SMS%203/PBL/BACKEND/mogokin-api/docs/API_CONTRACT.md) yang merinci seluruh endpoint mobile dan web admin.
+- **Pembersihan IP LAN:** File `PANDUAN_INTEGRASI_FRONTEND_JIZDAN.md` telah dibersihkan dari IP hardcoded `172.16.161.175` dan diganti dengan placeholder dinamis `<IP_LAN_SERVER_BACKEND>` sesuai aturan `PROJECT_HANDOFF.md §10`, serta spesifikasi database diseragamkan ke PostgreSQL 18.

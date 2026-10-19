@@ -97,4 +97,39 @@ class AdminTransactionTest extends TestCase
             $response->assertDontSee($transferPayment->serviceRequest->service_code);
         }
     }
+
+    public function test_admin_can_search_transactions_by_code_or_user_name()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        // Cari kode spesifik
+        $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=SRV-20261019-001');
+        $response->assertStatus(200);
+        $response->assertSee('SRV-20261019-001');
+
+        // Cari query yang tidak ada
+        $responseNotFound = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=NONEXISTENTCODE999');
+        $responseNotFound->assertStatus(200);
+        $responseNotFound->assertDontSee('SRV-20261019-001');
+    }
+
+    public function test_anomaly_detection_flags_inconsistent_transactions()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        // Buat anomali buatan: ubah platform_fee dari pembayaran pertama menjadi 0 padahal amount > 0
+        $payment = Payment::first();
+        $payment->platform_fee = 0;
+        $payment->save();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/transaksi');
+        $response->assertStatus(200);
+
+        // Harus melihat banner peringatan anomali formula
+        $response->assertSee('Peringatan Rekonsiliasi:');
+        $response->assertSee('transaksi dengan anomali formula');
+        $response->assertSee('Anomali Formula');
+    }
 }
+
+

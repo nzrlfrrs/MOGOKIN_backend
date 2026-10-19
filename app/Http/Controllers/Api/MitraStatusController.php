@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class MitraStatusController extends Controller
+{
+    /**
+     * Perbarui status siaga online/offline dan koordinat GPS mitra.
+     */
+    public function updateStatus(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun mitra yang dapat memperbarui status siaga.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'is_online' => ['required', 'boolean'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+        ], [
+            'is_online.required' => 'Status siaga (is_online) wajib diisi.',
+            'is_online.boolean' => 'Status siaga harus bernilai boolean (true/false).',
+            'latitude.numeric' => 'Latitude harus berupa angka koordinat.',
+            'latitude.between' => 'Latitude harus berada dalam rentang -90 hingga 90.',
+            'longitude.numeric' => 'Longitude harus berupa angka koordinat.',
+            'longitude.between' => 'Longitude harus berada dalam rentang -180 hingga 180.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $updateData = [
+            'is_online' => $request->boolean('is_online'),
+        ];
+
+        if ($request->has('latitude')) {
+            $updateData['latitude'] = $request->input('latitude');
+        }
+
+        if ($request->has('longitude')) {
+            $updateData['longitude'] = $request->input('longitude');
+        }
+
+        $user->update($updateData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status siaga mitra berhasil diperbarui.',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'workshop_name' => $user->workshop_name,
+                'is_online' => (bool) $user->is_online,
+                'latitude' => $user->latitude ? (float) $user->latitude : null,
+                'longitude' => $user->longitude ? (float) $user->longitude : null,
+                'updated_at' => $user->updated_at->toIso8601String(),
+            ],
+        ], 200);
+    }
+}

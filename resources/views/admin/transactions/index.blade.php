@@ -59,6 +59,17 @@
     </div>
 
     <!-- Baris Ringkasan Rekonsiliasi (Summary Row) -->
+    @if(isset($anomalyCount) && $anomalyCount > 0)
+        <div style="background-color: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 12px 18px; border-radius: 12px; font-size: 13px; display: flex; align-items: center; gap: 10px;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <div>
+                <strong>Peringatan Rekonsiliasi:</strong> Ditemukan <strong>{{ $anomalyCount }} transaksi dengan anomali formula</strong> (selisih perhitungan fee platform 10% atau pendapatan mitra 90%). Baris yang mengalami selisih ditandai pada tabel.
+            </div>
+        </div>
+    @endif
+
     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
         <!-- Total Nominal -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -110,19 +121,19 @@
                     <th style="width: 130px; text-align: right;">Fee (10%)</th>
                     <th style="width: 140px; text-align: right;">Mitra (90%)</th>
                     <th style="width: 100px;">Metode</th>
-                    <th style="width: 110px;">Status</th>
+                    <th style="width: 140px;">Status</th>
                     <th style="width: 90px; text-align: right;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($payments as $p)
                     @php
-                        // Deteksi bila ada ketidakkonsistenan bagi hasil di tabel payments
+                        // Deteksi anomali formula bila ada ketidakkonsistenan bagi hasil di tabel payments
                         $expectedFee = round($p->amount * 0.10, 2);
                         $expectedEarnings = round($p->amount - $expectedFee, 2);
-                        $isConsistent = (abs($p->platform_fee - $expectedFee) < 0.01) && (abs($p->mitra_earnings - $expectedEarnings) < 0.01);
+                        $isAnomaly = (abs($p->platform_fee - $expectedFee) > 0.01) || (abs($p->mitra_earnings - $expectedEarnings) > 0.01);
                     @endphp
-                    <tr>
+                    <tr style="{{ $isAnomaly ? 'background-color: #FEF2F2;' : '' }}">
                         <td>
                             <a href="{{ route('admin.orders.show', $p->service_request_id) }}" style="font-family: monospace; font-weight: 700; color: var(--color-navy); text-decoration: none;">
                                 {{ $p->serviceRequest->service_code ?? '-' }}
@@ -148,9 +159,6 @@
                         </td>
                         <td style="text-align: right; font-weight: 600; color: var(--color-green);">
                             Rp {{ number_format($p->mitra_earnings, 0, ',', '.') }}
-                            @if(!$isConsistent)
-                                <span title="Perhatian: Nilai bagi hasil tidak proporsional dengan formula 10%" style="display: inline-block; cursor: help; color: #DC2626; font-size: 11px; font-weight: bold;">⚠</span>
-                            @endif
                         </td>
                         <td>
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
@@ -164,6 +172,12 @@
                                 <span class="badge badge-danger">Gagal</span>
                             @else
                                 <span class="badge badge-warning">Pending</span>
+                            @endif
+
+                            @if($isAnomaly)
+                                <div style="margin-top: 4px;">
+                                    <span class="badge badge-danger" style="font-size: 10px; padding: 2px 6px;" title="Selisih anomali formula terdeteksi">Anomali Formula</span>
+                                </div>
                             @endif
                         </td>
                         <td style="text-align: right;">

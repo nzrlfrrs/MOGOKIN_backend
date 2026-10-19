@@ -243,8 +243,8 @@ class DatabaseSeeder extends Seeder
                 'call_fee' => 15000.00,
                 'service_fee' => 25000.00,
                 'total_amount' => 40000.00,
-                'created_at' => Carbon::now()->subHours(5),
-                'updated_at' => Carbon::now()->subHours(4),
+                'created_at' => Carbon::today()->setHour(8)->setMinute(0),
+                'updated_at' => Carbon::today()->setHour(9)->setMinute(0),
             ]
         );
 
@@ -260,31 +260,31 @@ class DatabaseSeeder extends Seeder
         // Status logs order 1
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'mencari_montir'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(5), 'notes' => 'Mencari montir terdekat']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(0), 'notes' => 'Mencari montir terdekat']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'diterima'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(4)->subMinutes(50), 'notes' => 'Montir Budi menerima order']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(10), 'notes' => 'Montir Budi menerima order']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'menuju_lokasi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(4)->subMinutes(40), 'notes' => 'Montir bergerak ke lokasi']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(20), 'notes' => 'Montir bergerak ke lokasi']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'tiba'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(4)->subMinutes(25), 'notes' => 'Montir tiba di lokasi Simpang Lima']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(35), 'notes' => 'Montir tiba di lokasi Simpang Lima']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'inspeksi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(4)->subMinutes(20), 'notes' => 'Inspeksi & penambalan ban selesai']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(40), 'notes' => 'Inspeksi & penambalan ban selesai']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'menunggu_pembayaran'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(4)->subMinutes(5), 'notes' => 'Menunggu scan QRIS']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(8)->setMinute(55), 'notes' => 'Menunggu scan QRIS']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order1->id, 'status' => 'selesai'],
-            ['is_active' => true, 'status_at' => Carbon::now()->subHours(4), 'notes' => 'Pembayaran lunas, servis tuntas']
+            ['is_active' => true, 'status_at' => Carbon::today()->setHour(9)->setMinute(0), 'notes' => 'Pembayaran lunas, servis tuntas']
         );
 
         Payment::updateOrCreate(
@@ -295,7 +295,9 @@ class DatabaseSeeder extends Seeder
                 'amount' => 40000.00,
                 'platform_fee' => 4000.00,
                 'mitra_earnings' => 36000.00,
-                'paid_at' => Carbon::now()->subHours(4),
+                'paid_at' => Carbon::today()->setHour(9)->setMinute(0),
+                'created_at' => Carbon::today()->setHour(8)->setMinute(0),
+                'updated_at' => Carbon::today()->setHour(9)->setMinute(0),
             ]
         );
 
@@ -326,8 +328,8 @@ class DatabaseSeeder extends Seeder
                 'call_fee' => 20000.00,
                 'service_fee' => 260000.00,
                 'total_amount' => 280000.00,
-                'created_at' => Carbon::now()->subHours(3),
-                'updated_at' => Carbon::now()->subHours(1),
+                'created_at' => Carbon::today()->setHour(10)->setMinute(0),
+                'updated_at' => Carbon::today()->setHour(11)->setMinute(15),
             ]
         );
 
@@ -350,27 +352,27 @@ class DatabaseSeeder extends Seeder
 
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'mencari_montir'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(3), 'notes' => 'Panggilan darurat Tembalang']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(10)->setMinute(0), 'notes' => 'Panggilan darurat Tembalang']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'diterima'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(2)->subMinutes(50), 'notes' => 'Order diambil']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(10)->setMinute(10), 'notes' => 'Order diambil']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'menuju_lokasi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(2)->subMinutes(35), 'notes' => 'Perjalanan ke Tembalang']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(10)->setMinute(25), 'notes' => 'Perjalanan ke Tembalang']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'tiba'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(2)->subMinutes(15), 'notes' => 'Sampai di lokasi']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(10)->setMinute(45), 'notes' => 'Sampai di lokasi']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'inspeksi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(2)->subMinutes(5), 'notes' => 'Pemasangan aki baru']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(10)->setMinute(55), 'notes' => 'Pemasangan aki baru']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order2->id, 'status' => 'selesai'],
-            ['is_active' => true, 'status_at' => Carbon::now()->subHours(1)->subMinutes(45), 'notes' => 'Motor sudah menyala normal']
+            ['is_active' => true, 'status_at' => Carbon::today()->setHour(11)->setMinute(15), 'notes' => 'Motor sudah menyala normal']
         );
 
         Payment::updateOrCreate(
@@ -381,7 +383,9 @@ class DatabaseSeeder extends Seeder
                 'amount' => 280000.00,
                 'platform_fee' => 28000.00,
                 'mitra_earnings' => 252000.00,
-                'paid_at' => Carbon::now()->subHours(1)->subMinutes(45),
+                'paid_at' => Carbon::today()->setHour(11)->setMinute(15),
+                'created_at' => Carbon::today()->setHour(10)->setMinute(0),
+                'updated_at' => Carbon::today()->setHour(11)->setMinute(15),
             ]
         );
 
@@ -412,8 +416,8 @@ class DatabaseSeeder extends Seeder
                 'call_fee' => 15000.00,
                 'service_fee' => 65000.00,
                 'total_amount' => 80000.00,
-                'created_at' => Carbon::now()->subHours(2),
-                'updated_at' => Carbon::now()->subMinutes(15),
+                'created_at' => Carbon::today()->setHour(11)->setMinute(30),
+                'updated_at' => Carbon::today()->setHour(12)->setMinute(0),
             ]
         );
 
@@ -436,27 +440,27 @@ class DatabaseSeeder extends Seeder
 
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'mencari_montir'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(2), 'notes' => 'Panggilan di Gajahmada']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(11)->setMinute(30), 'notes' => 'Panggilan di Gajahmada']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'diterima'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(1)->subMinutes(55), 'notes' => 'Order dikonfirmasi']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(11)->setMinute(35), 'notes' => 'Order dikonfirmasi']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'menuju_lokasi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(1)->subMinutes(40), 'notes' => 'Menuju lokasi']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(11)->setMinute(40), 'notes' => 'Menuju lokasi']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'tiba'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(1)->subMinutes(25), 'notes' => 'Tiba di depan ruko']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(11)->setMinute(50), 'notes' => 'Tiba di depan ruko']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'inspeksi'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subHours(1)->subMinutes(10), 'notes' => 'Pengerjaan selesai']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(11)->setMinute(55), 'notes' => 'Pengerjaan selesai']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order3->id, 'status' => 'menunggu_pembayaran'],
-            ['is_active' => true, 'status_at' => Carbon::now()->subMinutes(15), 'notes' => 'Menunggu proses bayar oleh pelanggan']
+            ['is_active' => true, 'status_at' => Carbon::today()->setHour(12)->setMinute(0), 'notes' => 'Menunggu proses bayar oleh pelanggan']
         );
 
         Payment::updateOrCreate(
@@ -468,6 +472,8 @@ class DatabaseSeeder extends Seeder
                 'platform_fee' => 8000.00,
                 'mitra_earnings' => 72000.00,
                 'paid_at' => null,
+                'created_at' => Carbon::today()->setHour(11)->setMinute(30),
+                'updated_at' => Carbon::today()->setHour(12)->setMinute(0),
             ]
         );
 
@@ -489,22 +495,22 @@ class DatabaseSeeder extends Seeder
                 'call_fee' => 20000.00,
                 'service_fee' => 0.00,
                 'total_amount' => 20000.00,
-                'created_at' => Carbon::now()->subMinutes(25),
-                'updated_at' => Carbon::now()->subMinutes(15),
+                'created_at' => Carbon::today()->setHour(12)->setMinute(15),
+                'updated_at' => Carbon::today()->setHour(12)->setMinute(20),
             ]
         );
 
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order4->id, 'status' => 'mencari_montir'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subMinutes(25), 'notes' => 'Mencari montir']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(12)->setMinute(15), 'notes' => 'Mencari montir']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order4->id, 'status' => 'diterima'],
-            ['is_active' => false, 'status_at' => Carbon::now()->subMinutes(20), 'notes' => 'Montir Agus menerima panggilan']
+            ['is_active' => false, 'status_at' => Carbon::today()->setHour(12)->setMinute(18), 'notes' => 'Montir Agus menerima panggilan']
         );
         ServiceStatusLog::updateOrCreate(
             ['service_request_id' => $order4->id, 'status' => 'menuju_lokasi'],
-            ['is_active' => true, 'status_at' => Carbon::now()->subMinutes(15), 'notes' => 'Montir sedang dalam perjalanan ke Dr. Cipto']
+            ['is_active' => true, 'status_at' => Carbon::today()->setHour(12)->setMinute(20), 'notes' => 'Montir sedang dalam perjalanan ke Dr. Cipto']
         );
 
         Payment::updateOrCreate(
@@ -516,6 +522,8 @@ class DatabaseSeeder extends Seeder
                 'platform_fee' => 2000.00,
                 'mitra_earnings' => 18000.00,
                 'paid_at' => null,
+                'created_at' => Carbon::today()->setHour(12)->setMinute(15),
+                'updated_at' => Carbon::today()->setHour(12)->setMinute(20),
             ]
         );
 
@@ -537,8 +545,8 @@ class DatabaseSeeder extends Seeder
                 'call_fee' => 15000.00,
                 'service_fee' => 0.00,
                 'total_amount' => 15000.00,
-                'created_at' => Carbon::now()->subMinutes(5),
-                'updated_at' => Carbon::now()->subMinutes(5),
+                'created_at' => Carbon::today()->setHour(12)->setMinute(30),
+                'updated_at' => Carbon::today()->setHour(12)->setMinute(30),
             ]
         );
 

@@ -26,10 +26,11 @@ class VerificationController extends Controller
         }
 
         if ($search) {
-            $query->whereHas('user', function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                  ->orWhere('email', 'ilike', "%{$search}%")
-                  ->orWhere('workshop_name', 'ilike', "%{$search}%");
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->whereHas('user', function ($q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                  ->orWhere('email', $like, "%{$search}%")
+                  ->orWhere('workshop_name', $like, "%{$search}%");
             });
         }
 
@@ -153,11 +154,13 @@ class VerificationController extends Controller
         };
 
         $svg = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'>
-            <rect width='100%' height='100%' fill='#F1F5F9'/>
+            <rect width='100%' height='100%' fill='#F8FAFC'/>
             <rect x='40' y='40' width='720' height='420' rx='16' fill='#FFFFFF' stroke='#CBD5E1' stroke-width='2'/>
-            <text x='50%' y='45%' font-family='sans-serif' font-size='24' font-weight='bold' fill='#0B1B33' text-anchor='middle'>{$label}</text>
-            <text x='50%' y='55%' font-family='sans-serif' font-size='14' fill='#64748B' text-anchor='middle'>Dokumen Resmi: {$path}</text>
-            <text x='50%' y='62%' font-family='sans-serif' font-size='12' fill='#16A34A' text-anchor='middle'>Terotentikasi Sistem Verifikasi MOGOKIN</text>
+            <rect x='60' y='60' width='680' height='40' rx='8' fill='#FEF3C7'/>
+            <text x='50%' y='85' font-family='sans-serif' font-size='13' font-weight='600' fill='#D97706' text-anchor='middle'>[Pratinjau Data Sampel Demo — Dokumen Fisik Asli Belum Diunggah]</text>
+            <text x='50%' y='230' font-family='sans-serif' font-size='24' font-weight='bold' fill='#0B1B33' text-anchor='middle'>{$label}</text>
+            <text x='50%' y='270' font-family='sans-serif' font-size='14' fill='#64748B' text-anchor='middle'>Path Tercatat: {$path}</text>
+            <text x='50%' y='320' font-family='sans-serif' font-size='12' fill='#475569' text-anchor='middle'>Unggah dokumen nyata melalui aplikasi mobile mitra atau endpoint POST /api/mitra/documents</text>
         </svg>";
 
         return response($svg, 200)->header('Content-Type', 'image/svg+xml');
