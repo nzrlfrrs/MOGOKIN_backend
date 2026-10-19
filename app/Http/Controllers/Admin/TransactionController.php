@@ -62,8 +62,9 @@ class TransactionController extends Controller
         $totalMitraEarnings = (float) $summaryQuery->sum('mitra_earnings');
         $totalTransaksi = $summaryQuery->count();
 
-        // Deteksi anomali formula: baris dengan selisih pembagian hasil != 10%
-        $anomalyCount = (clone $query)->whereRaw("ABS(platform_fee - (amount * 0.10)) > 0.01 OR ABS(mitra_earnings - (amount - platform_fee)) > 0.01")->count();
+        // Deteksi anomali formula: baris dengan selisih pembagian hasil terikat pada FinancialService
+        $anomaly = \App\Services\FinancialService::getAnomalyRawSql();
+        $anomalyCount = (clone $query)->whereRaw($anomaly['sql'], $anomaly['bindings'])->count();
 
         // Paginasi 10 transaksi per halaman
         $payments = $query->paginate(10)->withQueryString();

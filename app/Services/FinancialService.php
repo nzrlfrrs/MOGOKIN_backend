@@ -59,4 +59,20 @@ class FinancialService
 
         return $feeMismatch || $mitraMismatch;
     }
+
+    /**
+     * Dapatkan ekspresi SQL raw dan parameter binding untuk deteksi anomali formula.
+     *
+     * @return array{sql: string, bindings: array<int, float>}
+     */
+    public static function getAnomalyRawSql(): array
+    {
+        $multiplier = self::PLATFORM_FEE_PERCENTAGE / 100.0;
+
+        return [
+            'sql' => 'ABS(platform_fee - (amount * ?)) > 0.01 OR ABS(mitra_earnings - (amount - platform_fee)) > 0.01',
+            'bindings' => [$multiplier],
+        ];
+    }
 }
+
