@@ -328,12 +328,13 @@
                 <span>Overview</span>
             </a>
 
-            <!-- 2. Verifikasi Bengkel (A03) -->
-            <a href="{{ route('admin.verifikasi.index') }}" class="nav-link-item {{ request()->routeIs('admin.verifikasi.*') ? 'active' : '' }}">
+            <!-- 2. Data Bengkel (A03) -->
+            <a href="{{ route('admin.bengkel.index') }}" class="nav-link-item {{ request()->routeIs('admin.bengkel.*', 'admin.verifikasi.*') ? 'active' : '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
                 </svg>
-                <span>Verifikasi Bengkel</span>
+                <span>Data Bengkel</span>
             </a>
 
             <!-- 3. Transaksi (A04) -->

@@ -42,6 +42,19 @@
                 </select>
             </div>
 
+            <!-- Filter Bengkel Mitra -->
+            <div>
+                <label for="mitra_id" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Bengkel Mitra</label>
+                <select id="mitra_id" name="mitra_id" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit; background: white; max-width: 220px;">
+                    <option value="">Semua Bengkel</option>
+                    @foreach($mitras as $m)
+                        <option value="{{ $m->id }}" {{ (string)$mitraId === (string)$m->id ? 'selected' : '' }}>
+                            {{ $m->workshop_name ?: $m->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
             <!-- Pencarian Kata Kunci -->
             <div style="flex-grow: 1; min-width: 200px;">
                 <label for="search" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Pencarian</label>
@@ -51,7 +64,7 @@
             <!-- Tombol Filter -->
             <div style="display: flex; gap: 8px;">
                 <button type="submit" class="btn btn-navy" style="padding: 8px 16px;">Terapkan</button>
-                @if($status || $method || $startDate || $endDate || $search)
+                @if($status || $method || $mitraId || $startDate || $endDate || $search)
                     <a href="{{ route('admin.transaksi.index') }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
                 @endif
             </div>

@@ -1,17 +1,56 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Verifikasi Berkas Legalitas Bengkel Mitra')
-@section('page_title', 'Verifikasi Bengkel Mitra')
+@section('title', 'Data Bengkel Mitra')
+@section('page_title', 'Data Bengkel Mitra')
 
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 24px;">
+    <!-- Dashboard Metrik Jumlah Bengkel Terdaftar -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+        <!-- Card 1: Total Bengkel Terdaftar -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; letter-spacing: 0.04em;">Total Bengkel Terdaftar</div>
+            <div style="font-size: 24px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">
+                {{ $totalMitraUsers ?? $counts['all'] }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Akun mitra bengkel di database</div>
+        </div>
+
+        <!-- Card 2: Terverifikasi & Aktif -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-green); text-transform: uppercase; letter-spacing: 0.04em;">Terverifikasi & Aktif</div>
+            <div style="font-size: 24px; font-weight: 800; color: var(--color-green); margin-top: 6px;">
+                {{ $counts['approved'] }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Siap menerima order mogok</div>
+        </div>
+
+        <!-- Card 3: Menunggu Verifikasi -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-amber); text-transform: uppercase; letter-spacing: 0.04em;">Menunggu Verifikasi</div>
+            <div style="font-size: 24px; font-weight: 800; color: var(--color-amber); margin-top: 6px;">
+                {{ $counts['pending'] }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Perlu review berkas legalitas</div>
+        </div>
+
+        <!-- Card 4: Ditolak / Perlu Revisi -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-brand-red); text-transform: uppercase; letter-spacing: 0.04em;">Pengajuan Ditolak</div>
+            <div style="font-size: 24px; font-weight: 800; color: var(--color-brand-red); margin-top: 6px;">
+                {{ $counts['rejected'] }}
+            </div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Berkas belum memenuhi syarat</div>
+        </div>
+    </div>
+
     <!-- Header & Filter Bar -->
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
         <!-- Status Tabs -->
         <div style="display: flex; gap: 8px; background-color: var(--color-neutral-0); padding: 4px; border-radius: 12px; border: 1px solid var(--color-neutral-200);">
             <a href="{{ route('admin.verifikasi.index', ['search' => $search]) }}" 
                style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ empty($status) ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
-                <span>Semua</span>
+                <span>Semua Bengkel</span>
                 <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ empty($status) ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-neutral-100); color: var(--color-neutral-600);' }}">{{ $counts['all'] }}</span>
             </a>
             <a href="{{ route('admin.verifikasi.index', ['status' => 'pending', 'search' => $search]) }}" 

@@ -14,6 +14,7 @@ class Vehicle extends Model
         'name',
         'plate',
         'color',
+        'photo',
         'is_primary',
     ];
 

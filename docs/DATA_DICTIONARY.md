@@ -3,7 +3,7 @@
 Sistem Basis Data: **PostgreSQL 18**  
 Skema: `public`  
 Database: `mogokin_db`  
-Status Domain: **8 Tabel Entitas Bisnis Utama** (89 kolom domain; entitas `messages` ditunda ke iterasi modul chat real-time berikutnya) + **8 Tabel Bawaan Laravel Framework** (`cache`, `cache_locks`, `failed_jobs`, `jobs`, `job_batches`, `password_reset_tokens`, `personal_access_tokens`, `sessions`).
+Status Domain: **8 Tabel Entitas Bisnis Utama** (90 kolom domain; entitas `messages` ditunda ke iterasi modul chat real-time berikutnya) + **8 Tabel Bawaan Laravel Framework** (`cache`, `cache_locks`, `failed_jobs`, `jobs`, `job_batches`, `password_reset_tokens`, `personal_access_tokens`, `sessions`).
 
 ---
 
@@ -32,7 +32,7 @@ Menyimpan identitas seluruh aktor sistem: Pengendara (`user`), Mitra Montir/Beng
 
 ---
 
-## 2. Tabel `vehicles` (8 Kolom)
+## 2. Tabel `vehicles` (9 Kolom)
 Menyimpan data sepeda motor milik pengendara (`user`).
 
 | Kolom | Tipe Data PostgreSQL | Nullable | Default | Keterangan & Constraint |
@@ -40,8 +40,9 @@ Menyimpan data sepeda motor milik pengendara (`user`).
 | `id` | `BIGSERIAL` | No | — | Primary Key |
 | `user_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `users.id` (ON DELETE CASCADE) |
 | `name` | `VARCHAR(100)` | No | — | Nama/Model kendaraan (mis. Honda Vario 160) |
-| `plate` | `VARCHAR(20)` | No | — | Pelat nomor kendaraan (mis. H 4821 TGH) |
+| `plate` | `VARCHAR(20)` | No | — | Unik (`unique`), nomor plat motor berformat Indonesia (mis. H 4821 TGH) |
 | `color` | `VARCHAR(50)` | Yes | `NULL` | Warna kendaraan |
+| `photo` | `VARCHAR(255)` | Yes | `NULL` | Path file foto fisik kendaraan (opsional) |
 | `is_primary` | `BOOLEAN` | No | `FALSE` | Penanda kendaraan utama pengendara |
 | `created_at` | `TIMESTAMP` | Yes | `NULL` | Waktu kendaraan ditambahkan |
 | `updated_at` | `TIMESTAMP` | Yes | `NULL` | Waktu pembaruan data kendaraan |
@@ -78,7 +79,7 @@ Menyimpan transaksi order panggilan darurat motor mogok dari pengendara ke mitra
 | `user_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `users.id` (Pengendara, ON DELETE CASCADE) |
 | `mitra_id` | `BIGINT` | Yes | `NULL` | Foreign Key $\rightarrow$ `users.id` (Mitra penerima, ON DELETE SET NULL) |
 | `vehicle_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `vehicles.id` (Kendaraan servis, ON DELETE CASCADE) |
-| `problem_type` | `VARCHAR(20)` | No | — | `CHECK (problem_type IN ('ban_bocor', 'aki_mati', 'mesin_mogok', 'overheat'))` |
+| `problem_type` | `VARCHAR(20)` | No | — | `CHECK (problem_type IN ('ban_bocor', 'aki_mati', 'mesin_mogok', 'overheat', 'lainnya'))` |
 | `problem_description` | `TEXT` | Yes | `NULL` | Deskripsi keluhan dari pengendara |
 | `problem_photo` | `VARCHAR(255)` | Yes | `NULL` | Foto kondisi kerusakan motor saat order dibuat |
 | `diagnosis` | `TEXT` | Yes | `NULL` | Catatan diagnosa montir setelah inspeksi di lokasi |

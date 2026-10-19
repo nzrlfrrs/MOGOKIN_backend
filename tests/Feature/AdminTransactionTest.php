@@ -130,6 +130,33 @@ class AdminTransactionTest extends TestCase
         $response->assertSee('transaksi dengan anomali formula');
         $response->assertSee('Anomali Formula');
     }
+
+    public function test_filter_by_mitra_bengkel()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('role', 'mitra')->first();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?mitra_id=' . $mitra->id);
+        $response->assertStatus(200);
+
+        // Hanya transaksi yang terkait mitra ini yang dihitung & ditampilkan
+        $mitraPayments = Payment::whereHas('serviceRequest', function ($q) use ($mitra) {
+            $q->where('mitra_id', $mitra->id);
+        })->get();
+
+        foreach ($mitraPayments as $p) {
+            $response->assertSee($p->serviceRequest->service_code);
+        }
+
+        // Transaksi mitra lain (jika ada) tidak boleh ditampilkan
+        $otherPayment = Payment::whereHas('serviceRequest', function ($q) use ($mitra) {
+            $q->where('mitra_id', '!=', $mitra->id);
+        })->first();
+
+        if ($otherPayment) {
+            $response->assertDontSee($otherPayment->serviceRequest->service_code);
+        }
+    }
 }
 
 

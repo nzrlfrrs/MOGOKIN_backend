@@ -31,7 +31,7 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() === 'pgsql') {
-            DB::statement("ALTER TABLE service_requests ADD CONSTRAINT service_requests_problem_type_check CHECK (problem_type IN ('ban_bocor', 'aki_mati', 'mesin_mogok', 'overheat'))");
+            DB::statement("ALTER TABLE service_requests ADD CONSTRAINT service_requests_problem_type_check CHECK (problem_type IN ('ban_bocor', 'aki_mati', 'mesin_mogok', 'overheat', 'lainnya'))");
             DB::statement("ALTER TABLE service_requests ADD CONSTRAINT service_requests_call_fee_check CHECK (call_fee >= 0)");
             DB::statement("ALTER TABLE service_requests ADD CONSTRAINT service_requests_service_fee_check CHECK (service_fee >= 0)");
             DB::statement("ALTER TABLE service_requests ADD CONSTRAINT service_requests_total_amount_check CHECK (total_amount >= 0)");

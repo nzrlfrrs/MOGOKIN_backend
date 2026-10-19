@@ -31,11 +31,29 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/otp/request', [AuthController::class, 'requestOtp']);
 Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
 
+// Master Data: Problem Types (termasuk 'lainnya' sesuai revisi PBL)
+Route::get('/problem-types', function () {
+    return response()->json([
+        'success' => true,
+        'message' => 'Daftar jenis masalah mogok',
+        'data' => [
+            ['key' => 'ban_bocor', 'label' => 'Ban Bocor / Kempes', 'description' => 'Kerusakan atau kebocoran pada ban motor'],
+            ['key' => 'aki_mati', 'label' => 'Aki Mati / Drop', 'description' => 'Kelistrikan mati atau motor tidak dapat distarter'],
+            ['key' => 'mesin_mogok', 'label' => 'Mesin Mogok', 'description' => 'Mesin mendadak mati total atau tidak bisa hidup'],
+            ['key' => 'overheat', 'label' => 'Mesin Overheat', 'description' => 'Suhu mesin terlalu panas dan mengeluarkan asap/bau'],
+            ['key' => 'lainnya', 'label' => 'Masalah Lainnya', 'description' => 'Kendala mekanis atau kelistrikan lainnya di luar kategori utama'],
+        ],
+    ]);
+});
+
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
+    Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
     // Mitra Document Upload & Status Siaga
     Route::post('/mitra/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);

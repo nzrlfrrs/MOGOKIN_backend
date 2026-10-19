@@ -162,6 +162,27 @@ class AdminVerificationTest extends TestCase
         $responseEmpty->assertStatus(200);
         $responseEmpty->assertDontSee('Bengkel Sinar Jaya');
     }
+
+    public function test_admin_can_access_data_bengkel_and_view_workshop_transactions()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+
+        // 1. Akses halaman index Data Bengkel
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
+        $response->assertStatus(200);
+        $response->assertSee('Data Bengkel Mitra');
+        $response->assertSee('Total Bengkel Terdaftar');
+        $response->assertSee('Bengkel Sinar Jaya');
+
+        // 2. Akses halaman detail Data Bengkel
+        $responseShow = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitra->id}");
+        $responseShow->assertStatus(200);
+        $responseShow->assertSee('Profil & Berkas Legalitas', false);
+        $responseShow->assertSee('Riwayat Transaksi & Order', false);
+        $responseShow->assertSee('Ketentuan Verifikasi:');
+        $responseShow->assertSee('Opsional');
+    }
 }
 
 

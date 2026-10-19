@@ -76,166 +76,308 @@
         </div>
     @endif
 
-    <div style="display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;">
-        <!-- Card 1: Identitas Bengkel & Pemilik -->
-        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 15px; font-weight: 700; color: var(--color-navy); margin-bottom: 20px; border-bottom: 1px solid var(--color-neutral-200); padding-bottom: 12px;">
-                Identitas Pemilik & Bengkel
-            </h2>
+    <!-- Tabs Navigasi Data Bengkel -->
+    <div style="display: flex; gap: 8px; border-bottom: 2px solid var(--color-neutral-200); padding-bottom: 0;">
+        <button type="button" id="tab-btn-docs" onclick="switchWorkshopTab('docs')" style="padding: 10px 20px; font-weight: 700; font-size: 14px; border: none; background: transparent; cursor: pointer; border-bottom: 3px solid var(--color-brand-red); color: var(--color-brand-red); margin-bottom: -2px; display: flex; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>Profil & Berkas Legalitas</span>
+        </button>
+        <button type="button" id="tab-btn-transactions" onclick="switchWorkshopTab('transactions')" style="padding: 10px 20px; font-weight: 600; font-size: 14px; border: none; background: transparent; cursor: pointer; border-bottom: 3px solid transparent; color: var(--color-neutral-600); margin-bottom: -2px; display: flex; align-items: center; gap: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <span>Riwayat Transaksi & Order ({{ $totalOrders }})</span>
+        </button>
+    </div>
 
-            <div style="display: flex; flex-direction: column; gap: 16px; font-size: 13px;">
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nama Bengkel</div>
-                    <div style="font-weight: 700; color: var(--color-navy); margin-top: 3px; font-size: 14px;">{{ $verification->user->workshop_name ?? '-' }}</div>
+    <!-- TAB 1: Profil & Berkas Verifikasi Legalitas -->
+    <div id="tab-content-docs" style="display: block;">
+        <div style="display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;">
+            <!-- Card 1: Identitas Bengkel & Pemilik -->
+            <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <h2 style="font-size: 15px; font-weight: 700; color: var(--color-navy); margin-bottom: 20px; border-bottom: 1px solid var(--color-neutral-200); padding-bottom: 12px;">
+                    Identitas Pemilik & Bengkel
+                </h2>
+
+                <div style="display: flex; flex-direction: column; gap: 16px; font-size: 13px;">
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nama Bengkel</div>
+                        <div style="font-weight: 700; color: var(--color-navy); margin-top: 3px; font-size: 14px;">{{ $verification->user->workshop_name ?? '-' }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nama Pemilik / Penanggung Jawab</div>
+                        <div style="font-weight: 600; color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->name }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nomor KTP (NIK)</div>
+                        <div style="font-family: monospace; font-weight: 600; color: var(--color-navy); margin-top: 3px; font-size: 14px;">{{ $verification->id_card_number }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Email Resmi</div>
+                        <div style="color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->email }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nomor Telepon</div>
+                        <div style="color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->phone ?? '-' }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Alamat Fisik Bengkel</div>
+                        <div style="color: var(--color-neutral-700); margin-top: 3px; line-height: 1.5;">{{ $verification->user->workshop_address ?? '-' }}</div>
+                    </div>
+
+                    <div>
+                        <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Titik Koordinat GPS</div>
+                        <div style="color: var(--color-neutral-700); margin-top: 3px; font-family: monospace;">
+                            {{ $verification->user->latitude ?? '-' }}, {{ $verification->user->longitude ?? '-' }}
+                        </div>
+                    </div>
                 </div>
 
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nama Pemilik / Penanggung Jawab</div>
-                    <div style="font-weight: 600; color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->name }}</div>
-                </div>
+                <!-- Panel Eksekusi Aksi Admin -->
+                <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-neutral-200); display: flex; flex-direction: column; gap: 12px;">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--color-navy); text-transform: uppercase; letter-spacing: 0.04em;">Aksi Administrator</div>
+                    
+                    <!-- Tombol Setujui -->
+                    @if($verification->verification_status !== 'approved')
+                        <form action="{{ route('admin.verifikasi.approve', $verification->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?');">
+                            @csrf
+                            <button type="submit" class="btn btn-success" style="width: 100%; justify-content: center; padding: 12px;">
+                                <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Setujui Pengajuan</span>
+                            </button>
+                        </form>
+                    @endif
 
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nomor KTP (NIK)</div>
-                    <div style="font-family: monospace; font-weight: 600; color: var(--color-navy); margin-top: 3px; font-size: 14px;">{{ $verification->id_card_number }}</div>
-                </div>
-
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Email Resmi</div>
-                    <div style="color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->email }}</div>
-                </div>
-
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Nomor Telepon</div>
-                    <div style="color: var(--color-neutral-700); margin-top: 3px;">{{ $verification->user->phone ?? '-' }}</div>
-                </div>
-
-                <div>
-                    <div style="color: var(--color-neutral-500); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Alamat Fisik Bengkel</div>
-                    <div style="color: var(--color-neutral-700); margin-top: 3px; line-height: 1.5;">{{ $verification->user->workshop_address ?? '-' }}</div>
+                    <!-- Tombol Buka Form Tolak -->
+                    <button type="button" onclick="document.getElementById('reject-form-modal').style.display='block'" class="btn btn-danger" style="width: 100%; justify-content: center; padding: 12px;">
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Tolak Pengajuan</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Panel Eksekusi Aksi Admin -->
-            <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-neutral-200); display: flex; flex-direction: column; gap: 12px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--color-navy); text-transform: uppercase; letter-spacing: 0.04em;">Aksi Administrator</div>
-                
-                <!-- Tombol Setujui -->
-                @if($verification->verification_status !== 'approved')
-                    <form action="{{ route('admin.verifikasi.approve', $verification->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?');">
-                        @csrf
-                        <button type="submit" class="btn btn-success" style="width: 100%; justify-content: center; padding: 12px;">
-                            <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                            </svg>
-                            <span>Setujui Pengajuan</span>
-                        </button>
-                    </form>
-                @endif
+            <!-- Card 2: Empat Dokumen Legalitas (Minimal KTP + Foto Fisik Bengkel) -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="margin-bottom: 16px; padding: 12px 16px; background-color: var(--color-blue-bg); border: 1px solid #BFDBFE; border-radius: 10px; font-size: 12px; color: #1E40AF; line-height: 1.5;">
+                        <strong>Ketentuan Verifikasi:</strong> Verifikasi minimal mensyaratkan <strong>KTP Pemilik</strong> dan <strong>Foto Fisik Bengkel</strong>. Berkas NIB/SIUP dan Sertifikat Keahlian bersifat opsional/pelengkap.
+                    </div>
 
-                <!-- Tombol Buka Form Tolak -->
-                <button type="button" onclick="document.getElementById('reject-form-modal').style.display='block'" class="btn btn-danger" style="width: 100%; justify-content: center; padding: 12px;">
-                    <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                    </svg>
-                    <span>Tolak Pengajuan</span>
-                </button>
+                    <h2 style="font-size: 15px; font-weight: 700; color: var(--color-navy); margin-bottom: 20px; border-bottom: 1px solid var(--color-neutral-200); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Berkas Legalitas Bengkel</span>
+                        <span style="font-size: 12px; color: var(--color-neutral-500); font-weight: normal;">Semua berkas terlindungi otentikasi admin</span>
+                    </h2>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <!-- Dokumen 1: KTP Pemilik (Wajib) -->
+                        <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">1. KTP Pemilik <span style="color: var(--color-brand-red); font-size: 11px;">(Wajib)</span></div>
+                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                            </div>
+                            <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" alt="KTP Pemilik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                                <span style="font-size: 11px; color: var(--color-neutral-500);">NIK: {{ $verification->id_card_number }}</span>
+                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                            </div>
+                        </div>
+
+                        <!-- Dokumen 2: Foto Fisik Bengkel (Wajib) -->
+                        <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">2. Foto Fisik Bengkel <span style="color: var(--color-brand-red); font-size: 11px;">(Wajib)</span></div>
+                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                            </div>
+                            <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" alt="Foto Fisik Bengkel" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                                <span style="font-size: 11px; color: var(--color-neutral-500);">Verifikasi Alamat Fisik</span>
+                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                            </div>
+                        </div>
+
+                        <!-- Dokumen 3: NIB / SIUP Usaha (Opsional) -->
+                        <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">3. NIB / SIUP <span style="color: var(--color-neutral-500); font-size: 11px;">(Opsional)</span></div>
+                                @if($verification->business_permit)
+                                    <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @else
+                                    <span class="badge badge-warning" style="font-size: 10px;">Opsional / Belum Ada</span>
+                                @endif
+                            </div>
+                            <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                @if($verification->business_permit)
+                                    <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" alt="NIB SIUP" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @else
+                                    <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
+                                        Berkas NIB tidak dilampirkan (Opsional)
+                                    </div>
+                                @endif
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                                <span style="font-size: 11px; color: var(--color-neutral-500);">Legalitas Usaha</span>
+                                @if($verification->business_permit)
+                                    <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                @endif
+                            </div>
+                        </div>
+
+                        <!-- Dokumen 4: Sertifikat Keahlian Mekanik (Opsional) -->
+                        <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">4. Sertifikat Mekanik <span style="color: var(--color-neutral-500); font-size: 11px;">(Opsional)</span></div>
+                                @if($verification->mechanic_certificate)
+                                    <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @else
+                                    <span class="badge badge-warning" style="font-size: 10px;">Opsional / Belum Ada</span>
+                                @endif
+                            </div>
+                            <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                @if($verification->mechanic_certificate)
+                                    <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" alt="Sertifikat Keahlian Mekanik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @else
+                                    <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
+                                        Sertifikat tidak dilampirkan (Opsional)
+                                    </div>
+                                @endif
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                                <span style="font-size: 11px; color: var(--color-neutral-500);">Standar Kompetensi</span>
+                                @if($verification->mechanic_certificate)
+                                    <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Riwayat Transaksi & Order Bengkel Ini -->
+    <div id="tab-content-transactions" style="display: none; flex-direction: column; gap: 20px;">
+        <!-- Metrik Finansial Bengkel Ini -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+            <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+                <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase;">Total Order Diterima</div>
+                <div style="font-size: 24px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">{{ $totalOrders }}</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Permintaan servis darurat</div>
+            </div>
+
+            <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+                <div style="font-size: 11px; font-weight: 700; color: var(--color-green); text-transform: uppercase;">Total Penghasilan Mitra (90%)</div>
+                <div style="font-size: 24px; font-weight: 800; color: var(--color-green); margin-top: 6px;">Rp {{ number_format($totalEarnings, 0, ',', '.') }}</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bersih setelah potongan fee 10%</div>
+            </div>
+
+            <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+                <div style="font-size: 11px; font-weight: 700; color: var(--color-amber); text-transform: uppercase;">Rating Rata-Rata Bengkel</div>
+                <div style="font-size: 24px; font-weight: 800; color: var(--color-amber); margin-top: 6px;">
+                    ⭐ {{ $avgRating > 0 ? $avgRating : 'Belum Ada' }}
+                </div>
+                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Berdasarkan ulasan pengendara</div>
             </div>
         </div>
 
-        <!-- Card 2: Empat Dokumen Legalitas (Grid 2x2) -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
-            <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-                <h2 style="font-size: 15px; font-weight: 700; color: var(--color-navy); margin-bottom: 20px; border-bottom: 1px solid var(--color-neutral-200); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Empat Berkas Legalitas Wajib</span>
-                    <span style="font-size: 12px; color: var(--color-neutral-500); font-weight: normal;">Semua berkas terlindungi otentikasi admin</span>
-                </h2>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                    <!-- Dokumen 1: KTP Pemilik -->
-                    <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">1. KTP Pemilik</div>
-                            <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
-                        </div>
-                        <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                            <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" alt="KTP Pemilik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                            <span style="font-size: 11px; color: var(--color-neutral-500);">NIK: {{ $verification->id_card_number }}</span>
-                            <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
-                        </div>
-                    </div>
-
-                    <!-- Dokumen 2: NIB / SIUP -->
-                    <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">2. NIB / SIUP Usaha</div>
-                            @if($verification->business_permit)
-                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
-                            @else
-                                <span class="badge badge-danger" style="font-size: 10px;">Belum Ada</span>
-                            @endif
-                        </div>
-                        <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                            @if($verification->business_permit)
-                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" alt="NIB SIUP" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                            @else
-                                <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px;">
-                                    Berkas NIB belum diunggah mitra
-                                </div>
-                            @endif
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                            <span style="font-size: 11px; color: var(--color-neutral-500);">Legalitas Usaha</span>
-                            @if($verification->business_permit)
-                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
-                            @endif
-                        </div>
-                    </div>
-
-                    <!-- Dokumen 3: Foto Fisik Bengkel -->
-                    <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">3. Foto Fisik Bengkel</div>
-                            <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
-                        </div>
-                        <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                            <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" alt="Foto Fisik Bengkel" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                            <span style="font-size: 11px; color: var(--color-neutral-500);">Verifikasi Alamat Fisik</span>
-                            <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
-                        </div>
-                    </div>
-
-                    <!-- Dokumen 4: Sertifikat Keahlian Mekanik -->
-                    <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">4. Sertifikat Keahlian Mekanik</div>
-                            @if($verification->mechanic_certificate)
-                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
-                            @else
-                                <span class="badge badge-warning" style="font-size: 10px;">Opsional / Belum Ada</span>
-                            @endif
-                        </div>
-                        <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                            @if($verification->mechanic_certificate)
-                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" alt="Sertifikat Keahlian Mekanik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                            @else
-                                <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px;">
-                                    Sertifikat belum diunggah
-                                </div>
-                            @endif
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                            <span style="font-size: 11px; color: var(--color-neutral-500);">Standar Kompetensi</span>
-                            @if($verification->mechanic_certificate)
-                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <!-- Tabel Riwayat Order Bengkel Ini -->
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th style="width: 170px;">Kode Order</th>
+                        <th style="width: 180px;">Pengendara</th>
+                        <th style="width: 180px;">Masalah & Kendaraan</th>
+                        <th style="width: 140px;">Total Biaya</th>
+                        <th style="width: 140px;">Hak Mitra (90%)</th>
+                        <th style="width: 120px;">Status Bayar</th>
+                        <th style="width: 100px;">Review</th>
+                        <th style="width: 100px; text-align: right;">Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($orders as $order)
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; color: var(--color-navy); font-family: monospace;">{{ $order->service_code }}</div>
+                                <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $order->created_at->format('d/m/Y H:i') }} WIB</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--color-neutral-700);">{{ $order->user->name ?? 'User #' . $order->user_id }}</div>
+                                <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $order->user->phone ?? '-' }}</div>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--color-neutral-700); text-transform: capitalize;">{{ str_replace('_', ' ', $order->problem_type) }}</div>
+                                <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $order->vehicle?->plate ?? '-' }}</div>
+                            </td>
+                            <td>
+                                @if($order->payment)
+                                    <div style="font-weight: 700; color: var(--color-navy);">Rp {{ number_format($order->payment->amount, 0, ',', '.') }}</div>
+                                    <div style="font-size: 11px; color: var(--color-neutral-500); text-transform: uppercase;">{{ $order->payment->payment_method }}</div>
+                                @else
+                                    <span style="color: var(--color-neutral-400); font-size: 12px;">-</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($order->payment)
+                                    <div style="font-weight: 700; color: var(--color-green);">Rp {{ number_format($order->payment->mitra_earnings, 0, ',', '.') }}</div>
+                                @else
+                                    <span style="color: var(--color-neutral-400); font-size: 12px;">-</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($order->payment && $order->payment->payment_status === 'paid')
+                                    <span class="badge badge-success" style="font-size: 10px;">Lunas</span>
+                                @elseif($order->payment && $order->payment->payment_status === 'failed')
+                                    <span class="badge badge-danger" style="font-size: 10px;">Gagal</span>
+                                @elseif($order->payment)
+                                    <span class="badge badge-warning" style="font-size: 10px;">Pending</span>
+                                @else
+                                    <span style="font-size: 11px; color: var(--color-neutral-400);">Belum Ditagih</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($order->review)
+                                    <span style="font-weight: 700; color: #D97706; font-size: 12px;">⭐ {{ $order->review->rating }}/5</span>
+                                @else
+                                    <span style="font-size: 11px; color: var(--color-neutral-400);">Belum ada</span>
+                                @endif
+                            </td>
+                            <td style="text-align: right;">
+                                <a href="{{ route('admin.orders.show', $order->id) }}" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">
+                                    Buka
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 36px 20px; color: var(--color-neutral-500);">
+                                <div style="font-weight: 600; color: var(--color-neutral-700);">Belum Ada Transaksi</div>
+                                <div style="font-size: 12px; margin-top: 4px;">Bengkel ini belum memiliki riwayat pesanan servis darurat yang selesai.</div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -267,4 +409,39 @@
         </form>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    function switchWorkshopTab(tab) {
+        const docsTab = document.getElementById('tab-content-docs');
+        const txTab = document.getElementById('tab-content-transactions');
+        const btnDocs = document.getElementById('tab-btn-docs');
+        const btnTx = document.getElementById('tab-btn-transactions');
+
+        if (tab === 'docs') {
+            docsTab.style.display = 'block';
+            txTab.style.display = 'none';
+
+            btnDocs.style.borderBottom = '3px solid var(--color-brand-red)';
+            btnDocs.style.color = 'var(--color-brand-red)';
+            btnDocs.style.fontWeight = '700';
+
+            btnTx.style.borderBottom = '3px solid transparent';
+            btnTx.style.color = 'var(--color-neutral-600)';
+            btnTx.style.fontWeight = '600';
+        } else {
+            docsTab.style.display = 'none';
+            txTab.style.display = 'flex';
+
+            btnTx.style.borderBottom = '3px solid var(--color-brand-red)';
+            btnTx.style.color = 'var(--color-brand-red)';
+            btnTx.style.fontWeight = '700';
+
+            btnDocs.style.borderBottom = '3px solid transparent';
+            btnDocs.style.color = 'var(--color-neutral-600)';
+            btnDocs.style.fontWeight = '600';
+        }
+    }
+</script>
+@endpush
 @endsection

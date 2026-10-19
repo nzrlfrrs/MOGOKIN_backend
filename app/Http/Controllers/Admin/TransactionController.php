@@ -16,11 +16,19 @@ class TransactionController extends Controller
     {
         $status = $request->query('status');
         $method = $request->query('method');
+        $mitraId = $request->query('mitra_id');
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
         $search = $request->query('search');
 
         $query = Payment::with(['serviceRequest.user', 'serviceRequest.mitra'])->latest('created_at');
+
+        // Filter per bengkel mitra
+        if ($mitraId) {
+            $query->whereHas('serviceRequest', function ($q) use ($mitraId) {
+                $q->where('mitra_id', $mitraId);
+            });
+        }
 
         // Filter status pembayaran (pending / paid / failed)
         if ($status && in_array($status, ['pending', 'paid', 'failed'])) {
@@ -66,6 +74,12 @@ class TransactionController extends Controller
         $anomaly = \App\Services\FinancialService::getAnomalyRawSql();
         $anomalyCount = (clone $query)->whereRaw($anomaly['sql'], $anomaly['bindings'])->count();
 
+        // Daftar seluruh bengkel mitra untuk dropdown filter
+        $mitras = \App\Models\User::where('role', 'mitra')
+            ->orderBy('workshop_name')
+            ->orderBy('name')
+            ->get(['id', 'name', 'workshop_name']);
+
         // Paginasi 10 transaksi per halaman
         $payments = $query->paginate(10)->withQueryString();
 
@@ -73,6 +87,8 @@ class TransactionController extends Controller
             'payments',
             'status',
             'method',
+            'mitraId',
+            'mitras',
             'startDate',
             'endDate',
             'search',

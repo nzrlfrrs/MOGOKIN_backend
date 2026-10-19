@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="header_title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0B1B33;" value="ENTITY RELATIONSHIP DIAGRAM (ERD) - SISTEM MOGOKIN (8 TABEL, 89 KOLOM)&lt;br&gt;&lt;font style=&quot;font-size:12px;font-weight:normal;color:#64748B;&quot;&gt;PostgreSQL 18 &amp;amp; Laravel Framework v13.35.0 (PHP ^8.3) | PBL-202601-07 D3 Teknik Informatika Polines&lt;/font&gt;" vertex="1">
+        <mxCell id="header_title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0B1B33;" value="ENTITY RELATIONSHIP DIAGRAM (ERD) - SISTEM MOGOKIN (8 TABEL, 90 KOLOM)&lt;br&gt;&lt;font style=&quot;font-size:12px;font-weight:normal;color:#64748B;&quot;&gt;PostgreSQL 18 &amp;amp; Laravel Framework v13.35.0 (PHP ^8.3) | PBL-202601-07 D3 Teknik Informatika Polines&lt;/font&gt;" vertex="1">
           <mxGeometry x="40" y="-80" width="900" height="50" as="geometry" />
         </mxCell>
         <mxCell id="legend_box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" value="&lt;b&gt;Keterangan Kolom:&lt;/b&gt; &lt;font color=&quot;#dc2626&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/font&gt; Primary Key &amp;nbsp;|&amp;nbsp; &lt;font color=&quot;#2563eb&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/font&gt; Foreign Key &amp;nbsp;|&amp;nbsp; &lt;font color=&quot;#d97706&quot;&gt;&lt;b&gt;UQ&lt;/b&gt;&lt;/font&gt; Unique Constraint&lt;br&gt;&lt;b&gt;Notasi Kardinalitas:&lt;/b&gt; Crow&amp;apos;s foot (One-to-Many &amp;amp; One-to-One) | &lt;b&gt;Status Domain:&lt;/b&gt; 8 Tabel Aktif (Messages Deferred)" vertex="1">
@@ -217,8 +217,8 @@
         <mxCell id="users_updated_at_c2" parent="users_updated_at" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="TIMESTAMP NULL" vertex="1">
           <mxGeometry x="205" width="195" height="24" as="geometry"><mxRectangle width="195" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
-        <mxCell id="vehicles" parent="1" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;fontSize=13;swimlaneFillColor=#ffffff;" value="vehicles (8 kolom)" vertex="1">
-          <mxGeometry x="40" y="60" width="360" height="224" as="geometry" />
+        <mxCell id="vehicles" parent="1" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;fontSize=13;swimlaneFillColor=#ffffff;" value="vehicles (9 kolom)" vertex="1">
+          <mxGeometry x="40" y="60" width="360" height="248" as="geometry" />
         </mxCell>
         <mxCell id="vehicles_id" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
           <mxGeometry y="30" width="360" height="24" as="geometry" />
@@ -259,7 +259,7 @@
         <mxCell id="vehicles_plate" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
           <mxGeometry y="102" width="360" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="vehicles_plate_c0" parent="vehicles_plate" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#64748b;align=center;" value="" vertex="1">
+        <mxCell id="vehicles_plate_c0" parent="vehicles_plate" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#d97706;align=center;" value="UQ" vertex="1">
           <mxGeometry width="45" height="24" as="geometry"><mxRectangle width="45" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="vehicles_plate_c1" parent="vehicles_plate" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fontStyle=1;fontColor=#0f172a;" value="plate" vertex="1">
@@ -280,8 +280,20 @@
         <mxCell id="vehicles_color_c2" parent="vehicles_color" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(50) NULL" vertex="1">
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
-        <mxCell id="vehicles_is_primary" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
+        <mxCell id="vehicles_photo" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
           <mxGeometry y="150" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="vehicles_photo_c0" parent="vehicles_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#64748b;align=center;" value="" vertex="1">
+          <mxGeometry width="45" height="24" as="geometry"><mxRectangle width="45" height="24" as="alternateBounds" /></mxGeometry>
+        </mxCell>
+        <mxCell id="vehicles_photo_c1" parent="vehicles_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fontStyle=1;fontColor=#0f172a;" value="photo" vertex="1">
+          <mxGeometry x="45" width="144" height="24" as="geometry"><mxRectangle width="144" height="24" as="alternateBounds" /></mxGeometry>
+        </mxCell>
+        <mxCell id="vehicles_photo_c2" parent="vehicles_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(255) NULL" vertex="1">
+          <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
+        </mxCell>
+        <mxCell id="vehicles_is_primary" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
+          <mxGeometry y="174" width="360" height="24" as="geometry" />
         </mxCell>
         <mxCell id="vehicles_is_primary_c0" parent="vehicles_is_primary" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#64748b;align=center;" value="" vertex="1">
           <mxGeometry width="45" height="24" as="geometry"><mxRectangle width="45" height="24" as="alternateBounds" /></mxGeometry>
@@ -293,7 +305,7 @@
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="vehicles_created_at" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
-          <mxGeometry y="174" width="360" height="24" as="geometry" />
+          <mxGeometry y="198" width="360" height="24" as="geometry" />
         </mxCell>
         <mxCell id="vehicles_created_at_c0" parent="vehicles_created_at" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#64748b;align=center;" value="" vertex="1">
           <mxGeometry width="45" height="24" as="geometry"><mxRectangle width="45" height="24" as="alternateBounds" /></mxGeometry>
@@ -305,7 +317,7 @@
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="vehicles_updated_at" parent="vehicles" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
-          <mxGeometry y="198" width="360" height="24" as="geometry" />
+          <mxGeometry y="222" width="360" height="24" as="geometry" />
         </mxCell>
         <mxCell id="vehicles_updated_at_c0" parent="vehicles_updated_at" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fontColor=#64748b;align=center;" value="" vertex="1">
           <mxGeometry width="45" height="24" as="geometry"><mxRectangle width="45" height="24" as="alternateBounds" /></mxGeometry>
@@ -317,7 +329,7 @@
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="verifications" parent="1" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;fontSize=13;swimlaneFillColor=#ffffff;" value="verifications (12 kolom)" vertex="1">
-          <mxGeometry x="40" y="360" width="360" height="320" as="geometry" />
+          <mxGeometry x="40" y="380" width="360" height="320" as="geometry" />
         </mxCell>
         <mxCell id="verifications_id" parent="verifications" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
           <mxGeometry y="30" width="360" height="24" as="geometry" />
@@ -535,7 +547,7 @@
         <mxCell id="service_requests_problem_type_c1" parent="service_requests_problem_type" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fontStyle=1;fontColor=#0f172a;" value="problem_type" vertex="1">
           <mxGeometry x="45" width="180" height="24" as="geometry"><mxRectangle width="180" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
-        <mxCell id="service_requests_problem_type_c2" parent="service_requests_problem_type" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(20) CHECK (&#039;ban_bocor&#039;,&#039;aki_mati&#039;,&#039;mesin_mogok&#039;,&#039;overheat&#039;)" vertex="1">
+        <mxCell id="service_requests_problem_type_c2" parent="service_requests_problem_type" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(20) CHECK (&#039;ban_bocor&#039;,&#039;aki_mati&#039;,&#039;mesin_mogok&#039;,&#039;overheat&#039;,&#039;lainnya&#039;)" vertex="1">
           <mxGeometry x="225" width="225" height="24" as="geometry"><mxRectangle width="225" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="service_requests_problem_description" parent="service_requests" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">

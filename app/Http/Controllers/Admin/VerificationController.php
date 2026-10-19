@@ -36,24 +36,44 @@ class VerificationController extends Controller
 
         $verifications = $query->paginate(10)->withQueryString();
 
+        $totalMitraUsers = \App\Models\User::where('role', 'mitra')->count();
         $counts = [
-            'all' => Verification::count(),
+            'all' => $totalMitraUsers,
             'pending' => Verification::where('verification_status', 'pending')->count(),
             'approved' => Verification::where('verification_status', 'approved')->count(),
             'rejected' => Verification::where('verification_status', 'rejected')->count(),
         ];
 
-        return view('admin.verifications.index', compact('verifications', 'status', 'search', 'counts'));
+        return view('admin.verifications.index', compact('verifications', 'status', 'search', 'counts', 'totalMitraUsers'));
     }
 
     /**
-     * Detail pengajuan verifikasi berkas mitra.
+     * Detail komprehensif bengkel: identitas, berkas verifikasi, dan riwayat transaksi (Layar A03).
      */
     public function show($id)
     {
-        $verification = Verification::with('user')->findOrFail($id);
+        // Cari berdasarkan Verification ID atau User ID mitra
+        $verification = Verification::with('user')->find($id);
+        if (! $verification) {
+            $verification = Verification::with('user')->where('user_id', $id)->latest()->firstOrFail();
+        }
 
-        return view('admin.verifications.show', compact('verification'));
+        $mitra = $verification->user;
+
+        // Riwayat transaksi dan order darurat yang dikerjakan oleh bengkel ini
+        $orders = \App\Models\ServiceRequest::where('mitra_id', $mitra->id)
+            ->with(['user', 'vehicle', 'payment', 'review'])
+            ->latest('created_at')
+            ->get();
+
+        $totalOrders = $orders->count();
+        $totalEarnings = (float) $orders->sum(fn($o) => $o->payment?->mitra_earnings ?? 0);
+        $avgRating = \App\Models\Review::whereHas('serviceRequest', function ($q) use ($mitra) {
+            $q->where('mitra_id', $mitra->id);
+        })->avg('rating');
+        $avgRating = $avgRating ? round($avgRating, 1) : 0;
+
+        return view('admin.verifications.show', compact('verification', 'orders', 'totalOrders', 'totalEarnings', 'avgRating'));
     }
 
     /**

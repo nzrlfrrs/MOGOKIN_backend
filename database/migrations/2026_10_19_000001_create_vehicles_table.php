@@ -12,8 +12,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('name', 100);
-            $table->string('plate', 20);
+            $table->string('plate', 20)->unique();
             $table->string('color', 50)->nullable();
+            $table->string('photo', 255)->nullable();
             $table->boolean('is_primary')->default(false);
             $table->timestamps();
         });
