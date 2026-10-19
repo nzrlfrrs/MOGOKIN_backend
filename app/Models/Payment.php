@@ -33,4 +33,17 @@ class Payment extends Model
     {
         return $this->belongsTo(ServiceRequest::class);
     }
+
+    /**
+     * Cek apakah transaksi mengalami anomali pembagian hasil via FinancialService.
+     */
+    public function isAnomaly(): bool
+    {
+        return \App\Services\FinancialService::isAnomaly(
+            (float) $this->amount,
+            (float) $this->platform_fee,
+            (float) $this->mitra_earnings
+        );
+    }
 }
+
