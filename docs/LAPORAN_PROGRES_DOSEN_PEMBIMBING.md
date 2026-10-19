@@ -22,7 +22,7 @@ Seluruh kontrak API yang dibangun mengikuti standar industri RESTful API dengan 
 
 | Komponen | Teknologi / Alat | Keterangan & Alasan Penggunaan |
 | :--- | :--- | :--- |
-| **Framework** | Laravel 11.x (PHP 8.4) | Menyediakan arsitektur MVC modern, ORM Eloquent, dan performa tinggi. |
+| **Framework** | Laravel Framework v13.35.0 (PHP ^8.3) | Menyediakan arsitektur MVC modern, ORM Eloquent, dan performa tinggi. |
 | **Database Engine** | **PostgreSQL 18** | Sesuai arahan dosen pembimbing untuk skalabilitas data relasional dan geospatial. |
 | **Autentikasi** | Laravel Sanctum | Pengelolaan token akses Bearer stateful yang ringan dan aman untuk Mobile API. |
 | **Live Tunneling** | Cloudflare Tunnel (HTTPS) | Ekspos aman server lokal ke perangkat pengembang Frontend secara *real-time*. |

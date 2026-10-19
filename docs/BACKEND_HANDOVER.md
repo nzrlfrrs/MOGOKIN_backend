@@ -92,22 +92,107 @@ GET   /api/admin/montir-sebaran      → API JSON Sebaran Montir (Role Admin)
 
 ## 6. Hasil Pengujian Otomatis (PHPUnit)
 
-Seluruh **51 skenario uji coba otomatis (232 assertions)** lulus 100%, teruji langsung di **SQLite In-Memory** maupun di engine produksi nyata **PostgreSQL 18.6**:
+Seluruh **52 skenario uji coba otomatis (237 assertions)** lulus 100%, teruji di SQLite maupun langsung di atas engine produksi nyata **PostgreSQL 18.6** (`mogokin_test`).
 
+### Cara Menjalankan Pengujian di PostgreSQL 18.6:
+Gunakan skrip otomatisasi yang telah disediakan:
 ```powershell
-php artisan test
-```
-*Hasil:*
-```json
-{"tool":"phpunit","result":"passed","tests":51,"passed":51,"assertions":232,"duration_ms":7480}
+powershell -ExecutionPolicy Bypass -File scripts/test-pgsql.ps1
+# atau lewat composer shortcut:
+composer test:pgsql
 ```
 
-*Pengujian di Database PostgreSQL 18.6 Nyata (`mogokin_test`):*
-```powershell
-$env:DB_CONNECTION='pgsql'; $env:DB_DATABASE='mogokin_test'; php artisan test
+### Keluaran Asli Mentah Terminal (Raw Terminal Output):
+```text
+>>> Memeriksa koneksi ke PostgreSQL 18 & database mogokin_test...
+>>> Membersihkan cache konfigurasi Laravel...
+
+ INFO Configuration cache cleared successfully. 
+
+>>> Menjalankan seluruh test suite menggunakan phpunit.pgsql.xml...
+----------------------------------------------------------------------
+PHPUnit 12.5.38 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.25
+Configuration: E:\IK-B\SMS 3\PBL\BACKEND\mogokin-api\phpunit.pgsql.xml
+
+Time: 00:15.004, Memory: 64.00 MB
+
+Admin Auth Web (Tests\Feature\AdminAuthWeb)
+ ✔ Admin login screen can be rendered
+ ✔ Guest accessing admin overview is redirected to admin login
+ ✔ Admin root redirects to admin overview
+ ✔ Admin can login with correct credentials
+ ✔ Admin login fails with invalid credentials
+ ✔ Non admin user is rejected at admin login
+ ✔ Non admin user accessing admin route gets 403 forbidden
+ ✔ Admin can logout
+
+Admin Order Detail (Tests\Feature\AdminOrderDetail)
+ ✔ Non admin cannot access order detail
+ ✔ Admin can view order detail with cost breakdown and entities
+ ✔ Timeline displays all history logs in ascending order
+
+Admin Overview (Tests\Feature\AdminOverview)
+ ✔ Non admin cannot access overview
+ ✔ Admin can view overview with matching metric values
+ ✔ Period filter works on overview
+ ✔ Web montir sebaran polling endpoint returns json
+ ✔ Api montir sebaran endpoint requires admin token
+
+Admin Transaction (Tests\Feature\AdminTransaction)
+ ✔ Non admin cannot access transactions
+ ✔ Admin can view transactions and summary matches sum of rows
+ ✔ Date filter is inclusive at both ends
+ ✔ Filter by status and method
+ ✔ Admin can search transactions by code or user name
+ ✔ Anomaly detection flags inconsistent transactions
+
+Admin Verification (Tests\Feature\AdminVerification)
+ ✔ Non admin cannot access verification index
+ ✔ Admin can view verifications list
+ ✔ Admin can filter verifications by status
+ ✔ Admin can approve verification
+ ✔ Admin reject requires rejection reason
+ ✔ Admin can reject verification with valid reason
+ ✔ Mitra can upload document via api
+ ✔ Admin can search verifications by workshop or owner name
+
+Auth Api (Tests\Feature\AuthApi)
+ ✔ User can login successfully
+ ✔ Mitra can login successfully
+ ✔ Admin cannot login via mobile api
+ ✔ Login fails with invalid credentials
+ ✔ User can register
+ ✔ Authenticated user can get profile
+ ✔ Authenticated user can logout
+ ✔ User can update fcm token
+ ✔ User can clear fcm token with null
+ ✔ Fcm token requires authentication
+ ✔ User can request and verify otp
+
+Example (Tests\Feature\Example)
+ ✔ The application returns a successful response
+
+Financial Calculation (Tests\Unit\FinancialCalculation)
+ ✔ Payment creation automatically calculates and persists split in database
+ ✔ Payment creation preserves custom anomaly and flags it
+ ✔ Financial service unit methods
+
+Mitra Status (Tests\Feature\MitraStatus)
+ ✔ Mitra can update online status and coordinates
+ ✔ Mitra can toggle offline without passing coordinates
+ ✔ Non mitra cannot update mitra status
+ ✔ Coordinates validation rules
+
+Model Relation (Tests\Feature\ModelRelation)
+ ✔ User has relations to vehicles and verifications
+ ✔ Service request has complete relations
+ ✔ Service status logs partial unique index enforces single active status
+
+OK (52 tests, 237 assertions)
+----------------------------------------------------------------------
+>>> Pengujian di PostgreSQL 18.6 Selesai.
 ```
-*Hasil:*
-```json
-{"tool":"phpunit","result":"passed","tests":51,"passed":51,"assertions":232,"duration_ms":20792}
-```
-Semua query pencarian (`ILIKE`), CHECK constraints, dan partial unique index terbukti valid di PostgreSQL 18.6.
+Terbukti query pencarian (`ILIKE`), seluruh CHECK constraints, partial unique index, dan foreign keys bekerja sempurna pada PostgreSQL 18.6.
+

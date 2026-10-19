@@ -29,6 +29,23 @@ class Payment extends Model
         ];
     }
 
+    /**
+     * Hitung otomatis platform_fee dan mitra_earnings saat record payment dibuat.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Payment $payment) {
+            if ($payment->amount > 0) {
+                if ($payment->platform_fee === null) {
+                    $payment->platform_fee = \App\Services\FinancialService::calculatePlatformFee((float) $payment->amount);
+                }
+                if ($payment->mitra_earnings === null) {
+                    $payment->mitra_earnings = \App\Services\FinancialService::calculateMitraEarnings((float) $payment->amount, (float) $payment->platform_fee);
+                }
+            }
+        });
+    }
+
     public function serviceRequest()
     {
         return $this->belongsTo(ServiceRequest::class);
