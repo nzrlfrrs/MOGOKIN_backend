@@ -258,4 +258,278 @@ class ServiceRequestApiTest extends TestCase
                 'message' => 'Anda tidak memiliki hak akses untuk melihat pesanan ini.',
             ]);
     }
+
+    public function test_payment_calculates_split_10_90_and_completes_order()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+
+        $vehicle = $user->vehicles()->first();
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7771',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'mesin_mogok',
+            'pickup_address' => 'Jl. Pandanaran No. 10, Semarang',
+            'pickup_latitude' => -6.9897,
+            'pickup_longitude' => 110.4229,
+            'call_fee' => 20000,
+            'service_fee' => 80000,
+            'total_amount' => 100000,
+        ]);
+
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Menunggu pembayaran pelanggan.',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/payment", [
+                'payment_method' => 'cash',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
+                'data' => [
+                    'service_request_id' => $order->id,
+                    'payment_method' => 'tunai',
+                    'payment_status' => 'paid',
+                    'amount' => 100000,
+                    'platform_fee' => 10000,
+                    'mitra_earnings' => 90000,
+                ],
+            ]);
+
+        // Verifikasi database payments
+        $this->assertDatabaseHas('payments', [
+            'service_request_id' => $order->id,
+            'payment_status' => 'paid',
+            'amount' => 100000,
+            'platform_fee' => 10000,
+            'mitra_earnings' => 90000,
+        ]);
+
+        // Verifikasi status order berubah menjadi selesai
+        $this->assertDatabaseHas('service_status_logs', [
+            'service_request_id' => $order->id,
+            'status' => 'selesai',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_payment_rejected_if_status_not_menunggu_pembayaran()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+        $vehicle = $user->vehicles()->first();
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7772',
+            'user_id' => $user->id,
+            'mitra_id' => null,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'pickup_address' => 'Jl. Pahlawan, Semarang',
+            'pickup_latitude' => -6.9920,
+            'pickup_longitude' => 110.4200,
+            'call_fee' => 0,
+            'service_fee' => 0,
+            'total_amount' => 0,
+        ]);
+
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'mencari_montir',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Mencari montir.',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/payment", [
+                'payment_method' => 'qris',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Pembayaran hanya dapat dilakukan saat pesanan berada dalam status menunggu pembayaran.',
+            ]);
+    }
+
+    public function test_duplicate_payment_is_denied()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+        $vehicle = $user->vehicles()->first();
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7773',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'aki_mati',
+            'pickup_address' => 'Jl. Gajahmada, Semarang',
+            'pickup_latitude' => -6.9800,
+            'pickup_longitude' => 110.4200,
+            'call_fee' => 15000,
+            'service_fee' => 35000,
+            'total_amount' => 50000,
+        ]);
+
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Menunggu pembayaran.',
+        ]);
+
+        // Pembayaran pertama berhasil
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris'])
+            ->assertStatus(200);
+
+        // Pembayaran kedua ditolak
+        $resDuplicate = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris']);
+
+        $resDuplicate->assertStatus(422);
+    }
+
+    public function test_review_only_allowed_after_order_is_complete()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+        $vehicle = $user->vehicles()->first();
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7774',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'pickup_address' => 'Simpang Lima',
+            'pickup_latitude' => -6.9902,
+            'pickup_longitude' => 110.4228,
+            'call_fee' => 20000,
+            'service_fee' => 30000,
+            'total_amount' => 50000,
+        ]);
+
+        // Status masih 'tiba' (belum selesai)
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'tiba',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Montir tiba.',
+        ]);
+
+        // Coba ulas saat belum selesai -> 422
+        $resEarly = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 5,
+                'comment' => 'Montir cepat tanggap!',
+            ]);
+        $resEarly->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Ulasan hanya dapat diberikan setelah pesanan berstatus selesai.',
+            ]);
+
+        // Ubah status ke 'selesai'
+        ServiceStatusLog::where('service_request_id', $order->id)->update(['is_active' => false]);
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'selesai',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Servis dan pembayaran selesai.',
+        ]);
+
+        // Ulas setelah status selesai -> 201
+        $resSuccess = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 5,
+                'comment' => 'Pelayanan montir sangat cepat dan ramah!',
+            ]);
+
+        $resSuccess->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Ulasan kepuasan layanan berhasil disimpan.',
+                'data' => [
+                    'service_request_id' => $order->id,
+                    'user_id' => $user->id,
+                    'rating' => 5,
+                    'comment' => 'Pelayanan montir sangat cepat dan ramah!',
+                ],
+            ]);
+
+        $this->assertDatabaseHas('reviews', [
+            'service_request_id' => $order->id,
+            'user_id' => $user->id,
+            'rating' => 5,
+        ]);
+    }
+
+    public function test_duplicate_review_is_denied()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+        $vehicle = $user->vehicles()->first();
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7775',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'overheat',
+            'pickup_address' => 'Tembalang',
+            'pickup_latitude' => -7.0500,
+            'pickup_longitude' => 110.4400,
+            'call_fee' => 20000,
+            'service_fee' => 40000,
+            'total_amount' => 60000,
+        ]);
+
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'selesai',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Pesanan selesai.',
+        ]);
+
+        // Review pertama berhasil
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 4,
+                'comment' => 'Bagus dan cepat.',
+            ])->assertStatus(201);
+
+        // Review kedua ditolak
+        $resDuplicate = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 5,
+                'comment' => 'Ulasan kedua.',
+            ]);
+
+        $resDuplicate->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Anda sudah memberikan ulasan untuk pesanan ini sebelumnya.',
+            ]);
+    }
 }

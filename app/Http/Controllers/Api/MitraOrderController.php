@@ -396,4 +396,54 @@ class MitraOrderController extends Controller
             'data' => $order,
         ], 200);
     }
+
+    /**
+     * Tampilkan ringkasan pendapatan mitra dari order yang sudah selesai dan terbayar.
+     */
+    public function earnings(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ], 403);
+        }
+
+        $completedOrders = ServiceRequest::where('mitra_id', $user->id)
+            ->whereHas('payment', function ($q) {
+                $q->where('payment_status', 'paid');
+            })
+            ->with('payment')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $transactionCount = $completedOrders->count();
+        $totalEarnings = (float) $completedOrders->sum(function ($order) {
+            return (float) ($order->payment->mitra_earnings ?? 0);
+        });
+
+        $recentTransactions = $completedOrders->take(10)->map(function ($order) {
+            return [
+                'service_code' => $order->service_code,
+                'service_fee' => (float) $order->service_fee,
+                'call_fee' => (float) $order->call_fee,
+                'total_amount' => (float) $order->total_amount,
+                'mitra_earnings' => (float) ($order->payment->mitra_earnings ?? 0),
+                'payment_method' => $order->payment->payment_method ?? null,
+                'paid_at' => $order->payment->paid_at ? $order->payment->paid_at->toIso8601String() : null,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ringkasan pendapatan mitra berhasil dimuat.',
+            'data' => [
+                'transaction_count' => $transactionCount,
+                'total_earnings' => $totalEarnings,
+                'recent_transactions' => $recentTransactions,
+            ],
+        ], 200);
+    }
 }

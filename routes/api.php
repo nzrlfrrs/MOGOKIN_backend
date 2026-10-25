@@ -57,8 +57,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Alur Pesanan Servis Darurat
     Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class);
+    Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
+    Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
 
-    // Alur Pesanan Mitra / Montir (Pencarian, Penerimaan, Status, Inspeksi)
+    // Alur Pesanan Mitra / Montir (Pencarian, Penerimaan, Status, Inspeksi, Pendapatan)
     Route::prefix('mitra/orders')->group(function () {
         Route::get('nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
         Route::post('{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
@@ -66,6 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
         Route::post('{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
     });
+    Route::get('/mitra/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
 
     // Mitra Document Upload & Status Siaga
     Route::post('/mitra/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);

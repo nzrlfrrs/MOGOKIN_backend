@@ -522,4 +522,43 @@ class MitraOrderFlowApiTest extends TestCase
                 'message' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.',
             ]);
     }
+
+    public function test_mitra_can_view_earnings_summary()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $mitra->createToken('mitra_token')->plainTextToken;
+
+        // Seeder sudah memiliki order yang selesai dan terbayar untuk mitra ini
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/mitra/earnings');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Ringkasan pendapatan mitra berhasil dimuat.',
+            ]);
+
+        $data = $response->json('data');
+        $this->assertArrayHasKey('transaction_count', $data);
+        $this->assertArrayHasKey('total_earnings', $data);
+        $this->assertArrayHasKey('recent_transactions', $data);
+        $this->assertGreaterThanOrEqual(1, $data['transaction_count']);
+        $this->assertGreaterThan(0, $data['total_earnings']);
+    }
+
+    public function test_non_mitra_cannot_view_earnings()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/mitra/earnings');
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ]);
+    }
 }

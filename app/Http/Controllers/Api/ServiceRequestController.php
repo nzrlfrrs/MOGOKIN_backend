@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StorePaymentRequest;
+use App\Http\Requests\Api\StoreReviewRequest;
 use App\Http\Requests\Api\StoreServiceRequestRequest;
+use App\Models\Payment;
+use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\Vehicle;
+use App\Services\FinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -156,5 +161,138 @@ class ServiceRequestController extends Controller
             'message' => 'Detail pesanan berhasil dimuat.',
             'data' => $order,
         ], 200);
+    }
+
+    /**
+     * Pelanggan melakukan pembayaran tagihan pesanan servis.
+     * Menggunakan FinancialService::splitPayment untuk otomatis membagi 10% platform & 90% mitra.
+     */
+    public function storePayment(StorePaymentRequest $request, $id)
+    {
+        $user = $request->user();
+        $order = ServiceRequest::with(['activeStatusLog', 'payment'])->findOrFail($id);
+
+        // Otorisasi: hanya pemilik pesanan (pelanggan) yang berhak bayar
+        if ($order->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk melakukan pembayaran pesanan ini.',
+            ], 403);
+        }
+
+        // Validasi: Status harus menunggu_pembayaran
+        $currentStatus = $order->activeStatusLog?->status;
+        if ($currentStatus !== 'menunggu_pembayaran') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pembayaran hanya dapat dilakukan saat pesanan berada dalam status menunggu pembayaran.',
+            ], 422);
+        }
+
+        // Validasi: Total tagihan harus > 0
+        if ((float) $order->total_amount <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Total tagihan belum ditentukan atau bernilai 0.',
+            ], 422);
+        }
+
+        // Validasi: Cegah pembayaran ganda
+        if ($order->payment()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan ini sudah dibayar sebelumnya.',
+            ], 422);
+        }
+
+        // Normalisasi metode bayar (cash -> tunai agar sesuai check constraint database)
+        $method = strtolower($request->payment_method);
+        if ($method === 'cash') {
+            $method = 'tunai';
+        }
+
+        $totalAmount = (float) $order->total_amount;
+        $split = FinancialService::splitPayment($totalAmount);
+
+        $payment = DB::transaction(function () use ($order, $method, $split) {
+            $paymentRecord = Payment::create([
+                'service_request_id' => $order->id,
+                'payment_method' => $method,
+                'payment_status' => 'paid',
+                'amount' => $split['amount'],
+                'platform_fee' => $split['platform_fee'],
+                'mitra_earnings' => $split['mitra_earnings'],
+                'paid_at' => now(),
+            ]);
+
+            // Nonaktifkan status log menunggu_pembayaran
+            ServiceStatusLog::where('service_request_id', $order->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            // Buat status log 'selesai'
+            ServiceStatusLog::create([
+                'service_request_id' => $order->id,
+                'status' => 'selesai',
+                'is_active' => true,
+                'status_at' => now(),
+                'notes' => 'Pembayaran lunas via ' . strtoupper($method) . '. Pesanan servis telah selesai.',
+            ]);
+
+            return $paymentRecord;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
+            'data' => $payment,
+        ], 200);
+    }
+
+    /**
+     * Pelanggan memberikan ulasan & rating bintang untuk pesanan yang telah selesai.
+     */
+    public function storeReview(StoreReviewRequest $request, $id)
+    {
+        $user = $request->user();
+        $order = ServiceRequest::with(['activeStatusLog', 'review'])->findOrFail($id);
+
+        // Otorisasi: hanya pemilik order yang berhak mengulas
+        if ($order->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk memberikan ulasan pada pesanan ini.',
+            ], 403);
+        }
+
+        // Validasi: Status order harus selesai
+        $currentStatus = $order->activeStatusLog?->status;
+        if ($currentStatus !== 'selesai') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ulasan hanya dapat diberikan setelah pesanan berstatus selesai.',
+            ], 422);
+        }
+
+        // Validasi: Maksimal 1 ulasan per order
+        if ($order->review()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah memberikan ulasan untuk pesanan ini sebelumnya.',
+            ], 422);
+        }
+
+        $review = Review::create([
+            'service_request_id' => $order->id,
+            'user_id' => $user->id,
+            'rating' => $request->rating,
+            'comment' => $request->comment,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ulasan kepuasan layanan berhasil disimpan.',
+            'data' => $review,
+        ], 201);
     }
 }
