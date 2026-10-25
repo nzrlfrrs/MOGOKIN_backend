@@ -18,14 +18,21 @@ class AuthController extends Controller
      */
     public function register(Request $request)
     {
+        $passwordRules = ['required', 'string', 'min:8'];
+        if ($request->has('password_confirmation')) {
+            $passwordRules[] = 'confirmed';
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => $passwordRules,
             'role' => ['required', 'string', 'in:user,mitra'],
             'phone' => ['nullable', 'string', 'max:20'],
             'workshop_name' => ['required_if:role,mitra', 'nullable', 'string', 'max:150'],
             'workshop_address' => ['required_if:role,mitra', 'nullable', 'string'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
         ], [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -44,7 +51,7 @@ class AuthController extends Controller
             $errors = $validator->errors()->toArray();
 
             // Sertakan errors.password_confirmation berdampingan jika konfirmasi kata sandi tidak sama
-            if ($request->password !== $request->password_confirmation) {
+            if ($request->has('password_confirmation') && $request->password !== $request->password_confirmation) {
                 $errors['password_confirmation'] = ['Konfirmasi kata sandi tidak sama.'];
             }
 
@@ -63,6 +70,8 @@ class AuthController extends Controller
             'phone' => $request->phone,
             'workshop_name' => $request->role === 'mitra' ? $request->workshop_name : null,
             'workshop_address' => $request->role === 'mitra' ? $request->workshop_address : null,
+            'latitude' => $request->role === 'mitra' ? $request->latitude : null,
+            'longitude' => $request->role === 'mitra' ? $request->longitude : null,
             'is_active' => true,
             'is_online' => false,
         ]);
@@ -81,6 +90,8 @@ class AuthController extends Controller
                     'role' => $user->role,
                     'workshop_name' => $user->workshop_name,
                     'workshop_address' => $user->workshop_address,
+                    'latitude' => $user->latitude,
+                    'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
                 ],
                 'token' => $token,
@@ -150,6 +161,8 @@ class AuthController extends Controller
                     'role' => $user->role,
                     'workshop_name' => $user->workshop_name,
                     'workshop_address' => $user->workshop_address,
+                    'latitude' => $user->latitude,
+                    'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
                 ],
                 'token' => $token,
@@ -326,13 +339,17 @@ class AuthController extends Controller
      */
     public function verifyOtp(Request $request)
     {
+        if (! $request->has('code') && $request->has('otp_code')) {
+            $request->merge(['code' => $request->input('otp_code')]);
+        }
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'string', 'email'],
             'code' => ['required', 'string'],
         ], [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'code.required' => 'Kode verifikasi wajib diisi.',
+            'code.required' => 'Kode verifikasi OTP wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -348,8 +365,8 @@ class AuthController extends Controller
         if (! $cached) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kode verifikasi salah atau sudah kedaluwarsa.',
-            ], 401);
+                'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+            ], 422);
         }
 
         // Cek apakah kode cocok
@@ -363,8 +380,8 @@ class AuthController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Kode verifikasi salah atau sudah kedaluwarsa.',
-            ], 401);
+                'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+            ], 422);
         }
 
         // Hapus kode OTP yang berhasil digunakan
@@ -407,6 +424,8 @@ class AuthController extends Controller
                     'role' => $user->role,
                     'workshop_name' => $user->workshop_name,
                     'workshop_address' => $user->workshop_address,
+                    'latitude' => $user->latitude,
+                    'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
                 ],
                 'token' => $token,
