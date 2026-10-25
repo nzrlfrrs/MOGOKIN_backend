@@ -55,6 +55,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
     Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
+    // Alur Pesanan Servis Darurat (Prompt B Bagian 1)
+    Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class);
+
     // Mitra Document Upload & Status Siaga
     Route::post('/mitra/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
     Route::patch('/mitra/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
