@@ -121,7 +121,7 @@ Setelah menjalankan `php artisan migrate:fresh --seed`, gunakan akun berikut unt
 ---
 
 ## 📚 Dokumentasi Terkait
-- **Koleksi Postman:** [`docs/postman/MOGOKIN_Auth_API.postman_collection.json`](docs/postman/MOGOKIN_Auth_API.postman_collection.json)
+- **Koleksi Postman Demo Order & Auth:** [`docs/postman/`](docs/postman/)
+- **Spesifikasi Kontrak API Lengkap:** [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md)
+- **Kamus Data Basis Data (8 Tabel):** [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md)
 - **Panduan Setup untuk Rekan Backend 2:** [`docs/PANDUAN_SETUP_BACKEND_DEV2.md`](docs/PANDUAN_SETUP_BACKEND_DEV2.md)
-- **Panduan Integrasi Tim Frontend (Flutter):** [`docs/PANDUAN_INTEGRASI_FRONTEND_JIZDAN.md`](docs/PANDUAN_INTEGRASI_FRONTEND_JIZDAN.md)
-- **Laporan Resmi untuk Dosen Pembimbing:** [`docs/LAPORAN_PROGRES_DOSEN_PEMBIMBING.md`](docs/LAPORAN_PROGRES_DOSEN_PEMBIMBING.md)
