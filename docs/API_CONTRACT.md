@@ -135,9 +135,9 @@ Semua endpoint mobile mengembalikan format JSON standar:
 - **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
 - **Content-Type:** `multipart/form-data`
 - **Request Parameters:**
-  - `type`: `id_card` | `workshop` | `permit` | `certificate`
-  - `file`: berkas gambar/PDF (maks 2MB)
-  - `id_card_number`: **Wajib jika type = id_card** (Format: 16 digit angka valid, unik)
+  - `type`: `id_card` | `workshop_photo` | `business_permit` | `mechanic_certificate`
+  - `file`: berkas gambar `jpg`/`jpeg`/`png`/`webp` (maks **5120 KB / 5 MB**)
+  - `id_card_number`: **Wajib jika type = id_card** (Format: 16 digit angka valid, unik). Bila mitra belum punya baris verifikasi dan tipe yang diunggah bukan `id_card`, NIK ini tetap wajib disertakan agar berkas bisa diinisialisasi.
 - **Response Sukses (200 OK):**
   ```json
   {
@@ -145,10 +145,12 @@ Semua endpoint mobile mengembalikan format JSON standar:
     "message": "Dokumen berhasil diunggah.",
     "data": {
       "type": "id_card",
+      "path": "verifications/id_card_12_1761470000.jpg",
       "verification_status": "pending"
     }
   }
   ```
+- **Response Gagal (422):** `{"success": false, "message": "Validasi berkas gagal.", "errors": { ... }}`, dengan kunci pesan `type.in`, `file.mimes`, `file.max`, `id_card_number.required`, `id_card_number.digits`, `id_card_number.unique`.
 
 ---
 
