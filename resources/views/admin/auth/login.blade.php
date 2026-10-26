@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Login Administrator — MOGOKIN</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     
     <!-- Tipografi Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -139,10 +140,9 @@
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 28px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <!-- Logo Icon Mogokin -->
-                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="32" height="32" rx="8" fill="#0B1B33"/>
-                        <path d="M7 16L12 11V15H20V11L25 16L20 21V17H12V21L7 16Z" fill="#E11D2E"/>
-                    </svg>
+                    <div style="width: 36px; height: 36px; background-color: var(--color-navy); border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 4px;">
+                        <img src="{{ asset('images/logo.png') }}" alt="MOGOKIN Logo" style="width: 26px; height: 26px; object-fit: contain;">
+                    </div>
                     <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--color-navy);">MOGOKIN</span>
                 </div>
                 <span class="badge-admin">ADMIN</span>
