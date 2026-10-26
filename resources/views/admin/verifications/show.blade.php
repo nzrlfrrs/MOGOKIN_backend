@@ -335,7 +335,7 @@
                         <th style="width: 140px;">Total Biaya</th>
                         <th style="width: 140px;">Hak Mitra (90%)</th>
                         <th style="width: 120px;">Status Bayar</th>
-                        <th style="width: 100px;">Review</th>
+                        <th style="width: 100px;">Ulasan</th>
                         <th style="width: 100px; text-align: right;">Detail</th>
                     </tr>
                 </thead>

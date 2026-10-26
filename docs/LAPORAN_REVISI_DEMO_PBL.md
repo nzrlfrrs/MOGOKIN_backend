@@ -2,7 +2,7 @@
 **Proyek:** MOGOKIN (Sistem Layanan Darurat Pengendara Motor Mogok)  
 **ID Tim / Kelas:** PBL-202601-07 / D3 Teknik Informatika POLINES  
 **Tanggal Rilis:** 19 Oktober 2026  
-**Commit Hash:** `454c301` (`kai/develop` & `kai/main`)  
+**Commit Hash:** `60c715e` (`kai/develop` & `kai/main`, sama di `origin`)  
 **Penanggung Jawab Backend:** Raskha / Kai  
 **Ditujukan Kepada:** Seluruh Anggota Tim (Mobile Lead: Jizdan, UI/UX Designer, QA Tester, & Dosen Pengampu)
 
@@ -89,7 +89,7 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 ## 5. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
 - [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan.
-- [x] **Backend:** Push commit `454c301` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
+- [x] **Backend:** Push commit `60c715e` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional.
 - [ ] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB.
