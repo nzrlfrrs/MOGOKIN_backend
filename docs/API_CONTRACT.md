@@ -395,12 +395,12 @@ Rute internal dashboard dilindungi session cookie Laravel `web` + middleware `ad
 - `GET /admin/overview` $\rightarrow$ 4 Kartu metrik (Montir Siaga, Order, Volume, Fee Platform 10%) + Peta Leaflet OpenStreetMap.
 - `GET /admin/montir-sebaran` $\rightarrow$ API polling (interval 30 detik) mengembalikan koordinat armada montir aktif di Semarang.
 
-### 2.3 Verifikasi Bengkel Mitra (Frame A03)
-- `GET  /admin/verifikasi` $\rightarrow$ Tabel antrean verifikasi mitra (Dukungan filter status tab & search nama/bengkel via PostgreSQL `ILIKE`).
-- `GET  /admin/verifikasi/{id}` $\rightarrow$ Pratinjau berkas legalitas KTP, foto bengkel, NIB, dan sertifikat montir.
-- `GET  /admin/verifikasi/{id}/document/{type}` $\rightarrow$ Stream berkas aman dari storage privat.
-- `POST /admin/verifikasi/{id}/approve` $\rightarrow$ Menyetujui pendaftaran mitra.
-- `POST /admin/verifikasi/{id}/reject` $\rightarrow$ Menolak pendaftaran mitra (Wajib mengisi alasan penolakan `rejection_reason`).
+### 2.3 Data Bengkel Mitra (Frame A03)
+- `GET  /admin/bengkel` $\rightarrow$ Tabel antrean verifikasi mitra (Dukungan filter status tab & search nama/bengkel via PostgreSQL `ILIKE`).
+- `GET  /admin/bengkel/{id}` $\rightarrow$ Pratinjau berkas legalitas KTP, foto bengkel, NIB, dan sertifikat montir.
+- `GET  /admin/bengkel/{id}/document/{type}` $\rightarrow$ Stream berkas aman dari storage privat.
+- `POST /admin/bengkel/{id}/approve` $\rightarrow$ Menyetujui pendaftaran mitra (ditolak otomatis bila KTP Pemilik atau Foto Fisik Bengkel kosong).
+- `POST /admin/bengkel/{id}/reject` $\rightarrow$ Menolak pendaftaran mitra (Wajib mengisi alasan penolakan `rejection_reason`).
 
 ### 2.4 Transaksi & Rekonsiliasi Keuangan (Frame A04)
 - `GET /admin/transaksi` $\rightarrow$ Laporan transaksi keuangan, pembagian hasil (10% platform, 90% mitra), pencarian kode servis / nama, serta **Banner & Badge Deteksi Anomali Formula** otomatis jika terjadi selisih split fee.

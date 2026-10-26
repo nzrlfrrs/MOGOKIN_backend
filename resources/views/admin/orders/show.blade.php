@@ -234,11 +234,11 @@
                 <!-- Summary Breakdown Biaya -->
                 <div style="background-color: var(--color-neutral-50); border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--color-neutral-600);">Ongkos Panggilan Datang (Call Fee):</span>
+                        <span style="color: var(--color-neutral-600);">Ongkos Panggilan Datang:</span>
                         <span style="font-weight: 600; color: var(--color-navy);">Rp {{ number_format($order->call_fee, 0, ',', '.') }}</span>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: var(--color-neutral-600);">Total Jasa & Suku Cadang (Service Fee):</span>
+                        <span style="color: var(--color-neutral-600);">Total Jasa &amp; Suku Cadang:</span>
                         <span style="font-weight: 600; color: var(--color-navy);">Rp {{ number_format($order->service_fee, 0, ',', '.') }}</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; border-top: 1px dashed var(--color-neutral-300); padding-top: 10px; font-size: 15px; font-weight: 800;">
@@ -247,7 +247,7 @@
                     </div>
                     @if($order->payment)
                         <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--color-brand-red); border-top: 1px solid var(--color-neutral-200); padding-top: 10px;">
-                            <span>Fee Bagi Hasil Platform MOGOKIN (10%):</span>
+                            <span>Komisi Platform MOGOKIN (10%):</span>
                             <span style="font-weight: 700;">- Rp {{ number_format($order->payment->platform_fee, 0, ',', '.') }}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--color-green);">
