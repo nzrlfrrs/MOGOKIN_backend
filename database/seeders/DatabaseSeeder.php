@@ -227,7 +227,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 1: Selesai & Lunas QRIS (Hari Ini)
         $order1 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261019-001'],
+            ['service_code' => 'MGN-20261019-0001'],
             [
                 'user_id' => $user1->id,
                 'mitra_id' => $mitra1->id,
@@ -312,7 +312,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 2: Selesai & Lunas Transfer Bank (Hari Ini)
         $order2 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261019-002'],
+            ['service_code' => 'MGN-20261019-0002'],
             [
                 'user_id' => $user2->id,
                 'mitra_id' => $mitra1->id,
@@ -400,7 +400,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 3: Menunggu Pembayaran (Hari Ini)
         $order3 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261019-003'],
+            ['service_code' => 'MGN-20261019-0003'],
             [
                 'user_id' => $user3->id,
                 'mitra_id' => $mitra1->id,
@@ -479,7 +479,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 4: Sedang Menuju Lokasi (Hari Ini)
         $order4 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261019-004'],
+            ['service_code' => 'MGN-20261019-0004'],
             [
                 'user_id' => $user1->id,
                 'mitra_id' => $mitra2->id,
@@ -529,7 +529,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 5: Sedang Mencari Montir (Hari Ini)
         $order5 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261019-005'],
+            ['service_code' => 'MGN-20261019-0005'],
             [
                 'user_id' => $user2->id,
                 'mitra_id' => null,
@@ -557,7 +557,7 @@ class DatabaseSeeder extends Seeder
 
         // Order 6: Transaksi Kemarin (Selesai & Lunas - Untuk Data Historis & Delta Metrik)
         $order6 = ServiceRequest::updateOrCreate(
-            ['service_code' => 'SRV-20261018-001'],
+            ['service_code' => 'MGN-20261018-0001'],
             [
                 'user_id' => $user3->id,
                 'mitra_id' => $mitra1->id,

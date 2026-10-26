@@ -56,7 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
     // Alur Pesanan Servis Darurat
-    Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class);
+    Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class)->only(['index', 'store', 'show']);
     Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
     Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
 

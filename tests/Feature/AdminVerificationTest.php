@@ -24,7 +24,7 @@ class AdminVerificationTest extends TestCase
     {
         $mitra = User::where('email', 'mitra@mogokin.id')->first();
 
-        $response = $this->actingAs($mitra, 'web')->get('/admin/verifikasi');
+        $response = $this->actingAs($mitra, 'web')->get('/admin/bengkel');
 
         $response->assertStatus(403);
     }
@@ -33,7 +33,7 @@ class AdminVerificationTest extends TestCase
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi');
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
 
         $response->assertStatus(200);
         $response->assertSee('Bengkel Sinar Jaya');
@@ -45,7 +45,7 @@ class AdminVerificationTest extends TestCase
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi?status=pending');
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel?status=pending');
 
         $response->assertStatus(200);
         $response->assertSee('Bengkel Berkah Abadi');
@@ -61,14 +61,37 @@ class AdminVerificationTest extends TestCase
         $this->assertEquals('pending', $verification->verification_status);
 
         $response = $this->actingAs($admin, 'web')
-            ->post("/admin/verifikasi/{$verification->id}/approve");
+            ->post("/admin/bengkel/{$verification->id}/approve");
 
-        $response->assertRedirect("/admin/verifikasi/{$verification->id}");
+        $response->assertRedirect("/admin/bengkel/{$verification->id}");
+        $response->assertSessionHas('success');
 
         $verification->refresh();
         $this->assertEquals('approved', $verification->verification_status);
         $this->assertNotNull($verification->verified_at);
         $this->assertNull($verification->rejection_reason);
+    }
+
+    public function test_admin_cannot_approve_verification_when_required_documents_missing()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        // Kosongkan foto fisik bengkel (NULL)
+        $verification->update([
+            'workshop_photo' => null,
+        ]);
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/bengkel/{$verification->id}/approve");
+
+        $response->assertRedirect("/admin/bengkel/{$verification->id}");
+        $response->assertSessionHas('error');
+
+        $verification->refresh();
+        $this->assertEquals('pending', $verification->verification_status);
+        $this->assertNull($verification->verified_at);
     }
 
     public function test_admin_reject_requires_rejection_reason()
@@ -78,7 +101,7 @@ class AdminVerificationTest extends TestCase
         $verification = $mitra->latestVerification;
 
         $response = $this->actingAs($admin, 'web')
-            ->post("/admin/verifikasi/{$verification->id}/reject", [
+            ->post("/admin/bengkel/{$verification->id}/reject", [
                 'rejection_reason' => '',
             ]);
 
@@ -87,7 +110,7 @@ class AdminVerificationTest extends TestCase
 
         // Jika request via JSON harus 422
         $jsonResponse = $this->actingAs($admin, 'web')
-            ->postJson("/admin/verifikasi/{$verification->id}/reject", [
+            ->postJson("/admin/bengkel/{$verification->id}/reject", [
                 'rejection_reason' => '',
             ]);
         $jsonResponse->assertStatus(422);
@@ -103,11 +126,11 @@ class AdminVerificationTest extends TestCase
         $verification = $mitra->latestVerification;
 
         $response = $this->actingAs($admin, 'web')
-            ->post("/admin/verifikasi/{$verification->id}/reject", [
+            ->post("/admin/bengkel/{$verification->id}/reject", [
                 'rejection_reason' => 'Foto KTP dan NIB yang diunggah buram dan tidak terbaca.',
             ]);
 
-        $response->assertRedirect("/admin/verifikasi/{$verification->id}");
+        $response->assertRedirect("/admin/bengkel/{$verification->id}");
 
         $verification->refresh();
         $this->assertEquals('rejected', $verification->verification_status);
@@ -148,17 +171,43 @@ class AdminVerificationTest extends TestCase
         $this->assertEquals('3301234567890001', $verification->id_card_number);
     }
 
+    public function test_mitra_upload_only_ktp_leaves_workshop_photo_null_and_not_pending()
+    {
+        Storage::fake('local');
+
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $mitra->verifications()->delete();
+
+        $token = $mitra->createToken('test_token')->plainTextToken;
+
+        $file = UploadedFile::fake()->create('ktp_saya.jpg', 500, 'image/jpeg');
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/mitra/documents', [
+                'type' => 'id_card',
+                'file' => $file,
+                'id_card_number' => '3301234567899999',
+            ]);
+
+        $response->assertStatus(200);
+
+        $verification = $mitra->fresh()->latestVerification;
+        $this->assertNotNull($verification->id_card_photo);
+        $this->assertNull($verification->workshop_photo);
+        $this->assertNotEquals('pending', $verification->workshop_photo);
+    }
+
     public function test_admin_can_search_verifications_by_workshop_or_owner_name()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
         // Cari berdasarkan nama bengkel 'Jaya'
-        $response = $this->actingAs($admin, 'web')->get('/admin/verifikasi?search=Jaya');
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel?search=Jaya');
         $response->assertStatus(200);
         $response->assertSee('Bengkel Sinar Jaya');
 
         // Cari string yang tidak ada
-        $responseEmpty = $this->actingAs($admin, 'web')->get('/admin/verifikasi?search=BengkelTidakAdaXYZ');
+        $responseEmpty = $this->actingAs($admin, 'web')->get('/admin/bengkel?search=BengkelTidakAdaXYZ');
         $responseEmpty->assertStatus(200);
         $responseEmpty->assertDontSee('Bengkel Sinar Jaya');
     }
@@ -184,5 +233,3 @@ class AdminVerificationTest extends TestCase
         $responseShow->assertSee('Opsional');
     }
 }
-
-

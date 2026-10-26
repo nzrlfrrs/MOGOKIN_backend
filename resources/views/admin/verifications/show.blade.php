@@ -1,14 +1,14 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Detail Berkas — ' . ($verification->user->workshop_name ?? 'Bengkel Mitra'))
-@section('page_title', 'Verifikasi Berkas Legalitas Bengkel')
+@section('page_title', 'Detail Data Bengkel')
 
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 24px;">
     <!-- Top Action Bar -->
     <div style="display: flex; justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 16px;">
-            <a href="{{ route('admin.verifikasi.index') }}" class="btn btn-outline" style="padding: 8px 14px;">
+            <a href="{{ route('admin.bengkel.index') }}" class="btn btn-outline" style="padding: 8px 14px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
@@ -151,7 +151,7 @@
                     
                     <!-- Tombol Setujui -->
                     @if($verification->verification_status !== 'approved')
-                        <form action="{{ route('admin.verifikasi.approve', $verification->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?');">
+                        <form action="{{ route('admin.bengkel.approve', $verification->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?');">
                             @csrf
                             <button type="submit" class="btn btn-success" style="width: 100%; justify-content: center; padding: 12px;">
                                 <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
@@ -189,14 +189,26 @@
                         <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">1. KTP Pemilik <span style="color: var(--color-brand-red); font-size: 11px;">(Wajib)</span></div>
-                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @if($verification->id_card_photo)
+                                    <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @else
+                                    <span class="badge badge-warning" style="font-size: 10px;">Belum Ada</span>
+                                @endif
                             </div>
                             <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" alt="KTP Pemilik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @if($verification->id_card_photo)
+                                    <img src="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'id_card']) }}" alt="KTP Pemilik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @else
+                                    <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
+                                        Berkas KTP belum diunggah
+                                    </div>
+                                @endif
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                                <span style="font-size: 11px; color: var(--color-neutral-500);">NIK: {{ $verification->id_card_number }}</span>
-                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'id_card']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                <span style="font-size: 11px; color: var(--color-neutral-500);">NIK: {{ $verification->id_card_number ?? 'Belum diisi' }}</span>
+                                @if($verification->id_card_photo)
+                                    <a href="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'id_card']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                @endif
                             </div>
                         </div>
 
@@ -204,14 +216,26 @@
                         <div style="border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div style="font-weight: 700; font-size: 13px; color: var(--color-navy);">2. Foto Fisik Bengkel <span style="color: var(--color-brand-red); font-size: 11px;">(Wajib)</span></div>
-                                <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @if($verification->workshop_photo)
+                                    <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
+                                @else
+                                    <span class="badge badge-warning" style="font-size: 10px;">Belum Ada</span>
+                                @endif
                             </div>
                             <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
-                                <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" alt="Foto Fisik Bengkel" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @if($verification->workshop_photo)
+                                    <img src="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" alt="Foto Fisik Bengkel" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                @else
+                                    <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
+                                        Foto fisik bengkel belum diunggah
+                                    </div>
+                                @endif
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
                                 <span style="font-size: 11px; color: var(--color-neutral-500);">Verifikasi Alamat Fisik</span>
-                                <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                @if($verification->workshop_photo)
+                                    <a href="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'workshop_photo']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                @endif
                             </div>
                         </div>
 
@@ -222,12 +246,12 @@
                                 @if($verification->business_permit)
                                     <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
                                 @else
-                                    <span class="badge badge-warning" style="font-size: 10px;">Opsional / Belum Ada</span>
+                                    <span class="badge badge-warning" style="font-size: 10px;">Belum Ada</span>
                                 @endif
                             </div>
                             <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
                                 @if($verification->business_permit)
-                                    <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" alt="NIB SIUP" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                    <img src="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" alt="NIB SIUP" style="max-width: 100%; max-height: 100%; object-fit: contain;">
                                 @else
                                     <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
                                         Berkas NIB tidak dilampirkan (Opsional)
@@ -237,7 +261,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
                                 <span style="font-size: 11px; color: var(--color-neutral-500);">Legalitas Usaha</span>
                                 @if($verification->business_permit)
-                                    <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                    <a href="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'business_permit']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
                                 @endif
                             </div>
                         </div>
@@ -249,12 +273,12 @@
                                 @if($verification->mechanic_certificate)
                                     <span class="badge badge-success" style="font-size: 10px;">Tersedia</span>
                                 @else
-                                    <span class="badge badge-warning" style="font-size: 10px;">Opsional / Belum Ada</span>
+                                    <span class="badge badge-warning" style="font-size: 10px;">Belum Ada</span>
                                 @endif
                             </div>
                             <div style="background-color: var(--color-neutral-100); border-radius: 8px; overflow: hidden; height: 180px; display: flex; align-items: center; justify-content: center;">
                                 @if($verification->mechanic_certificate)
-                                    <img src="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" alt="Sertifikat Keahlian Mekanik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                    <img src="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" alt="Sertifikat Keahlian Mekanik" style="max-width: 100%; max-height: 100%; object-fit: contain;">
                                 @else
                                     <div style="text-align: center; color: var(--color-neutral-500); font-size: 12px; padding: 20px;">
                                         Sertifikat tidak dilampirkan (Opsional)
@@ -264,7 +288,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
                                 <span style="font-size: 11px; color: var(--color-neutral-500);">Standar Kompetensi</span>
                                 @if($verification->mechanic_certificate)
-                                    <a href="{{ route('admin.verifikasi.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
+                                    <a href="{{ route('admin.bengkel.document', ['id' => $verification->id, 'type' => 'mechanic_certificate']) }}" target="_blank" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">Buka Penuh</a>
                                 @endif
                             </div>
                         </div>
@@ -292,8 +316,9 @@
 
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--color-amber); text-transform: uppercase;">Rating Rata-Rata Bengkel</div>
-                <div style="font-size: 24px; font-weight: 800; color: var(--color-amber); margin-top: 6px;">
-                    ⭐ {{ $avgRating > 0 ? $avgRating : 'Belum Ada' }}
+                <div style="font-size: 24px; font-weight: 800; color: var(--color-amber); margin-top: 6px; display: flex; align-items: center; gap: 6px;">
+                    <svg width="22" height="22" viewBox="0 0 20 20" fill="#D97706"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <span>{{ $avgRating > 0 ? $avgRating : 'Belum Ada' }}</span>
                 </div>
                 <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Berdasarkan ulasan pengendara</div>
             </div>
@@ -357,7 +382,10 @@
                             </td>
                             <td>
                                 @if($order->review)
-                                    <span style="font-weight: 700; color: #D97706; font-size: 12px;">⭐ {{ $order->review->rating }}/5</span>
+                                    <span style="font-weight: 700; color: #D97706; font-size: 12px; display: inline-flex; align-items: center; gap: 3px;">
+                                        <svg width="13" height="13" viewBox="0 0 20 20" fill="#D97706"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                        {{ $order->review->rating }}/5
+                                    </span>
                                 @else
                                     <span style="font-size: 11px; color: var(--color-neutral-400);">Belum ada</span>
                                 @endif
@@ -393,7 +421,7 @@
             Tuliskan alasan penolakan secara jelas agar mitra dapat memperbaiki dokumen berkasnya (misal: foto buram, NIB tidak valid).
         </p>
 
-        <form action="{{ route('admin.verifikasi.reject', $verification->id) }}" method="POST">
+        <form action="{{ route('admin.bengkel.reject', $verification->id) }}" method="POST">
             @csrf
             <div style="margin-bottom: 20px;">
                 <label for="rejection_reason" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">

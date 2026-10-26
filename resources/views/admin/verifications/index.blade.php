@@ -48,22 +48,22 @@
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
         <!-- Status Tabs -->
         <div style="display: flex; gap: 8px; background-color: var(--color-neutral-0); padding: 4px; border-radius: 12px; border: 1px solid var(--color-neutral-200);">
-            <a href="{{ route('admin.verifikasi.index', ['search' => $search]) }}" 
+            <a href="{{ route('admin.bengkel.index', ['search' => $search]) }}" 
                style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ empty($status) ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
                 <span>Semua Bengkel</span>
                 <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ empty($status) ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-neutral-100); color: var(--color-neutral-600);' }}">{{ $counts['all'] }}</span>
             </a>
-            <a href="{{ route('admin.verifikasi.index', ['status' => 'pending', 'search' => $search]) }}" 
+            <a href="{{ route('admin.bengkel.index', ['status' => 'pending', 'search' => $search]) }}" 
                style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'pending' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
                 <span>Menunggu</span>
                 <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'pending' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-amber-bg); color: var(--color-amber); border: 1px solid #FDE68A;' }}">{{ $counts['pending'] }}</span>
             </a>
-            <a href="{{ route('admin.verifikasi.index', ['status' => 'approved', 'search' => $search]) }}" 
+            <a href="{{ route('admin.bengkel.index', ['status' => 'approved', 'search' => $search]) }}" 
                style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'approved' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
                 <span>Disetujui</span>
                 <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'approved' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: var(--color-green-bg); color: var(--color-green); border: 1px solid #BBF7D0;' }}">{{ $counts['approved'] }}</span>
             </a>
-            <a href="{{ route('admin.verifikasi.index', ['status' => 'rejected', 'search' => $search]) }}" 
+            <a href="{{ route('admin.bengkel.index', ['status' => 'rejected', 'search' => $search]) }}" 
                style="padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: all 0.15s ease; {{ $status === 'rejected' ? 'background-color: var(--color-navy); color: #FFFFFF;' : 'color: var(--color-neutral-600);' }}">
                 <span>Ditolak</span>
                 <span style="padding: 2px 8px; border-radius: 9999px; font-size: 11px; {{ $status === 'rejected' ? 'background-color: rgba(255,255,255,0.2); color: white;' : 'background-color: #FEF2F2; color: var(--color-brand-red); border: 1px solid #FECACA;' }}">{{ $counts['rejected'] }}</span>
@@ -71,7 +71,7 @@
         </div>
 
         <!-- Search Form -->
-        <form action="{{ route('admin.verifikasi.index') }}" method="GET" style="display: flex; gap: 8px;">
+        <form action="{{ route('admin.bengkel.index') }}" method="GET" style="display: flex; gap: 8px;">
             @if($status)
                 <input type="hidden" name="status" value="{{ $status }}">
             @endif
@@ -85,7 +85,7 @@
             </div>
             <button type="submit" class="btn btn-navy" style="padding: 8px 16px;">Cari</button>
             @if($search)
-                <a href="{{ route('admin.verifikasi.index', ['status' => $status]) }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
+                <a href="{{ route('admin.bengkel.index', ['status' => $status]) }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
             @endif
         </form>
     </div>
@@ -147,7 +147,7 @@
                             @endif
                         </td>
                         <td style="text-align: right;">
-                            <a href="{{ route('admin.verifikasi.show', $v->id) }}" class="btn btn-navy" style="padding: 7px 14px; font-size: 12px;">
+                            <a href="{{ route('admin.bengkel.show', $v->id) }}" class="btn btn-navy" style="padding: 7px 14px; font-size: 12px;">
                                 Periksa Berkas
                             </a>
                         </td>

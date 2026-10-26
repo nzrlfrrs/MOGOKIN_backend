@@ -159,7 +159,7 @@ Semua endpoint mobile mengembalikan format JSON standar:
 - **Catatan Status:** Saat ini notifikasi push masih merupakan **simulasi log server (`Log::info`)** karena kredensial Firebase Service Account JSON belum dipasang di `.env`.
 
 #### B. `POST /api/otp/request` & `POST /api/otp/verify`
-- **Tujuan:** Simulasi kode verifikasi OTP WhatsApp (Kode default pengujian: `123456`).
+- **Tujuan:** Simulasi kode verifikasi OTP Email (Kode default pengujian: `123456`).
 
 ---
 
