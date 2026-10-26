@@ -3,6 +3,7 @@
 **Tanggal Pengujian:** 25 Oktober 2026  
 **Target Environment:** PHP 8.4.25, Laravel Framework v13.35.0, PostgreSQL 18.6 (Live Database)  
 **Status Pengujian:** **LULUS 100% (75/75 Tests, 338 Assertions PASS)**
+**Catatan snapshot:** angka di atas adalah hasil run pada commit `b58b39a` (25 Oktober 2026). Jumlah 75 test-nya benar untuk commit itu; angka assertions-nya keliru — hitungan ulang menghasilkan **244**, bukan 338. Per `454c301` suite sudah berkembang jadi **106 method** di 13 berkas.
 
 ---
 

@@ -2,7 +2,7 @@
 **Proyek:** MOGOKIN (Sistem Layanan Darurat Pengendara Motor Mogok)  
 **ID Tim / Kelas:** PBL-202601-07 / D3 Teknik Informatika POLINES  
 **Tanggal Rilis:** 19 Oktober 2026  
-**Commit Hash:** `89f2688` (`kai/develop`)  
+**Commit Hash:** `454c301` (`kai/develop` & `kai/main`)  
 **Penanggung Jawab Backend:** Raskha / Kai  
 **Ditujukan Kepada:** Seluruh Anggota Tim (Mobile Lead: Jizdan, UI/UX Designer, QA Tester, & Dosen Pengampu)
 
@@ -82,13 +82,14 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
   - `docs/ERD_MOGOKIN_POSTGRESQL.drawio`
   - `docs/ERD_MOGOKIN_9_TABEL.drawio`
   - `docs/DATA_DICTIONARY.md`
+- **Nullable berkas verifikasi:** `id_card_photo` dan `workshop_photo` diubah jadi nullable lewat migrasi `2026_10_26_000001`. ERD (kedua `.drawio`) dan `DATA_DICTIONARY.md` sudah disamakan ke `VARCHAR(255) NULL` agar cocok dengan skema sebenarnya.
 
 ---
 
 ## 5. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
-- [x] **Backend:** 59 Automated Tests lulus 100% di SQLite dan PostgreSQL 18.6.
-- [x] **Backend:** Push commit `6bde365` ke repository kampus (`origin`) dan GitHub (`github`).
+- [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan.
+- [x] **Backend:** Push commit `454c301` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional.
 - [ ] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB.

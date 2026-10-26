@@ -311,7 +311,7 @@
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--color-green); text-transform: uppercase;">Total Penghasilan Mitra (90%)</div>
                 <div style="font-size: 24px; font-weight: 800; color: var(--color-green); margin-top: 6px;">Rp {{ number_format($totalEarnings, 0, ',', '.') }}</div>
-                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bersih setelah potongan fee 10%</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bersih setelah potongan komisi 10%</div>
             </div>
 
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
