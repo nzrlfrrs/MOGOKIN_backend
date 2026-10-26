@@ -29,12 +29,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/bengkel/{id}/reject', [\App\Http\Controllers\Admin\VerificationController::class, 'reject'])->name('bengkel.reject');
         Route::get('/bengkel/{id}/document/{type}', [\App\Http\Controllers\Admin\VerificationController::class, 'showDocument'])->name('bengkel.document');
 
-        // Alias kompatibilitas rute verifikasi A03
-        Route::get('/verifikasi', [\App\Http\Controllers\Admin\VerificationController::class, 'index'])->name('verifikasi.index');
-        Route::get('/verifikasi/{id}', [\App\Http\Controllers\Admin\VerificationController::class, 'show'])->name('verifikasi.show');
-        Route::post('/verifikasi/{id}/approve', [\App\Http\Controllers\Admin\VerificationController::class, 'approve'])->name('verifikasi.approve');
-        Route::post('/verifikasi/{id}/reject', [\App\Http\Controllers\Admin\VerificationController::class, 'reject'])->name('verifikasi.reject');
-        Route::get('/verifikasi/{id}/document/{type}', [\App\Http\Controllers\Admin\VerificationController::class, 'showDocument'])->name('verifikasi.document');
 
         // Modul A04: Transaksi & Rekonsiliasi Finansial
         Route::get('/transaksi', [\App\Http\Controllers\Admin\TransactionController::class, 'index'])->name('transaksi.index');

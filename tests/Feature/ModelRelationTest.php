@@ -38,7 +38,7 @@ class ModelRelationTest extends TestCase
 
     public function test_service_request_has_complete_relations()
     {
-        $request = ServiceRequest::where('service_code', 'SRV-20261019-001')->first();
+        $request = ServiceRequest::where('service_code', 'MGN-20261019-0001')->first();
 
         $this->assertNotNull($request->user);
         $this->assertNotNull($request->mitra);
@@ -55,7 +55,7 @@ class ModelRelationTest extends TestCase
 
     public function test_service_status_logs_partial_unique_index_enforces_single_active_status()
     {
-        $request = ServiceRequest::where('service_code', 'SRV-20261019-001')->first();
+        $request = ServiceRequest::where('service_code', 'MGN-20261019-0001')->first();
 
         // Mencoba menambahkan status kedua yang juga is_active = true untuk service_request yang sama harus gagal
         $this->expectException(QueryException::class);

@@ -25,9 +25,9 @@
                 <label for="status" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Status Bayar</label>
                 <select id="status" name="status" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit; background: white;">
                     <option value="">Semua Status</option>
-                    <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Paid (Lunas)</option>
-                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Pending (Menunggu)</option>
-                    <option value="failed" {{ $status === 'failed' ? 'selected' : '' }}>Failed (Gagal)</option>
+                    <option value="paid" {{ $status === 'paid' ? 'selected' : '' }}>Lunas</option>
+                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Menunggu</option>
+                    <option value="failed" {{ $status === 'failed' ? 'selected' : '' }}>Gagal</option>
                 </select>
             </div>
 

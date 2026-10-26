@@ -83,6 +83,12 @@ class VerificationController extends Controller
     {
         $verification = Verification::with('user')->findOrFail($id);
 
+        // Penjaga: Tolak approve jika berkas wajib (KTP atau Foto Fisik Bengkel) kosong/NULL
+        if (empty($verification->id_card_photo) || empty($verification->workshop_photo)) {
+            return redirect()->route('admin.bengkel.show', $verification->id)
+                ->with('error', 'Pengajuan tidak dapat disetujui karena berkas wajib (KTP Pemilik atau Foto Fisik Bengkel) belum lengkap.');
+        }
+
         DB::transaction(function () use ($verification) {
             $verification->update([
                 'verification_status' => 'approved',
@@ -101,7 +107,7 @@ class VerificationController extends Controller
             Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel Anda telah disetujui.");
         }
 
-        return redirect()->route('admin.verifikasi.show', $verification->id)
+        return redirect()->route('admin.bengkel.show', $verification->id)
             ->with('success', 'Pengajuan verifikasi bengkel berhasil disetujui.');
     }
 
@@ -131,7 +137,7 @@ class VerificationController extends Controller
             Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel ditolak. Alasan: {$request->rejection_reason}");
         }
 
-        return redirect()->route('admin.verifikasi.show', $verification->id)
+        return redirect()->route('admin.bengkel.show', $verification->id)
             ->with('success', 'Pengajuan verifikasi bengkel telah ditolak beserta alasan penolakan.');
     }
 

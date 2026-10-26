@@ -159,7 +159,225 @@ Semua endpoint mobile mengembalikan format JSON standar:
 - **Catatan Status:** Saat ini notifikasi push masih merupakan **simulasi log server (`Log::info`)** karena kredensial Firebase Service Account JSON belum dipasang di `.env`.
 
 #### B. `POST /api/otp/request` & `POST /api/otp/verify`
-- **Tujuan:** Simulasi kode verifikasi OTP WhatsApp (Kode default pengujian: `123456`).
+- **Tujuan:** Simulasi kode verifikasi OTP Email (Kode default pengujian: `123456`).
+
+---
+
+### 1.5 Alur Pesanan Servis Darurat Pelanggan
+
+#### A. `POST /api/service-requests` — Pembuatan Pesanan Darurat
+- **Tujuan:** Pelanggan membuat order bantuan montir darurat di lokasi mogok.
+- **Header:** `Authorization: Bearer <token>`
+- **Content-Type:** `multipart/form-data` / `application/json`
+- **Request Body:**
+  ```json
+  {
+    "vehicle_id": 1,
+    "problem_type": "ban_bocor",
+    "problem_description": "Ban belakang bocor kena paku",
+    "problem_photo": "(opsional berkas gambar)",
+    "pickup_address": "Jl. Pandanaran No. 58, Semarang",
+    "pickup_latitude": -6.98970000,
+    "pickup_longitude": 110.42290000
+  }
+  ```
+- **Keterangan problem_type:** `ban_bocor`, `aki_mati`, `mesin_mogok`, `overheat`, `lainnya`.
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Pesanan servis darurat berhasil dibuat. Mencari montir terdekat...",
+    "data": {
+      "id": 10,
+      "service_code": "MGN-20261025-0001",
+      "user_id": 1,
+      "vehicle_id": 1,
+      "problem_type": "ban_bocor",
+      "call_fee": 0,
+      "service_fee": 0,
+      "total_amount": 0,
+      "active_status_log": {
+        "status": "mencari_montir",
+        "is_active": true
+      }
+    }
+  }
+  ```
+
+#### B. `GET /api/service-requests` — Daftar Riwayat Pesanan Pelanggan
+- **Tujuan:** Mengambil riwayat pesanan milik pelanggan yang sedang login.
+- **Header:** `Authorization: Bearer <token>`
+- **Query Params:** `?status=mencari_montir` (opsional filter status aktif).
+- **Response Sukses (200 OK):** Mengembalikan daftar array pesanan beserta relasi `vehicle`, `mitra`, dan `activeStatusLog`.
+
+#### C. `GET /api/service-requests/{id}` — Detail Pesanan Lengkap
+- **Tujuan:** Mengambil detail lengkap order servis.
+- **Header:** `Authorization: Bearer <token>`
+- **Otorisasi:** Hanya pemilik pesanan (`user_id`) atau montir penangan (`mitra_id`).
+- **Response Sukses (200 OK):** Menyertakan relasi lengkap `user`, `vehicle`, `mitra`, `serviceItems`, `statusLogs`, `payment`, dan `review`.
+
+---
+
+### 1.6 Alur Pesanan Mitra / Montir
+
+#### A. `GET /api/mitra/orders/nearby` — Radar Pesanan Darurat Terdekat
+- **Tujuan:** Montir mencari order darurat yang membutuhkan bantuan di sekitarnya.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Query Params:** `?latitude=-6.9897&longitude=110.4229&radius=15` *(jika latitude/longitude tidak dikirim, fallback ke koordinat profil bengkel mitra)*.
+- **Perhitungan Jarak:** Menggunakan Haversine Formula (satuan kilometer).
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Daftar pesanan darurat terdekat berhasil dimuat.",
+    "data": [
+      {
+        "id": 10,
+        "service_code": "MGN-20261025-0001",
+        "problem_type": "ban_bocor",
+        "pickup_address": "Jl. Pandanaran No. 58, Semarang",
+        "distance": 0.45,
+        "active_status_log": { "status": "mencari_montir" }
+      }
+    ]
+  }
+  ```
+
+#### B. `POST /api/mitra/orders/{id}/accept` — Terima Pesanan Darurat
+- **Tujuan:** Montir mengambil order darurat yang tersedia.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Penanganan Balapan (Race Condition):** Menggunakan `lockForUpdate()`. Jika sudah diambil mitra lain, mengembalikan **`409 Conflict`**:
+  ```json
+  {
+    "success": false,
+    "message": "Order sudah diambil oleh mitra lain atau tidak tersedia."
+  }
+  ```
+- **Response Sukses (200 OK):** Status berpindah ke `diterima` dan `mitra_id` terpasang ke mitra aktif.
+
+#### C. `POST /api/mitra/orders/{id}/decline` — Tolak Pesanan
+- **Tujuan:** Montir menolak pesanan darurat. Pesanan tetap berstatus `mencari_montir` dan tersedia untuk mitra lainnya.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Response Sukses (200 OK):** Mengembalikan data pesanan tanpa perubahan status.
+
+#### D. `PATCH /api/mitra/orders/{id}/status` — Pembaruan Status Bertahap
+- **Tujuan:** Montir memperbarui milestone alur kerja secara bertahap.
+- **Header:** `Authorization: Bearer <token>` (Wajib mitra yang ditugaskan)
+- **Request Body:**
+  ```json
+  {
+    "status": "menuju_lokasi",
+    "notes": "Sedang berangkat menuju lokasi pengendara"
+  }
+  ```
+- **Aturan Alur:**
+  - `diterima` $\rightarrow$ `menuju_lokasi` $\rightarrow$ `tiba` $\rightarrow$ `inspeksi`
+  - Pembatalan (`dibatalkan`) diizinkan dari status mana pun sebelum order selesai.
+  - Lompatan status langsung atau mencoba set `selesai` / `menunggu_pembayaran` ditolak (**422 Unprocessable Entity**).
+- **Response Sukses (200 OK):** Data order dengan log status aktif terbaru.
+
+#### E. `POST /api/mitra/orders/{id}/inspection` — Input Hasil Inspeksi & Biaya
+- **Tujuan:** Montir menginput diagnosis kerusakan, biaya panggilan, dan rincian jasa/sparepart setelah tiba di lokasi.
+- **Header:** `Authorization: Bearer <token>` (Wajib mitra yang ditugaskan, status order harus `inspeksi`)
+- **Request Body:**
+  ```json
+  {
+    "diagnosis": "Paku baja menancap pada ban belakang. Velg dalam kondisi baik.",
+    "inspection_photo": "(opsional foto bukti)",
+    "call_fee": 20000,
+    "service_items": [
+      {
+        "item_name": "Jasa Tambal Ban Tubeless",
+        "item_price": 25000,
+        "quantity": 1
+      },
+      {
+        "item_name": "Pengisian Angin Nitrogen",
+        "item_price": 5000,
+        "quantity": 2
+      }
+    ]
+  }
+  ```
+- **Perhitungan Otomatis:**
+  - `service_fee` = sum(item_price * quantity)
+  - `total_amount` = `call_fee` + `service_fee`
+  - Status pesanan otomatis berpindah ke `menunggu_pembayaran`.
+- **Response Sukses (200 OK):** Mengembalikan data order beserta item servis yang tersimpan.
+
+---
+
+### 1.7 Pembayaran, Ulasan, & Pendapatan Mitra
+
+#### A. `POST /api/service-requests/{id}/payment` — Pembayaran Pesanan
+- **Tujuan:** Pelanggan menyelesaikan tagihan pesanan servis.
+- **Header:** `Authorization: Bearer <token>` (Wajib pemilik pesanan)
+- **Request Body:**
+  ```json
+  {
+    "payment_method": "cash"
+  }
+  ```
+  *(Pilihan: `cash` / `tunai`, `qris`, `transfer_bank`).*
+- **Kalkulasi Bagi Hasil (`FinancialService::splitPayment`):**
+  - Fee Platform: 10%
+  - Pendapatan Bersih Mitra: 90%
+  - Status order otomatis berpindah ke `selesai`.
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Pembayaran berhasil diproses. Pesanan servis telah selesai.",
+    "data": {
+      "service_request_id": 10,
+      "payment_method": "tunai",
+      "payment_status": "paid",
+      "amount": 55000,
+      "platform_fee": 5500,
+      "mitra_earnings": 49500,
+      "paid_at": "2026-10-25T23:58:00Z"
+    }
+  }
+  ```
+
+#### B. `POST /api/service-requests/{id}/review` — Pemberian Ulasan & Rating
+- **Tujuan:** Pelanggan memberikan ulasan atas layanan montir setelah pesanan selesai.
+- **Header:** `Authorization: Bearer <token>` (Wajib pemilik pesanan)
+- **Request Body:**
+  ```json
+  {
+    "rating": 5,
+    "comment": "Montir ramah, penanganan cepat dan motor kembali normal."
+  }
+  ```
+- **Aturan:** Hanya boleh untuk pesanan berstatus `selesai` dan maksimal 1 ulasan per pesanan.
+- **Response Sukses (201 Created):** Data ulasan tersimpan.
+
+#### C. `GET /api/mitra/earnings` — Ringkasan Pendapatan Mitra
+- **Tujuan:** Montir melihat total penghasilan dan riwayat 10 transaksi order selesai terakhir.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Ringkasan pendapatan mitra berhasil dimuat.",
+    "data": {
+      "transaction_count": 8,
+      "total_earnings": 720000,
+      "recent_transactions": [
+        {
+          "service_code": "MGN-20261025-0001",
+          "service_fee": 35000,
+          "call_fee": 20000,
+          "total_amount": 55000,
+          "mitra_earnings": 49500,
+          "payment_method": "tunai",
+          "paid_at": "2026-10-25T23:58:00Z"
+        }
+      ]
+    }
+  }
+  ```
 
 ---
 

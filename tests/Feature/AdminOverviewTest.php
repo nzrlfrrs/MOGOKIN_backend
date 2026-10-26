@@ -38,7 +38,7 @@ class AdminOverviewTest extends TestCase
         $response->assertSee('Montir Siaga');
         $response->assertSee('Order (Hari Ini)');
         $response->assertSee('Volume (Hari Ini)');
-        $response->assertSee('Fee Platform 10%');
+        $response->assertSee('Komisi Platform 10%');
 
         // Nilai metrik dari seeder
         // Montir Siaga online = 2 (Budi Santoso & Agus Setiawan)

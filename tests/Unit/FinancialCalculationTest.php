@@ -27,7 +27,7 @@ class FinancialCalculationTest extends TestCase
         ]);
 
         $serviceRequest = ServiceRequest::create([
-            'service_code' => 'SRV-TEST-001',
+            'service_code' => 'MGN-20261019-9001',
             'user_id' => $user->id,
             'vehicle_id' => $vehicle->id,
             'problem_type' => 'ban_bocor',
@@ -77,7 +77,7 @@ class FinancialCalculationTest extends TestCase
         ]);
 
         $serviceRequest = ServiceRequest::create([
-            'service_code' => 'SRV-TEST-002',
+            'service_code' => 'MGN-20261019-9002',
             'user_id' => $user->id,
             'vehicle_id' => $vehicle->id,
             'problem_type' => 'aki_mati',

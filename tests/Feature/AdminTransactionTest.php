@@ -66,15 +66,15 @@ class AdminTransactionTest extends TestCase
             $response->assertSee($payment->serviceRequest->service_code);
         }
 
-        // Transaksi kemarin (SRV-20261018-001) tidak boleh muncul bila filter hanya hari ini
-        $response->assertDontSee('SRV-20261018-001');
+        // Transaksi kemarin (MGN-20261018-0001) tidak boleh muncul bila filter hanya hari ini
+        $response->assertDontSee('MGN-20261018-0001');
 
         // Jika rentang diperluas dari kemarin sampai hari ini, keduanya harus muncul
         $yesterdayStr = Carbon::yesterday()->toDateString();
         $inclusiveResponse = $this->actingAs($admin, 'web')->get("/admin/transaksi?start_date={$yesterdayStr}&end_date={$todayStr}");
         $inclusiveResponse->assertStatus(200);
-        $inclusiveResponse->assertSee('SRV-20261018-001');
-        $inclusiveResponse->assertSee('SRV-20261019-001');
+        $inclusiveResponse->assertSee('MGN-20261018-0001');
+        $inclusiveResponse->assertSee('MGN-20261019-0001');
     }
 
     public function test_filter_by_status_and_method()
@@ -103,14 +103,14 @@ class AdminTransactionTest extends TestCase
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
         // Cari kode spesifik
-        $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=SRV-20261019-001');
+        $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=MGN-20261019-0001');
         $response->assertStatus(200);
-        $response->assertSee('SRV-20261019-001');
+        $response->assertSee('MGN-20261019-0001');
 
         // Cari query yang tidak ada
         $responseNotFound = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=NONEXISTENTCODE999');
         $responseNotFound->assertStatus(200);
-        $responseNotFound->assertDontSee('SRV-20261019-001');
+        $responseNotFound->assertDontSee('MGN-20261019-0001');
     }
 
     public function test_anomaly_detection_flags_inconsistent_transactions()

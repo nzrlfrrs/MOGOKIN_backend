@@ -83,8 +83,8 @@ class MitraDocumentController extends Controller
 
         if (! $verification->exists) {
             $verification->id_card_number = $request->input('id_card_number');
-            $verification->id_card_photo = $column === 'id_card_photo' ? $path : 'pending';
-            $verification->workshop_photo = $column === 'workshop_photo' ? $path : 'pending';
+            $verification->id_card_photo = $column === 'id_card_photo' ? $path : null;
+            $verification->workshop_photo = $column === 'workshop_photo' ? $path : null;
             $verification->verification_status = 'pending';
         } else {
             if ($request->filled('id_card_number')) {

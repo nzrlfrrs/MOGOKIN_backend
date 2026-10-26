@@ -31,14 +31,14 @@ class AdminOrderDetailTest extends TestCase
     public function test_admin_can_view_order_detail_with_cost_breakdown_and_entities()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
-        $order = ServiceRequest::where('service_code', 'SRV-20261019-001')->first();
+        $order = ServiceRequest::where('service_code', 'MGN-20261019-0001')->first();
 
         $response = $this->actingAs($admin, 'web')->get("/admin/orders/{$order->id}");
 
         $response->assertStatus(200);
 
         // Identitas & Kendaraan
-        $response->assertSee('SRV-20261019-001');
+        $response->assertSee('MGN-20261019-0001');
         $response->assertSee('Jizdan Fahrezi');
         $response->assertSee('Bengkel Sinar Jaya');
         $response->assertSee('Honda Vario 160');
@@ -58,7 +58,7 @@ class AdminOrderDetailTest extends TestCase
     public function test_timeline_displays_all_history_logs_in_ascending_order()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
-        $order = ServiceRequest::where('service_code', 'SRV-20261019-001')->first();
+        $order = ServiceRequest::where('service_code', 'MGN-20261019-0001')->first();
 
         $response = $this->actingAs($admin, 'web')->get("/admin/orders/{$order->id}");
 

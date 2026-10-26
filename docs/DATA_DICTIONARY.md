@@ -75,7 +75,7 @@ Menyimpan transaksi order panggilan darurat motor mogok dari pengendara ke mitra
 | Kolom | Tipe Data PostgreSQL | Nullable | Default | Keterangan & Constraint |
 |---|---|---|---|---|
 | `id` | `BIGSERIAL` | No | — | Primary Key |
-| `service_code` | `VARCHAR(50)` | No | — | Unik (`unique`), kode order (mis. SRV-20261019-001) |
+| `service_code` | `VARCHAR(50)` | No | — | Unik (`unique`), kode order (mis. MGN-20261019-0001) |
 | `user_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `users.id` (Pengendara, ON DELETE CASCADE) |
 | `mitra_id` | `BIGINT` | Yes | `NULL` | Foreign Key $\rightarrow$ `users.id` (Mitra penerima, ON DELETE SET NULL) |
 | `vehicle_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `vehicles.id` (Kendaraan servis, ON DELETE CASCADE) |

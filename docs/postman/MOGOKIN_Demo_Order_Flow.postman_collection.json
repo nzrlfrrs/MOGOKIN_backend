@@ -1,0 +1,300 @@
+{
+	"info": {
+		"_postman_id": "mogokin-demo-order-flow-v2",
+		"name": "MOGOKIN - Demo Alur Order Darurat E2E",
+		"description": "Koleksi Postman Demo MOGOKIN: Studi Kasus Mesin Mogok di Depan Gerbang Polines Tembalang -> Radar Montir -> Penanganan -> Nota Sparepart Rp100.000 (Split Fee Cantik: Rp10.000 Platform & Rp90.000 Montir) -> Rating 5 Bintang.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "mitra_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "order_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Login Pengendara (Jizdan)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.success && jsonData.data && jsonData.data.token) {",
+							"    pm.collectionVariables.set('user_token', jsonData.data.token);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"user@mogokin.id\",\n    \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": ["{{base_url}}"],
+					"path": ["login"]
+				}
+			}
+		},
+		{
+			"name": "2. Pengendara Buat Order Darurat (Mesin Mogok di Polines Tembalang)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.success && jsonData.data && jsonData.data.id) {",
+							"    pm.collectionVariables.set('order_id', jsonData.data.id);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{user_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"vehicle_id\": 1,\n    \"problem_type\": \"mesin_mogok\",\n    \"problem_description\": \"Motor brebet mendadak mati total pas mau masuk gerbang Polines buat kuliah pagi. Starter elektrik tidak merespons.\",\n    \"pickup_address\": \"Jl. Prof. Soedarto, Depan Gerbang Utama Polines, Tembalang\",\n    \"pickup_latitude\": -7.051900,\n    \"pickup_longitude\": 110.435400\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/service-requests",
+					"host": ["{{base_url}}"],
+					"path": ["service-requests"]
+				}
+			}
+		},
+		{
+			"name": "3. Login Montir (Bengkel Sinar Jaya)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.success && jsonData.data && jsonData.data.token) {",
+							"    pm.collectionVariables.set('mitra_token', jsonData.data.token);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\": \"mitra@mogokin.id\",\n    \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/login",
+					"host": ["{{base_url}}"],
+					"path": ["login"]
+				}
+			}
+		},
+		{
+			"name": "4. Montir Cek Radar Terdekat (Haversine Formula)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/nearby?radius=15",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "nearby"],
+					"query": [
+						{ "key": "radius", "value": "15" }
+					]
+				}
+			}
+		},
+		{
+			"name": "5. Montir Klaim / Terima Order",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/{{order_id}}/accept",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "{{order_id}}", "accept"]
+				}
+			}
+		},
+		{
+			"name": "6. Montir Update Status -> Menuju Lokasi Polines",
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"status\": \"menuju_lokasi\",\n    \"notes\": \"Montir meluncur membawa box perkakas dan suku cadang kelistrikan ke gerbang Polines\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/{{order_id}}/status",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "{{order_id}}", "status"]
+				}
+			}
+		},
+		{
+			"name": "7. Montir Update Status -> Tiba di Lokasi",
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"status\": \"tiba\",\n    \"notes\": \"Montir sudah sampai di depan pos satpam gerbang Polines bertemu pengendara\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/{{order_id}}/status",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "{{order_id}}", "status"]
+				}
+			}
+		},
+		{
+			"name": "8. Montir Update Status -> Inspeksi Motor",
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"status\": \"inspeksi\",\n    \"notes\": \"Sedang mengecek pengapian busi, sekring, dan jalur injeksi\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/{{order_id}}/status",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "{{order_id}}", "status"]
+				}
+			}
+		},
+		{
+			"name": "9. Montir Input Nota Inspeksi & Biaya (Total Rp 100.000 Pas)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"diagnosis\": \"Busi aus berkerak hitam pekat dan sekring utama putus karena korsleting ringan. Kompresi mesin normal.\",\n    \"call_fee\": 25000,\n    \"service_items\": [\n        {\n            \"item_name\": \"Jasa Servis Ringan & Reset Injeksi\",\n            \"item_price\": 35000,\n            \"quantity\": 1\n        },\n        {\n            \"item_name\": \"Busi Honda Genuine Part (NGK CPR9)\",\n            \"item_price\": 30000,\n            \"quantity\": 1\n        },\n        {\n            \"item_name\": \"Sekring Fuse Cadangan 15A\",\n            \"item_price\": 10000,\n            \"quantity\": 1\n        }\n    ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/orders/{{order_id}}/inspection",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "orders", "{{order_id}}", "inspection"]
+				}
+			}
+		},
+		{
+			"name": "10. Pengendara Bayar (Split Cantik: 10% Platform & 90% Mitra)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{user_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"payment_method\": \"cash\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/service-requests/{{order_id}}/payment",
+					"host": ["{{base_url}}"],
+					"path": ["service-requests", "{{order_id}}", "payment"]
+				}
+			}
+		},
+		{
+			"name": "11. Pengendara Beri Rating 5 Bintang & Ulasan",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{user_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"rating\": 5,\n    \"comment\": \"Penyelamat banget! Motor mogok pas mau masuk gerbang Polines buat kuliah pagi. Montir datang cepat, ganti busi langsung hidup lagi. Mantap MOGOKIN!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/service-requests/{{order_id}}/review",
+					"host": ["{{base_url}}"],
+					"path": ["service-requests", "{{order_id}}", "review"]
+				}
+			}
+		},
+		{
+			"name": "12. Montir Cek Rekap Pendapatan Bersih",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/mitra/earnings",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "earnings"]
+				}
+			}
+		}
+	]
+}
