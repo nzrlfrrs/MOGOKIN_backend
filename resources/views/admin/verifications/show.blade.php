@@ -375,7 +375,7 @@
                                 @elseif($order->payment && $order->payment->payment_status === 'failed')
                                     <span class="badge badge-danger" style="font-size: 10px;">Gagal</span>
                                 @elseif($order->payment)
-                                    <span class="badge badge-warning" style="font-size: 10px;">Pending</span>
+                                    <span class="badge badge-warning" style="font-size: 10px;">Menunggu</span>
                                 @else
                                     <span style="font-size: 11px; color: var(--color-neutral-400);">Belum Ditagih</span>
                                 @endif

@@ -45,11 +45,11 @@ GET  /admin                                 → Redirect ke /admin/overview
 [Grup Terproteksi auth + admin]:
 GET  /admin/overview                        → Layar A02 Overview & Peta Sebaran Montir
 GET  /admin/montir-sebaran                  → Polling JSON Sebaran Montir (Web Session)
-GET  /admin/verifikasi                      → Layar A03 Tabel Verifikasi Bengkel Mitra
-GET  /admin/verifikasi/{id}                 → Layar A03 Detail & 4 Dokumen Legalitas
-POST /admin/verifikasi/{id}/approve         → Setujui Pengajuan Verifikasi
-POST /admin/verifikasi/{id}/reject          → Tolak Pengajuan (Wajib Alasan)
-GET  /admin/verifikasi/{id}/document/{type} → Pratinjau Dokumen Aman (KTP/NIB/Foto/Sertifikat)
+GET  /admin/bengkel                         → Layar A03 Tabel Data Bengkel Mitra
+GET  /admin/bengkel/{id}                    → Layar A03 Detail & 4 Dokumen Legalitas
+POST /admin/bengkel/{id}/approve            → Setujui Pengajuan Verifikasi
+POST /admin/bengkel/{id}/reject             → Tolak Pengajuan (Wajib Alasan)
+GET  /admin/bengkel/{id}/document/{type}    → Pratinjau Dokumen Aman (KTP/NIB/Foto/Sertifikat)
 GET  /admin/transaksi                       → Layar A04 Transaksi & Rekonsiliasi Finansial
 GET  /admin/orders/{id}                     → Layar A05 Detail Order & Timeline Audit Trail
 ```

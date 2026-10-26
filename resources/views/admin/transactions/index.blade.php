@@ -93,9 +93,9 @@
             <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">{{ $totalTransaksi }} transaksi ditemukan</div>
         </div>
 
-        <!-- Total Fee Platform (10%) -->
+        <!-- Total Komisi Platform (10%) -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
-            <div style="font-size: 11px; font-weight: 700; color: var(--color-brand-red); text-transform: uppercase; letter-spacing: 0.04em;">Total Fee Platform (10%)</div>
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-brand-red); text-transform: uppercase; letter-spacing: 0.04em;">Total Komisi Platform (10%)</div>
             <div style="font-size: 22px; font-weight: 800; color: var(--color-brand-red); margin-top: 6px;">
                 Rp {{ number_format($totalPlatformFee, 0, ',', '.') }}
             </div>
@@ -131,7 +131,7 @@
                     <th style="width: 160px;">Pengendara</th>
                     <th style="width: 170px;">Mitra Bengkel</th>
                     <th style="width: 130px; text-align: right;">Nominal</th>
-                    <th style="width: 130px; text-align: right;">Fee (10%)</th>
+                    <th style="width: 130px; text-align: right;">Komisi (10%)</th>
                     <th style="width: 140px; text-align: right;">Mitra (90%)</th>
                     <th style="width: 100px;">Metode</th>
                     <th style="width: 140px;">Status</th>
@@ -184,7 +184,7 @@
                             @elseif($p->payment_status === 'failed')
                                 <span class="badge badge-danger">Gagal</span>
                             @else
-                                <span class="badge badge-warning">Pending</span>
+                                <span class="badge badge-warning">Menunggu</span>
                             @endif
 
                             @if($isAnomaly)
