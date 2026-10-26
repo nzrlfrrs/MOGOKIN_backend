@@ -175,4 +175,4 @@ Ulasan dan rating kepuasan pengendara terhadap performa penanganan mitra montir.
 
 ## Catatan Arsitektur Relasi (ERD)
 - **Tabel `messages`:** Pada desain awal tercantum entitas `messages`. Implementasinya **resmi ditunda** ke iterasi rilis lanjutan bersamaan dengan subsistem WebSockets / SSE chat pengendara-mitra.
-- Sehingga total tabel database sistem MOGOKIN saat ini adalah **16 tabel** (8 tabel domain bisnis utama dengan 89 kolom + 8 tabel infrastruktur Laravel Framework).
+- Sehingga total tabel database sistem MOGOKIN saat ini adalah **16 tabel** (8 tabel domain bisnis utama dengan 90 kolom + 8 tabel infrastruktur Laravel Framework).

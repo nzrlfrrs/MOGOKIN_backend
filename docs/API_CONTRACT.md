@@ -320,7 +320,7 @@ Semua endpoint mobile mengembalikan format JSON standar:
   ```
   *(Pilihan: `cash` / `tunai`, `qris`, `transfer_bank`).*
 - **Kalkulasi Bagi Hasil (`FinancialService::splitPayment`):**
-  - Fee Platform: 10%
+  - Komisi Platform: 10%
   - Pendapatan Bersih Mitra: 90%
   - Status order otomatis berpindah ke `selesai`.
 - **Response Sukses (200 OK):**
@@ -392,7 +392,7 @@ Rute internal dashboard dilindungi session cookie Laravel `web` + middleware `ad
 - `GET  /admin` $\rightarrow$ Redirect otomatis ke `/admin/overview`.
 
 ### 2.2 Overview & Radar Montir (Frame A02)
-- `GET /admin/overview` $\rightarrow$ 4 Kartu metrik (Montir Siaga, Order, Volume, Fee Platform 10%) + Peta Leaflet OpenStreetMap.
+- `GET /admin/overview` $\rightarrow$ 4 Kartu metrik (Montir Siaga, Order, Volume, Komisi Platform 10%) + Peta Leaflet OpenStreetMap.
 - `GET /admin/montir-sebaran` $\rightarrow$ API polling (interval 30 detik) mengembalikan koordinat armada montir aktif di Semarang.
 
 ### 2.3 Data Bengkel Mitra (Frame A03)
