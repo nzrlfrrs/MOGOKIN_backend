@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS', env('FIREBASE_CREDENTIALS')),
+    ],
+
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS', env('FCM_CREDENTIALS')),
+    ],
+
 ];
