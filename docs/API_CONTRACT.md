@@ -77,11 +77,58 @@ Semua endpoint mobile mengembalikan format JSON standar:
   Mengembalikan user data dan Sanctum bearer token.
 
 #### C. `GET /api/profile`
-- **Tujuan:** Mengambil biodata akun aktif.
+- **Tujuan:** Mengambil biodata akun aktif beserta reputasi rating dan status verifikasi legalitas mitra.
 - **Header:** `Authorization: Bearer <token>`
-- **Response Sukses (200 OK):** Data profil user aktif.
+- **Response Sukses Mitra (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Profil berhasil dimuat.",
+    "data": {
+      "id": 4,
+      "name": "Budi Santoso",
+      "email": "mitra@mogokin.id",
+      "phone": "081298765432",
+      "role": "mitra",
+      "is_active": true,
+      "workshop_name": "Bengkel Sinar Jaya",
+      "workshop_address": "Jl. Pandanaran No. 58, Semarang",
+      "is_online": true,
+      "rating": 4.8,
+      "rating_count": 5,
+      "verification_status": "approved",
+      "rejection_reason": null,
+      "description": "Bengkel spesialis servis darurat motor mogok.",
+      "bank_name": "BCA",
+      "bank_account_number": "1234567890",
+      "bank_account_holder": "Budi Santoso",
+      "operational_hours": {
+        "senin": { "open": "08:00", "close": "17:00", "is_open": true },
+        "minggu": { "open": null, "close": null, "is_open": false }
+      },
+      "emergency_24h": true
+    }
+  }
+  ```
+  *(Catatan: Untuk role `user`, field bengkel tidak disertakan, serta `rating: null` dan `rating_count: 0`).*
 
-#### D. `POST /api/logout`
+#### D. `PUT /api/profile`
+- **Tujuan:** Memperbarui data profil pengguna atau informasi bengkel mitra.
+- **Header:** `Authorization: Bearer <token>`
+- **Request Body (parsial didukung):**
+  ```json
+  {
+    "name": "Budi Santoso S.T.",
+    "phone": "081298765432",
+    "workshop_name": "Bengkel Sinar Jaya Sentosa",
+    "workshop_address": "Jl. Pandanaran No. 58, Semarang",
+    "description": "Melayani tambal tubeless press silikon dan ganti aki panggilan."
+  }
+  ```
+  *(Catatan: Jika role `user` mengirim atribut bengkel, request ditolak `403 Forbidden`).*
+- **Response Sukses (200 OK):** Bentuk respons data identik dengan `GET /api/profile`.
+
+#### E. `POST /api/logout`
 - **Tujuan:** Mencabut token Sanctum yang sedang dipakai.
 - **Header:** `Authorization: Bearer <token>`
 - **Response Sukses (200 OK):**
@@ -380,6 +427,92 @@ Semua endpoint mobile mengembalikan format JSON standar:
     }
   }
   ```
+
+---
+
+### 1.8 Rekening, Jam Operasional, & Penarikan Saldo Mitra
+
+#### A. `PUT /api/mitra/bank-account` — Atur Rekening Pencairan Mitra
+- **Tujuan:** Mitra mendaftarkan atau memperbarui rekening bank resmi untuk pencairan dana.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Request Body:**
+  ```json
+  {
+    "bank_name": "Bank BCA",
+    "bank_account_number": "1234567890",
+    "bank_account_holder": "Budi Santoso"
+  }
+  ```
+- **Aturan Validasi:** `bank_name` (max 50), `bank_account_number` (angka 8–20 digit), `bank_account_holder` (max 100).
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Rekening pencairan berhasil disimpan.",
+    "data": {
+      "bank_name": "Bank BCA",
+      "bank_account_number": "1234567890",
+      "bank_account_holder": "Budi Santoso"
+    }
+  }
+  ```
+
+#### B. `PUT /api/mitra/operating-hours` — Atur Jam Operasional Bengkel
+- **Tujuan:** Mengatur jam buka/tutup harian dan status siaga darurat 24 jam.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Request Body:**
+  ```json
+  {
+    "emergency_24h": true,
+    "operational_hours": {
+      "senin":  { "open": "08:00", "close": "17:00", "is_open": true },
+      "selasa": { "open": "08:00", "close": "17:00", "is_open": true },
+      "rabu":   { "open": "08:00", "close": "17:00", "is_open": true },
+      "kamis":  { "open": "08:00", "close": "17:00", "is_open": true },
+      "jumat":  { "open": "08:00", "close": "17:00", "is_open": true },
+      "sabtu":  { "open": "09:00", "close": "15:00", "is_open": true },
+      "minggu": { "open": null,    "close": null,    "is_open": false }
+    }
+  }
+  ```
+- **Response Sukses (200 OK):** Data tersimpan dikembalikan.
+
+#### C. `POST /api/mitra/withdrawals` — Pengajuan Penarikan Saldo
+- **Tujuan:** Mitra mencairkan saldo pendapatan servis ke rekening bank terdaftar.
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Request Body:**
+  ```json
+  {
+    "amount": 100000
+  }
+  ```
+- **Aturan Validasi:**
+  - Minimal penarikan Rp 50.000 (`min:50000`).
+  - Mitra wajib memiliki data rekening lengkap terlebih dahulu.
+  - Saldo yang diminta tidak boleh melebihi saldo tersedia (`available_balance`).
+  - Eksekusi atomic dengan database locking untuk mencegah konkurensi double-spending.
+- **Response Sukses (201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Permintaan penarikan saldo berhasil diajukan.",
+    "data": {
+      "id": 1,
+      "amount": 100000,
+      "status": "pending",
+      "bank_name": "Bank BCA",
+      "bank_account_number": "1234567890",
+      "bank_account_holder": "Budi Santoso",
+      "created_at": "2026-10-28T07:15:00+07:00",
+      "available_balance": 210500
+    }
+  }
+  ```
+
+#### D. `GET /api/mitra/withdrawals` — Riwayat Penarikan Saldo
+- **Tujuan:** Menampilkan daftar riwayat penarikan saldo mitra secara kronologis (terbaru lebih dulu).
+- **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
+- **Response Sukses (200 OK):** Array riwayat penarikan saldo.
 
 ---
 
