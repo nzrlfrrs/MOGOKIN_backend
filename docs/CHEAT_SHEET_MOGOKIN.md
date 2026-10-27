@@ -21,7 +21,7 @@
 ## 2. Kredensial Database (PostgreSQL 18.6)
 - **Host / IP:** `127.0.0.1` (Port: `5432`)
 - **Username:** `postgres`
-- **Password:** `Nyawer123!`
+- **Password:** lihat `DB_PASSWORD` di `.env` laptop masing-masing (tidak lagi ditulis di dokumen ini)
 - **Database Utama:** `mogokin_db`
 - **Database Testing:** `mogokin_test`
 

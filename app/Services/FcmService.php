@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Log;
+use Kreait\Firebase\Contract\Messaging;
+use Kreait\Firebase\Messaging\CloudMessage;
+use Kreait\Firebase\Messaging\Notification;
+use Throwable;
+
+class FcmService
+{
+    protected ?Messaging $messaging = null;
+
+    public function __construct($messaging = null)
+    {
+        if ($messaging instanceof Messaging) {
+            $this->messaging = $messaging;
+        }
+    }
+
+    /**
+     * Kirim notifikasi push FCM ke user tertentu.
+     */
+    public function sendToUser(User $user, string $title, string $body, array $data = []): bool
+    {
+        $credentials = config('services.fcm.credentials')
+            ?: config('services.firebase.credentials')
+            ?: config('firebase.projects.app.credentials');
+
+        if (empty($credentials)) {
+            Log::warning('FCM credentials are not configured.');
+
+            return false;
+        }
+
+        if (is_string($credentials) && ! str_starts_with(trim($credentials), '{')) {
+            $path = file_exists($credentials) ? $credentials : base_path($credentials);
+            if (! file_exists($path)) {
+                Log::warning("FCM credentials file not found: {$credentials}");
+
+                return false;
+            }
+        }
+
+        if (empty($user->fcm_token)) {
+            Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
+
+            return false;
+        }
+
+        try {
+            $messaging = $this->messaging ?? app('firebase.messaging');
+
+            $stringData = [];
+            foreach ($data as $key => $value) {
+                $stringData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
+            }
+
+            $message = CloudMessage::new()
+                ->withToken($user->fcm_token)
+                ->withNotification(Notification::create($title, $body))
+                ->withData($stringData);
+
+            $messaging->send($message);
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning("Gagal mengirim notifikasi FCM ke user [{$user->id}]: ".$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Palsukan pengiriman FCM untuk kebutuhan testing.
+     */
+    public static function fake(): FcmFake
+    {
+        $fake = new FcmFake;
+        app()->instance(self::class, $fake);
+
+        return $fake;
+    }
+}
