@@ -28,7 +28,9 @@
         <env name="DB_PORT" value="5432"/>
         <env name="DB_DATABASE" value="mogokin_test"/>
         <env name="DB_USERNAME" value="postgres"/>
-        <env name="DB_PASSWORD" value="Nyawer123!"/>
+        <!-- DB_PASSWORD sengaja tidak diisi di sini: nilainya dibaca dari .env
+             (sudah masuk .gitignore). Tanpa baris ini, sandi PostgreSQL tidak
+             ikut ter-commit ke repo. -->
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
