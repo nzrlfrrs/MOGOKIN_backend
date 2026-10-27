@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Verification;
+use App\Services\FcmService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -11,6 +12,12 @@ use Illuminate\Support\Facades\Storage;
 
 class VerificationController extends Controller
 {
+    protected FcmService $fcmService;
+
+    public function __construct(?FcmService $fcmService = null)
+    {
+        $this->fcmService = $fcmService ?? app(FcmService::class);
+    }
     /**
      * Tampilkan daftar pengajuan verifikasi bengkel mitra (Layar A03).
      */
@@ -102,10 +109,17 @@ class VerificationController extends Controller
             ]);
         });
 
-        // Kirim notifikasi / simulasi FCM jika mitra memiliki token perangkat
-        if ($verification->user->fcm_token) {
-            Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel Anda telah disetujui.");
-        }
+        // Kirim notifikasi FCM hasil verifikasi disetujui
+        $this->fcmService->sendToUser(
+            $verification->user,
+            'Verifikasi Bengkel Disetujui',
+            'Pengajuan verifikasi bengkel Anda telah disetujui.',
+            [
+                'type' => 'verification',
+                'status' => 'approved',
+                'verification_id' => (string) $verification->id,
+            ]
+        );
 
         return redirect()->route('admin.bengkel.show', $verification->id)
             ->with('success', 'Pengajuan verifikasi bengkel berhasil disetujui.');
@@ -133,9 +147,18 @@ class VerificationController extends Controller
             ]);
         });
 
-        if ($verification->user->fcm_token) {
-            Log::info("FCM Sent to mitra {$verification->user->email}: Pengajuan verifikasi bengkel ditolak. Alasan: {$request->rejection_reason}");
-        }
+        // Kirim notifikasi FCM hasil verifikasi ditolak
+        $this->fcmService->sendToUser(
+            $verification->user,
+            'Verifikasi Bengkel Ditolak',
+            "Pengajuan verifikasi bengkel ditolak. Alasan: {$request->rejection_reason}",
+            [
+                'type' => 'verification',
+                'status' => 'rejected',
+                'verification_id' => (string) $verification->id,
+                'reason' => (string) $request->rejection_reason,
+            ]
+        );
 
         return redirect()->route('admin.bengkel.show', $verification->id)
             ->with('success', 'Pengajuan verifikasi bengkel telah ditolak beserta alasan penolakan.');
