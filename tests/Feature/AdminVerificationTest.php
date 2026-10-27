@@ -233,6 +233,20 @@ class AdminVerificationTest extends TestCase
         $responseShow->assertSee('Opsional');
     }
 
+    public function test_pending_verification_displays_30_seconds_sla_countdown_timer()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitraPending = User::where('email', 'mitra2@mogokin.id')->first();
+
+        $response = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitraPending->id}");
+
+        $response->assertStatus(200);
+        $response->assertSee('Target SLA Peninjauan Berkas Cepat:');
+        $response->assertSee('00:30');
+        $response->assertSee('Reset 30 Detik');
+        $response->assertSee('id="sla-progress-bar"', false);
+    }
+
     public function test_bengkel_index_replaces_periksa_berkas_with_inline_modal_preview()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
