@@ -97,13 +97,15 @@ Select-String -Path storage\logs\laravel.log -Pattern "OTP Code" | Select-Object
 ---
 
 ## 6. Remote Git & Aturan Push
-- **Origin (GitLab Kampus Polines):**
+- **`kai` (Gitea Kampus Polines):**
   `https://git.informatikapolines.id/kai/mogokin-web-laravel.git`
-- **GitHub Backup:**
+- **`origin` (GitHub):**
   `https://github.com/nzrlfrrs/MOGOKIN_backend.git`
 - **Perintah Push Manual:**
   ```powershell
+  git push kai main
+  git push kai develop
   git push origin main
-  git push github main
+  git push origin develop
   ```
 > **Aturan Penting Kai:** Jangan commit/push otomatis per prompt, selalu konfirmasi dan review dulu sebelum push!

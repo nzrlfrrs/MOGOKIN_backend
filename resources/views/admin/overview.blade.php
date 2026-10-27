@@ -123,7 +123,7 @@
             </div>
         </div>
 
-        <!-- Card 4: Fee Platform -->
+        <!-- Card 4: Komisi Platform -->
         <div class="metric-card">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span class="metric-label">Komisi Platform 10%</span>

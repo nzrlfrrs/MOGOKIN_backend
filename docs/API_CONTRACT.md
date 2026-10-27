@@ -135,9 +135,9 @@ Semua endpoint mobile mengembalikan format JSON standar:
 - **Header:** `Authorization: Bearer <token>` (Wajib akun `mitra`)
 - **Content-Type:** `multipart/form-data`
 - **Request Parameters:**
-  - `type`: `id_card` | `workshop` | `permit` | `certificate`
-  - `file`: berkas gambar/PDF (maks 2MB)
-  - `id_card_number`: **Wajib jika type = id_card** (Format: 16 digit angka valid, unik)
+  - `type`: `id_card` | `workshop_photo` | `business_permit` | `mechanic_certificate`
+  - `file`: berkas gambar `jpg`/`jpeg`/`png`/`webp` (maks **5120 KB / 5 MB**)
+  - `id_card_number`: **Wajib jika type = id_card** (Format: 16 digit angka valid, unik). Bila mitra belum punya baris verifikasi dan tipe yang diunggah bukan `id_card`, NIK ini tetap wajib disertakan agar berkas bisa diinisialisasi.
 - **Response Sukses (200 OK):**
   ```json
   {
@@ -145,10 +145,12 @@ Semua endpoint mobile mengembalikan format JSON standar:
     "message": "Dokumen berhasil diunggah.",
     "data": {
       "type": "id_card",
+      "path": "verifications/id_card_12_1761470000.jpg",
       "verification_status": "pending"
     }
   }
   ```
+- **Response Gagal (422):** `{"success": false, "message": "Validasi berkas gagal.", "errors": { ... }}`, dengan kunci pesan `type.in`, `file.mimes`, `file.max`, `id_card_number.required`, `id_card_number.digits`, `id_card_number.unique`.
 
 ---
 
@@ -320,7 +322,7 @@ Semua endpoint mobile mengembalikan format JSON standar:
   ```
   *(Pilihan: `cash` / `tunai`, `qris`, `transfer_bank`).*
 - **Kalkulasi Bagi Hasil (`FinancialService::splitPayment`):**
-  - Fee Platform: 10%
+  - Komisi Platform: 10%
   - Pendapatan Bersih Mitra: 90%
   - Status order otomatis berpindah ke `selesai`.
 - **Response Sukses (200 OK):**
@@ -392,15 +394,15 @@ Rute internal dashboard dilindungi session cookie Laravel `web` + middleware `ad
 - `GET  /admin` $\rightarrow$ Redirect otomatis ke `/admin/overview`.
 
 ### 2.2 Overview & Radar Montir (Frame A02)
-- `GET /admin/overview` $\rightarrow$ 4 Kartu metrik (Montir Siaga, Order, Volume, Fee Platform 10%) + Peta Leaflet OpenStreetMap.
+- `GET /admin/overview` $\rightarrow$ 4 Kartu metrik (Montir Siaga, Order, Volume, Komisi Platform 10%) + Peta Leaflet OpenStreetMap.
 - `GET /admin/montir-sebaran` $\rightarrow$ API polling (interval 30 detik) mengembalikan koordinat armada montir aktif di Semarang.
 
-### 2.3 Verifikasi Bengkel Mitra (Frame A03)
-- `GET  /admin/verifikasi` $\rightarrow$ Tabel antrean verifikasi mitra (Dukungan filter status tab & search nama/bengkel via PostgreSQL `ILIKE`).
-- `GET  /admin/verifikasi/{id}` $\rightarrow$ Pratinjau berkas legalitas KTP, foto bengkel, NIB, dan sertifikat montir.
-- `GET  /admin/verifikasi/{id}/document/{type}` $\rightarrow$ Stream berkas aman dari storage privat.
-- `POST /admin/verifikasi/{id}/approve` $\rightarrow$ Menyetujui pendaftaran mitra.
-- `POST /admin/verifikasi/{id}/reject` $\rightarrow$ Menolak pendaftaran mitra (Wajib mengisi alasan penolakan `rejection_reason`).
+### 2.3 Data Bengkel Mitra (Frame A03)
+- `GET  /admin/bengkel` $\rightarrow$ Tabel antrean verifikasi mitra (Dukungan filter status tab & search nama/bengkel via PostgreSQL `ILIKE`).
+- `GET  /admin/bengkel/{id}` $\rightarrow$ Pratinjau berkas legalitas KTP, foto bengkel, NIB, dan sertifikat montir.
+- `GET  /admin/bengkel/{id}/document/{type}` $\rightarrow$ Stream berkas aman dari storage privat.
+- `POST /admin/bengkel/{id}/approve` $\rightarrow$ Menyetujui pendaftaran mitra (ditolak otomatis bila KTP Pemilik atau Foto Fisik Bengkel kosong).
+- `POST /admin/bengkel/{id}/reject` $\rightarrow$ Menolak pendaftaran mitra (Wajib mengisi alasan penolakan `rejection_reason`).
 
 ### 2.4 Transaksi & Rekonsiliasi Keuangan (Frame A04)
 - `GET /admin/transaksi` $\rightarrow$ Laporan transaksi keuangan, pembagian hasil (10% platform, 90% mitra), pencarian kode servis / nama, serta **Banner & Badge Deteksi Anomali Formula** otomatis jika terjadi selisih split fee.

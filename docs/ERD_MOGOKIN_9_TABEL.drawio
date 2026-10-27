@@ -376,7 +376,7 @@
         <mxCell id="verifications_id_card_photo_c1" parent="verifications_id_card_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fontStyle=1;fontColor=#0f172a;" value="id_card_photo" vertex="1">
           <mxGeometry x="45" width="144" height="24" as="geometry"><mxRectangle width="144" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
-        <mxCell id="verifications_id_card_photo_c2" parent="verifications_id_card_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(255)" vertex="1">
+        <mxCell id="verifications_id_card_photo_c2" parent="verifications_id_card_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(255) NULL" vertex="1">
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="verifications_workshop_photo" parent="verifications" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">
@@ -388,7 +388,7 @@
         <mxCell id="verifications_workshop_photo_c1" parent="verifications_workshop_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fontStyle=1;fontColor=#0f172a;" value="workshop_photo" vertex="1">
           <mxGeometry x="45" width="144" height="24" as="geometry"><mxRectangle width="144" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
-        <mxCell id="verifications_workshop_photo_c2" parent="verifications_workshop_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(255)" vertex="1">
+        <mxCell id="verifications_workshop_photo_c2" parent="verifications_workshop_photo" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;whiteSpace=wrap;html=1;fontSize=10;align=right;spacingRight=8;fontColor=#64748b;fontFamily=monospace;" value="VARCHAR(255) NULL" vertex="1">
           <mxGeometry x="189" width="171" height="24" as="geometry"><mxRectangle width="171" height="24" as="alternateBounds" /></mxGeometry>
         </mxCell>
         <mxCell id="verifications_business_permit" parent="verifications" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#e2e8f0;" value="" vertex="1">

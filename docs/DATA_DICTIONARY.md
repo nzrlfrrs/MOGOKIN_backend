@@ -57,8 +57,8 @@ Menyimpan berkas legalitas dan status verifikasi administrasi mitra bengkel/mont
 | `id` | `BIGSERIAL` | No | — | Primary Key |
 | `user_id` | `BIGINT` | No | — | Foreign Key $\rightarrow$ `users.id` (ON DELETE CASCADE) |
 | `id_card_number` | `VARCHAR(50)` | No | — | Unik (`unique`), nomor NIK KTP (16 digit angka) |
-| `id_card_photo` | `VARCHAR(255)` | No | — | Path file foto KTP di storage privat |
-| `workshop_photo` | `VARCHAR(255)` | No | — | Path file foto fisik bengkel di storage privat |
+| `id_card_photo` | `VARCHAR(255)` | Yes | `NULL` | Path file foto KTP di storage privat (nullable sejak migrasi `2026_10_26_000001`) |
+| `workshop_photo` | `VARCHAR(255)` | Yes | `NULL` | Path file foto fisik bengkel di storage privat (nullable sejak migrasi `2026_10_26_000001`) |
 | `business_permit` | `VARCHAR(255)` | Yes | `NULL` | Path file NIB / Izin Usaha |
 | `mechanic_certificate` | `VARCHAR(255)` | Yes | `NULL` | Path file Sertifikat Keahlian Montir |
 | `verification_status` | `VARCHAR(20)` | No | `'pending'` | `CHECK (verification_status IN ('pending', 'approved', 'rejected'))` |
@@ -175,4 +175,4 @@ Ulasan dan rating kepuasan pengendara terhadap performa penanganan mitra montir.
 
 ## Catatan Arsitektur Relasi (ERD)
 - **Tabel `messages`:** Pada desain awal tercantum entitas `messages`. Implementasinya **resmi ditunda** ke iterasi rilis lanjutan bersamaan dengan subsistem WebSockets / SSE chat pengendara-mitra.
-- Sehingga total tabel database sistem MOGOKIN saat ini adalah **16 tabel** (8 tabel domain bisnis utama dengan 89 kolom + 8 tabel infrastruktur Laravel Framework).
+- Sehingga total tabel database sistem MOGOKIN saat ini adalah **16 tabel** (8 tabel domain bisnis utama dengan 90 kolom + 8 tabel infrastruktur Laravel Framework).

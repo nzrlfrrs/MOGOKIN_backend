@@ -347,7 +347,7 @@
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
                 <div style="font-size: 11px; font-weight: 700; color: var(--color-green); text-transform: uppercase;">Total Penghasilan Mitra (90%)</div>
                 <div style="font-size: 24px; font-weight: 800; color: var(--color-green); margin-top: 6px;">Rp {{ number_format($totalEarnings, 0, ',', '.') }}</div>
-                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bersih setelah potongan fee 10%</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Bersih setelah potongan komisi 10%</div>
             </div>
 
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -371,7 +371,7 @@
                         <th style="width: 140px;">Total Biaya</th>
                         <th style="width: 140px;">Hak Mitra (90%)</th>
                         <th style="width: 120px;">Status Bayar</th>
-                        <th style="width: 100px;">Review</th>
+                        <th style="width: 100px;">Ulasan</th>
                         <th style="width: 100px; text-align: right;">Detail</th>
                     </tr>
                 </thead>
@@ -411,7 +411,7 @@
                                 @elseif($order->payment && $order->payment->payment_status === 'failed')
                                     <span class="badge badge-danger" style="font-size: 10px;">Gagal</span>
                                 @elseif($order->payment)
-                                    <span class="badge badge-warning" style="font-size: 10px;">Pending</span>
+                                    <span class="badge badge-warning" style="font-size: 10px;">Menunggu</span>
                                 @else
                                     <span style="font-size: 11px; color: var(--color-neutral-400);">Belum Ditagih</span>
                                 @endif

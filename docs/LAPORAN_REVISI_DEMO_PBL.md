@@ -2,16 +2,16 @@
 **Proyek:** MOGOKIN (Sistem Layanan Darurat Pengendara Motor Mogok)  
 **ID Tim / Kelas:** PBL-202601-07 / D3 Teknik Informatika POLINES  
 **Tanggal Rilis:** 19 Oktober 2026  
-**Commit Hash:** `6bde365` (`origin/main` & `github/main`)  
+**Commit Hash:** `2d18820` (`kai/develop` & `kai/main`, sama di `origin`)  
 **Penanggung Jawab Backend:** Raskha / Kai  
 **Ditujukan Kepada:** Seluruh Anggota Tim (Mobile Lead: Jizdan, UI/UX Designer, QA Tester, & Dosen Pengampu)
 
 ---
 
 ## 1. Ringkasan Eksekutif
-Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revisi** yang mencakup Dashboard Web Admin, Aplikasi Pengguna (Mobile User), Verifikasi Mitra Bengkel, dan Autentikasi. Seluruh perubahan pada layer backend (Database Migrasi, Model Eloquent, Controller, Routing, Kamus Data, ERD, dan Automated Tests) telah diselesaikan 100% dan lulus verifikasi pengujian:
-- **SQLite In-Memory Test:** 59 passed, 295 assertions (OK).
-- **PostgreSQL 18.6 Live Database Test:** 59 passed, 295 assertions (OK).
+Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revisi** yang mencakup Dashboard Web Admin, Aplikasi Pengguna (Mobile User), Verifikasi Mitra Bengkel, dan Autentikasi. Seluruh perubahan pada layer backend (Database Migrasi, Model Eloquent, Controller, Routing, Kamus Data, ERD, dan Automated Tests) telah diselesaikan 100%:
+- **Jumlah test:** 106 method di 13 file (103 Feature + 3 Unit), tidak ada yang di-skip.
+- **Catatan:** hasil run terakhir yang terdokumentasi adalah 59 passed / 295 assertions pada PostgreSQL 18.6 (sebelum alur order servis ditambahkan). Angka hasil run terkini belum terdokumentasi di sini.
 
 ---
 
@@ -21,7 +21,7 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 | No | Catatan Revisi Dosen | Solusi & Implementasi Backend | Panduan untuk Tim |
 |:---|:---|:---|:---|
 | **1** | **Filter per bengkel di menu Transaksi** | Menambahkan parameter query `?mitra_id={id}` pada `TransactionController@index`. Menambahkan komponen `<select name="mitra_id">` pada filter bar Layar A04 Transaksi. | Web Admin dapat memfilter riwayat transaksi dan memantau rekonsiliasi bagi hasil per bengkel mitra. |
-| **2** | **Upgrade "Verifikasi Bengkel" menjadi "Data Bengkel"** | 1. Mengubah nama menu sidebar menjadi **Data Bengkel** (`/admin/bengkel`).<br>2. Menambahkan 4 kartu metrik di dashboard Data Bengkel: *Total Bengkel Terdaftar, Terverifikasi & Aktif, Menunggu Verifikasi, dan Ditolak*.<br>3. Menyediakan tampilan detail bengkel dengan 2 tab: **Tab 1: Profil, GPS, & Dokumen Legalitas** dan **Tab 2: Riwayat Transaksi & Order Bengkel Tersebut** (menampilkan total omset, hak mitra 90%, dan rating review). | Tim Web Admin dapat melihat performa komprehensif bengkel tanpa berpindah-pindah menu. Rute `/admin/verifikasi` tetap aktif (alias kompatibilitas). |
+| **2** | **Upgrade "Verifikasi Bengkel" menjadi "Data Bengkel"** | 1. Mengubah nama menu sidebar menjadi **Data Bengkel** (`/admin/bengkel`).<br>2. Menambahkan 4 kartu metrik di dashboard Data Bengkel: *Total Bengkel Terdaftar, Terverifikasi & Aktif, Menunggu Verifikasi, dan Ditolak*.<br>3. Menyediakan tampilan detail bengkel dengan 2 tab: **Tab 1: Profil, GPS, & Dokumen Legalitas** dan **Tab 2: Riwayat Transaksi & Order Bengkel Tersebut** (menampilkan total omset, hak mitra 90%, dan rating review). | Tim Web Admin dapat melihat performa komprehensif bengkel tanpa berpindah-pindah menu. Rute lama `/admin/verifikasi` sudah **dihapus**; gunakan `/admin/bengkel`. |
 
 ---
 
@@ -82,13 +82,14 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
   - `docs/ERD_MOGOKIN_POSTGRESQL.drawio`
   - `docs/ERD_MOGOKIN_9_TABEL.drawio`
   - `docs/DATA_DICTIONARY.md`
+- **Nullable berkas verifikasi:** `id_card_photo` dan `workshop_photo` diubah jadi nullable lewat migrasi `2026_10_26_000001`. ERD (kedua `.drawio`) dan `DATA_DICTIONARY.md` sudah disamakan ke `VARCHAR(255) NULL` agar cocok dengan skema sebenarnya.
 
 ---
 
 ## 5. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
-- [x] **Backend:** 59 Automated Tests lulus 100% di SQLite dan PostgreSQL 18.6.
-- [x] **Backend:** Push commit `6bde365` ke repository kampus (`origin`) dan GitHub (`github`).
+- [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan.
+- [x] **Backend:** Push commit `2d18820` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`.
 - [ ] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional.
 - [ ] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB.
