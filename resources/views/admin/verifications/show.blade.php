@@ -74,6 +74,42 @@
                 Bengkel mitra ini aktif dan dapat menerima panggilan darurat dari pengguna MOGOKIN.
             </div>
         </div>
+    @else
+        <!-- Banner SLA Countdown Peninjauan Berkas (Target Demo & Standar Operasional Cepat) -->
+        <div id="sla-countdown-banner" style="background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%); border: 1px solid #FCD34D; border-radius: 14px; padding: 18px 24px; color: #92400E; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(217, 119, 6, 0.06);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(217, 119, 6, 0.15); display: flex; align-items: center; justify-content: center; color: #B45309; flex-shrink: 0;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-weight: 700; font-size: 14px; color: #78350F; display: flex; align-items: center; gap: 8px;">
+                            <span>Target SLA Peninjauan Berkas Cepat:</span>
+                            <span id="sla-timer-text" style="font-family: monospace; font-size: 18px; font-weight: 800; color: #B45309; background: #FFFFFF; padding: 2px 10px; border-radius: 6px; border: 1px solid #FDE68A;">00:30</span>
+                        </div>
+                        <div id="sla-subtext" style="font-size: 12px; color: #92400E; margin-top: 2px;">
+                            Batas waktu tinjauan berkas mitra baru. Harap periksa keabsahan KTP &amp; fisik bengkel sebelum mengambil keputusan.
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="btn-reset-sla" onclick="resetSlaTimer()" style="background: #FFFFFF; border: 1px solid #FCD34D; color: #B45309; font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        Reset 30 Detik
+                    </button>
+                </div>
+            </div>
+            <!-- Progress Bar Countdown -->
+            <div style="width: 100%; height: 6px; background: rgba(217, 119, 6, 0.15); border-radius: 999px; overflow: hidden;">
+                <div id="sla-progress-bar" style="width: 100%; height: 100%; background: #D97706; transition: width 1s linear; border-radius: 999px;"></div>
+            </div>
+        </div>
     @endif
 
     <!-- Tabs Navigasi Data Bengkel -->
@@ -470,6 +506,63 @@
             btnDocs.style.fontWeight = '600';
         }
     }
+
+    // Countdown SLA Peninjauan Berkas 30 Detik
+    let slaRemaining = 30;
+    let slaInterval = null;
+    const slaTimerText = document.getElementById('sla-timer-text');
+    const slaProgressBar = document.getElementById('sla-progress-bar');
+    const slaSubtext = document.getElementById('sla-subtext');
+
+    function startSlaTimer() {
+        if (!slaTimerText) return;
+        if (slaInterval) clearInterval(slaInterval);
+
+        slaInterval = setInterval(function() {
+            slaRemaining--;
+            if (slaRemaining <= 0) {
+                clearInterval(slaInterval);
+                slaTimerText.textContent = "00:00";
+                if (slaProgressBar) {
+                    slaProgressBar.style.width = "0%";
+                    slaProgressBar.style.background = "var(--color-brand-red)";
+                }
+                slaTimerText.style.color = "var(--color-brand-red)";
+                slaTimerText.style.borderColor = "#FCA5A5";
+                if (slaSubtext) {
+                    slaSubtext.innerHTML = "<strong style='color: var(--color-brand-red);'>⚠️ Batas waktu SLA 30 detik tercapai:</strong> Harap segera tentukan keputusan untuk pengajuan bengkel ini (Setujui atau Tolak).";
+                }
+            } else {
+                const formatted = "00:" + (slaRemaining < 10 ? "0" : "") + slaRemaining;
+                slaTimerText.textContent = formatted;
+                if (slaProgressBar) {
+                    const percent = (slaRemaining / 30) * 100;
+                    slaProgressBar.style.width = percent + "%";
+                }
+            }
+        }, 1000);
+    }
+
+    function resetSlaTimer() {
+        slaRemaining = 30;
+        if (slaTimerText) {
+            slaTimerText.textContent = "00:30";
+            slaTimerText.style.color = "#B45309";
+            slaTimerText.style.borderColor = "#FDE68A";
+        }
+        if (slaProgressBar) {
+            slaProgressBar.style.width = "100%";
+            slaProgressBar.style.background = "#D97706";
+        }
+        if (slaSubtext) {
+            slaSubtext.textContent = "Batas waktu tinjauan berkas mitra baru. Harap periksa keabsahan KTP & fisik bengkel sebelum mengambil keputusan.";
+        }
+        startSlaTimer();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        startSlaTimer();
+    });
 </script>
 @endpush
 @endsection
