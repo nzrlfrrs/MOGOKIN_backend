@@ -295,6 +295,96 @@
 					"path": ["mitra", "earnings"]
 				}
 			}
+		},
+		{
+			"name": "13. Mitra Atur Rekening Pencairan Bank",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"bank_name\": \"Bank BCA\",\n    \"bank_account_number\": \"1234567890\",\n    \"bank_account_holder\": \"Budi Santoso\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/bank-account",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "bank-account"]
+				}
+			}
+		},
+		{
+			"name": "14. Mitra Atur Jam Operasional & Layanan 24 Jam",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"emergency_24h\": true,\n    \"operational_hours\": {\n        \"senin\":  { \"open\": \"08:00\", \"close\": \"17:00\", \"is_open\": true },\n        \"selasa\": { \"open\": \"08:00\", \"close\": \"17:00\", \"is_open\": true },\n        \"rabu\":   { \"open\": \"08:00\", \"close\": \"17:00\", \"is_open\": true },\n        \"kamis\":  { \"open\": \"08:00\", \"close\": \"17:00\", \"is_open\": true },\n        \"jumat\":  { \"open\": \"08:00\", \"close\": \"17:00\", \"is_open\": true },\n        \"sabtu\":  { \"open\": \"09:00\", \"close\": \"15:00\", \"is_open\": true },\n        \"minggu\": { \"open\": null,    \"close\": null,    \"is_open\": false }\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/operating-hours",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "operating-hours"]
+				}
+			}
+		},
+		{
+			"name": "15. Mitra Ajukan Penarikan Saldo (Withdrawal)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"amount\": 50000\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/mitra/withdrawals",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "withdrawals"]
+				}
+			}
+		},
+		{
+			"name": "16. Mitra Cek Riwayat Penarikan Saldo",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/mitra/withdrawals",
+					"host": ["{{base_url}}"],
+					"path": ["mitra", "withdrawals"]
+				}
+			}
+		},
+		{
+			"name": "17. Cek Profil & Reputasi Rating Mitra",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Accept", "value": "application/json" },
+					{ "key": "Authorization", "value": "Bearer {{mitra_token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/profile",
+					"host": ["{{base_url}}"],
+					"path": ["profile"]
+				}
+			}
 		}
 	]
 }

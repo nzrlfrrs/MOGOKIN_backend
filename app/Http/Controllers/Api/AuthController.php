@@ -171,6 +171,57 @@ class AuthController extends Controller
     }
 
     /**
+     * Format data profil pengguna sesuai peran (mitra vs pengendara).
+     */
+    protected function formatProfileData(User $user): array
+    {
+        $baseData = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'is_active' => (bool) $user->is_active,
+        ];
+
+        if ($user->role === 'mitra') {
+            // Kalkulasi rating dan total ulasan pesanan yang diselesaikan mitra ini
+            $reviewsQuery = \App\Models\Review::whereHas('serviceRequest', function ($q) use ($user) {
+                $q->where('mitra_id', $user->id);
+            });
+            $ratingCount = (int) $reviewsQuery->count();
+            $avgRating = $ratingCount > 0 ? round((float) $reviewsQuery->avg('rating'), 1) : null;
+
+            // Data verifikasi berkas legalitas bengkel
+            $latestVerification = $user->latestVerification;
+            $verificationStatus = $latestVerification ? $latestVerification->verification_status : null;
+            $rejectionReason = ($verificationStatus === 'rejected') ? $latestVerification->rejection_reason : null;
+
+            return array_merge($baseData, [
+                'workshop_name' => $user->workshop_name,
+                'workshop_address' => $user->workshop_address,
+                'is_online' => (bool) $user->is_online,
+                'rating' => $avgRating,
+                'rating_count' => $ratingCount,
+                'verification_status' => $verificationStatus,
+                'rejection_reason' => $rejectionReason,
+                'description' => $user->description ?: null,
+                'bank_name' => $user->bank_name ?: null,
+                'bank_account_number' => $user->bank_account_number ?: null,
+                'bank_account_holder' => $user->bank_account_holder ?: null,
+                'operational_hours' => $user->operational_hours ?: null,
+                'emergency_24h' => (bool) $user->emergency_24h,
+            ]);
+        }
+
+        // Untuk role pengendara / non-mitra
+        return array_merge($baseData, [
+            'rating' => null,
+            'rating_count' => 0,
+        ]);
+    }
+
+    /**
      * Ambil data profil pengguna yang sedang login.
      */
     public function profile(Request $request)
@@ -187,16 +238,91 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Profil berhasil dimuat.',
-            'data' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'role' => $user->role,
-                'workshop_name' => $user->workshop_name,
-                'workshop_address' => $user->workshop_address,
-                'is_active' => (bool) $user->is_active,
-            ],
+            'data' => $this->formatProfileData($user),
+        ], 200);
+    }
+
+    /**
+     * PUT /api/profile
+     * Perbarui data profil pengguna atau bengkel mitra.
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
+            ], 403);
+        }
+
+        // Jika bukan mitra tapi mencoba mengirim atribut bengkel -> Tolak 403
+        if ($user->role !== 'mitra') {
+            if ($request->has('workshop_name') || $request->has('workshop_address') || $request->has('description')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hanya akun mitra yang dapat mengatur profil bengkel.',
+                ], 403);
+            }
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => ['sometimes', 'string', 'max:100'],
+            'phone' => ['sometimes', 'string', 'max:20'],
+            'workshop_name' => ['sometimes', 'string', 'max:150'],
+            'workshop_address' => ['sometimes', 'string'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ], [
+            'name.string' => 'Nama harus berupa teks.',
+            'name.max' => 'Nama maksimal 100 karakter.',
+            'phone.string' => 'Nomor telepon harus berupa teks.',
+            'phone.max' => 'Nomor telepon maksimal 20 karakter.',
+            'workshop_name.string' => 'Nama bengkel harus berupa teks.',
+            'workshop_name.max' => 'Nama bengkel maksimal 150 karakter.',
+            'workshop_address.string' => 'Alamat bengkel harus berupa teks.',
+            'description.string' => 'Deskripsi bengkel harus berupa teks.',
+            'description.max' => 'Deskripsi bengkel maksimal 1000 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $payload = [];
+        if ($request->has('name')) {
+            $payload['name'] = $request->input('name');
+        }
+        if ($request->has('phone')) {
+            $payload['phone'] = $request->input('phone');
+        }
+
+        if ($user->role === 'mitra') {
+            if ($request->has('workshop_name')) {
+                $payload['workshop_name'] = $request->input('workshop_name');
+            }
+            if ($request->has('workshop_address')) {
+                $payload['workshop_address'] = $request->input('workshop_address');
+            }
+            if ($request->has('description')) {
+                $payload['description'] = $request->input('description');
+            }
+        }
+
+        if (!empty($payload)) {
+            $user->update($payload);
+        }
+
+        $fresh = $user->fresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diperbarui.',
+            'data' => $this->formatProfileData($fresh),
         ], 200);
     }
 
