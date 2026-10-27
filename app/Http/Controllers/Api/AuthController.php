@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PasswordResetToken;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -430,6 +434,190 @@ class AuthController extends Controller
                 ],
                 'token' => $token,
             ],
+        ], 200);
+    }
+
+    /**
+     * Permintaan kode OTP reset sandi via email.
+     * POST /api/auth/forgot-password
+     */
+    public function forgotPassword(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $email = strtolower(trim((string) $request->email));
+
+        // Rate limit: maksimal 3 permintaan OTP per email per 15 menit
+        $rateKey = 'forgot_password_rate:' . $email;
+        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+            return response()->json([
+                'message' => 'Terlalu banyak permintaan OTP. Silakan coba lagi dalam 15 menit.',
+                'errors' => [
+                    'email' => ['Terlalu banyak permintaan OTP. Silakan coba lagi dalam 15 menit.'],
+                ],
+            ], 429);
+        }
+
+        RateLimiter::hit($rateKey, 15 * 60);
+
+        $user = User::where('email', $email)->first();
+
+        // 200 selalu, walau email tidak terdaftar
+        if (! $user) {
+            return response()->json([
+                'message' => 'Jika email terdaftar, kode dikirim.',
+            ], 200);
+        }
+
+        // Generate 6 digit angka acak (infrastruktur yang sama dengan requestOtp)
+        $code = sprintf('%06d', mt_rand(100000, 999999));
+
+        // Simpan OTP dengan purpose reset_password di database (terpisah dari OTP registrasi)
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            [
+                'token' => $code,
+                'purpose' => 'reset_password',
+                'created_at' => now(),
+            ]
+        );
+
+        // Catat di log server (infrastruktur yang sama dengan requestOtp)
+        Log::info("MOGOKIN Reset Password OTP Code for [{$user->email}]: {$code} (berlaku 10 menit)");
+
+        // Kirim email via Laravel Mailer
+        try {
+            Mail::raw("Halo {$user->name},\n\nKode verifikasi reset sandi MOGOKIN Anda adalah: {$code}\n\nKode ini berlaku selama 10 menit. Jangan berikan kode ini kepada siapa pun.", function ($message) use ($user) {
+                $message->to($user->email)->subject('Kode Reset Sandi MOGOKIN');
+            });
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim email OTP reset password: " . $e->getMessage());
+        }
+
+        return response()->json([
+            'message' => 'Jika email terdaftar, kode dikirim.',
+        ], 200);
+    }
+
+    /**
+     * Reset sandi pengguna menggunakan kode OTP.
+     * POST /api/auth/reset-password
+     */
+    public function resetPassword(Request $request)
+    {
+        if (! $request->has('otp') && $request->has('code')) {
+            $request->merge(['otp' => $request->input('code')]);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'string', 'email'],
+            'otp' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'otp.required' => 'Kode OTP wajib diisi.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password_confirmation.required' => 'Konfirmasi kata sandi wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            $errors = $validator->errors()->toArray();
+
+            if ($request->has('password_confirmation') && $request->password !== $request->password_confirmation) {
+                $errors['password_confirmation'] = ['Konfirmasi kata sandi tidak cocok.'];
+            }
+
+            return response()->json([
+                'message' => 'Validasi gagal.',
+                'errors' => $errors,
+            ], 422);
+        }
+
+        $email = strtolower(trim((string) $request->email));
+
+        $user = User::where('email', $email)->first();
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'Pengguna tidak ditemukan atau kode OTP tidak valid.',
+                'errors' => [
+                    'email' => ['Pengguna tidak ditemukan atau kode OTP tidak valid.'],
+                ],
+            ], 422);
+        }
+
+        // Cari OTP khusus reset_password
+        $resetRecord = DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->where('purpose', 'reset_password')
+            ->first();
+
+        if (! $resetRecord) {
+            return response()->json([
+                'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+                'errors' => [
+                    'otp' => ['Kode OTP salah atau sudah kadaluarsa.'],
+                ],
+            ], 422);
+        }
+
+        // Cek kecocokan kode OTP
+        if ((string) $resetRecord->token !== trim((string) $request->otp)) {
+            return response()->json([
+                'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+                'errors' => [
+                    'otp' => ['Kode OTP salah atau sudah kadaluarsa.'],
+                ],
+            ], 422);
+        }
+
+        // Cek masa berlaku OTP (10 menit)
+        if (Carbon::parse($resetRecord->created_at)->addMinutes(10)->isPast()) {
+            DB::table('password_reset_tokens')
+                ->where('email', $email)
+                ->where('purpose', 'reset_password')
+                ->delete();
+
+            return response()->json([
+                'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+                'errors' => [
+                    'otp' => ['Kode OTP salah atau sudah kadaluarsa.'],
+                ],
+            ], 422);
+        }
+
+        // Update password baru dengan hash
+        $user->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        // Cabut token Sanctum lama agar user login ulang secara bersih
+        $user->tokens()->delete();
+
+        // Hanguskan OTP setelah berhasil dipakai (sekali pakai)
+        DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->where('purpose', 'reset_password')
+            ->delete();
+
+        return response()->json([
+            'message' => 'Sandi berhasil diubah.',
         ], 200);
     }
 }
