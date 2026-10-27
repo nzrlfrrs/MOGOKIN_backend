@@ -58,12 +58,20 @@ class FcmService
                 $stringData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
             }
 
-            $message = CloudMessage::new()
-                ->withToken($user->fcm_token)
-                ->withNotification(Notification::create($title, $body))
-                ->withData($stringData);
+            if (class_exists(CloudMessage::class)) {
+                $message = CloudMessage::new()
+                    ->withToken($user->fcm_token)
+                    ->withNotification(Notification::create($title, $body))
+                    ->withData($stringData);
 
-            $messaging->send($message);
+                $messaging->send($message);
+            } else {
+                $messaging->send([
+                    'token' => $user->fcm_token,
+                    'notification' => ['title' => $title, 'body' => $body],
+                    'data' => $stringData,
+                ]);
+            }
 
             return true;
         } catch (Throwable $e) {

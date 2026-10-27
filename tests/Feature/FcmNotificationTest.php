@@ -61,7 +61,7 @@ class FcmNotificationTest extends TestCase
             'user_id' => $this->rider->id,
             'mitra_id' => $this->mitra->id,
             'vehicle_id' => $this->vehicle->id,
-            'problem_type' => 'Ban Bocor',
+            'problem_type' => 'ban_bocor',
             'problem_description' => 'Ban belakang bocor mendadak.',
             'pickup_address' => 'Jl. Pemuda No. 10, Semarang',
             'pickup_latitude' => -6.98970000,
