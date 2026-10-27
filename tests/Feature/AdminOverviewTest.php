@@ -34,8 +34,10 @@ class AdminOverviewTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Verifikasi 4 Kartu Metrik
+        // Verifikasi 6 Kartu Metrik
         $response->assertSee('Montir Siaga');
+        $response->assertSee('Montir Terdaftar');
+        $response->assertSee('Montir Menunggu Acc');
         $response->assertSee('Order (Hari Ini)');
         $response->assertSee('Volume (Hari Ini)');
         $response->assertSee('Komisi Platform 10%');
@@ -43,6 +45,18 @@ class AdminOverviewTest extends TestCase
         // Nilai metrik dari seeder
         // Montir Siaga online = 2 (Budi Santoso & Agus Setiawan)
         $response->assertSee('2');
+
+        $expectedMontirTerdaftar = User::where('role', 'mitra')->count();
+        $expectedMontirMenungguAcc = User::where('role', 'mitra')
+            ->whereHas('verifications', fn($q) => $q->where('verification_status', 'pending'))
+            ->count();
+
+        $this->assertEquals(5, $expectedMontirTerdaftar);
+        $this->assertEquals(2, $expectedMontirMenungguAcc);
+
+        $response->assertSee((string) $expectedMontirTerdaftar);
+        $response->assertSee((string) $expectedMontirMenungguAcc);
+
         // Volume Transaksi Paid Hari ini = Rp 320.000 (Order 1: 40rb + Order 2: 280rb)
         $response->assertSee('320.000');
         // Fee Platform 10% = Rp 32.000 (Order 1: 4rb + Order 2: 28rb)
@@ -93,5 +107,25 @@ class AdminOverviewTest extends TestCase
             ->assertJson([
                 'success' => true,
             ]);
+    }
+
+    public function test_seeder_can_be_run_twice_without_duplicating_data()
+    {
+        // Hitung jumlah record awal setelah setUp seed pertama
+        $initialUserCount = User::count();
+        $initialVerificationCount = \App\Models\Verification::count();
+        $initialServiceRequestCount = \App\Models\ServiceRequest::count();
+        $initialPaymentCount = \App\Models\Payment::count();
+        $initialReviewCount = \App\Models\Review::count();
+
+        // Jalankan seeder kedua kali
+        $this->seed(DatabaseSeeder::class);
+
+        // Pastikan jumlah record tetap sama (idempoten)
+        $this->assertEquals($initialUserCount, User::count(), 'User count should not increase on repeated seed.');
+        $this->assertEquals($initialVerificationCount, \App\Models\Verification::count(), 'Verification count should not increase on repeated seed.');
+        $this->assertEquals($initialServiceRequestCount, \App\Models\ServiceRequest::count(), 'ServiceRequest count should not increase on repeated seed.');
+        $this->assertEquals($initialPaymentCount, \App\Models\Payment::count(), 'Payment count should not increase on repeated seed.');
+        $this->assertEquals($initialReviewCount, \App\Models\Review::count(), 'Review count should not increase on repeated seed.');
     }
 }

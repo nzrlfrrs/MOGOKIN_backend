@@ -232,4 +232,60 @@ class AdminVerificationTest extends TestCase
         $responseShow->assertSee('Ketentuan Verifikasi:');
         $responseShow->assertSee('Opsional');
     }
+
+    public function test_bengkel_index_replaces_periksa_berkas_with_inline_modal_preview()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
+
+        $response->assertStatus(200);
+        // Tombol Periksa Berkas diganti pratinjau inline
+        $response->assertDontSee('Periksa Berkas');
+        $response->assertSee('Pratinjau Berkas');
+        // Tiap berkas tampil sebagai thumbnail 120px di dalam modal
+        $response->assertSee('120px');
+    }
+
+    public function test_bengkel_index_displays_belum_diunggah_when_files_empty_and_never_renders_pending()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        // Set berkas menjadi empty dan 'pending' untuk verifikasi penanganan
+        $verification->update([
+            'id_card_photo' => null,
+            'workshop_photo' => 'pending',
+        ]);
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
+
+        $response->assertStatus(200);
+        // Tampilkan teks 'Belum diunggah'
+        $response->assertSee('Belum diunggah');
+        // Jangan pernah menampilkan path 'pending'
+        $response->assertDontSee('src="pending"');
+        $response->assertDontSee("src='pending'");
+        $response->assertDontSee('pending.jpg');
+    }
+
+    public function test_bengkel_index_provides_new_tab_link_for_non_image_files()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        // Set KTP menjadi file non-gambar (PDF)
+        $verification->update([
+            'id_card_photo' => 'verifications/dokumen_ktp.pdf',
+        ]);
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
+
+        $response->assertStatus(200);
+        // Menyediakan tautan buka tab baru
+        $response->assertSee('Buka tab baru');
+        $response->assertSee('target="_blank"', false);
+    }
 }
