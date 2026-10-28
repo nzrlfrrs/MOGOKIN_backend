@@ -189,7 +189,7 @@
             background: var(--color-neutral-0);
             border: 1px solid var(--color-neutral-200);
             border-radius: 16px;
-            overflow: hidden;
+            overflow-x: auto;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
