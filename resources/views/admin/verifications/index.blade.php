@@ -165,12 +165,12 @@
     </div>
 
     <!-- Pagination -->
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="font-size: 13px; color: var(--color-neutral-500);">
-            Menampilkan {{ $verifications->firstItem() ?? 0 }} - {{ $verifications->lastItem() ?? 0 }} dari {{ $verifications->total() }} pengajuan
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px;">
+        <div style="font-size: 13px; color: var(--color-neutral-500); font-weight: 500;">
+            Menampilkan <strong style="color: var(--color-neutral-700);">{{ $verifications->firstItem() ?? 0 }}</strong> - <strong style="color: var(--color-neutral-700);">{{ $verifications->lastItem() ?? 0 }}</strong> dari <strong style="color: var(--color-navy);">{{ $verifications->total() }}</strong> pengajuan
         </div>
         <div>
-            {{ $verifications->links() }}
+            {{ $verifications->links('admin.layouts.pagination') }}
         </div>
     </div>
 </div>
