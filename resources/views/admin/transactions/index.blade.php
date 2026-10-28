@@ -212,12 +212,12 @@
     </div>
 
     <!-- Pagination -->
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="font-size: 13px; color: var(--color-neutral-500);">
-            Menampilkan {{ $payments->firstItem() ?? 0 }} - {{ $payments->lastItem() ?? 0 }} dari {{ $payments->total() }} data transaksi
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px;">
+        <div style="font-size: 13px; color: var(--color-neutral-500); font-weight: 500;">
+            Menampilkan <strong style="color: var(--color-neutral-700);">{{ $payments->firstItem() ?? 0 }}</strong> - <strong style="color: var(--color-neutral-700);">{{ $payments->lastItem() ?? 0 }}</strong> dari <strong style="color: var(--color-navy);">{{ $payments->total() }}</strong> data transaksi
         </div>
         <div>
-            {{ $payments->links() }}
+            {{ $payments->links('admin.layouts.pagination') }}
         </div>
     </div>
 </div>
