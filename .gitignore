@@ -33,3 +33,4 @@ service-account*.json
 google-services.json
 /storage/app/firebase/*.json
 Thumbs.db
+*.bat
