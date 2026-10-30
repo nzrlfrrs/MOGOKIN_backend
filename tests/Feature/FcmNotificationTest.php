@@ -1,0 +1,380 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ServiceRequest;
+use App\Models\ServiceStatusLog;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\Verification;
+use App\Services\FcmService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Kreait\Firebase\Contract\Messaging;
+use Mockery;
+use Tests\TestCase;
+
+class FcmNotificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $rider;
+
+    protected User $mitra;
+
+    protected Vehicle $vehicle;
+
+    protected ServiceRequest $serviceRequest;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 1. Buat user pengendara (pemilik order) dengan FCM token
+        $this->rider = User::factory()->create([
+            'role' => 'user',
+            'name' => 'Pengendara Uji',
+            'email' => 'rider@example.com',
+            'fcm_token' => 'fcm-token-rider-12345',
+        ]);
+
+        // 2. Buat user mitra bengkel dengan FCM token
+        $this->mitra = User::factory()->create([
+            'role' => 'mitra',
+            'name' => 'Mitra Bengkel Uji',
+            'email' => 'mitra@example.com',
+            'workshop_name' => 'Bengkel Sejahtera',
+            'fcm_token' => 'fcm-token-mitra-67890',
+        ]);
+
+        // 3. Buat kendaraan milik pengendara
+        $this->vehicle = Vehicle::create([
+            'user_id' => $this->rider->id,
+            'name' => 'Honda Vario 150',
+            'plate' => 'B 1234 XYZ',
+            'is_primary' => true,
+        ]);
+
+        // 4. Buat pesanan bantuan darurat
+        $this->serviceRequest = ServiceRequest::create([
+            'service_code' => 'MGK-20261027-TEST',
+            'user_id' => $this->rider->id,
+            'mitra_id' => $this->mitra->id,
+            'vehicle_id' => $this->vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'problem_description' => 'Ban belakang bocor mendadak.',
+            'pickup_address' => 'Jl. Pemuda No. 10, Semarang',
+            'pickup_latitude' => -6.98970000,
+            'pickup_longitude' => 110.42290000,
+            'call_fee' => 20000,
+        ]);
+    }
+
+    /**
+     * M4: Pastikan satu transisi status memicu tepat satu notifikasi ke pemilik order.
+     */
+    public function test_status_transition_triggers_exactly_one_notification_to_order_owner(): void
+    {
+        $fake = FcmService::fake();
+
+        // Buat satu transisi status baru pada order
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Montir sedang dalam perjalanan menuju lokasi Anda.',
+        ]);
+
+        // 1. Tepat satu notifikasi terkirim
+        $fake->assertSentCount(1);
+
+        // 2. Notifikasi terkirim ke pemilik order (pengendara)
+        $fake->assertSentTo($this->rider, function (string $title, string $body, array $data) {
+            return $title === 'Montir Menuju Lokasi'
+                && str_contains($body, $this->serviceRequest->service_code)
+                && $data['service_code'] === $this->serviceRequest->service_code
+                && $data['status'] === 'menuju_lokasi';
+        });
+
+        // 3. Mitra tidak menerima notifikasi milik pengendara
+        $fake->assertNotSentTo($this->mitra);
+    }
+
+    /**
+     * M4: Pastikan mitra tidak menerima notifikasi milik pengendara pada setiap transisi status.
+     */
+    public function test_mitra_does_not_receive_rider_notification_on_multiple_transitions(): void
+    {
+        $fake = FcmService::fake();
+
+        $transitions = [
+            'diterima',
+            'menuju_lokasi',
+            'tiba',
+            'inspeksi',
+            'menunggu_pembayaran',
+            'selesai',
+        ];
+
+        foreach ($transitions as $status) {
+            ServiceStatusLog::where('service_request_id', $this->serviceRequest->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            ServiceStatusLog::create([
+                'service_request_id' => $this->serviceRequest->id,
+                'status' => $status,
+                'is_active' => true,
+                'status_at' => now(),
+                'notes' => "Status berganti ke {$status}",
+            ]);
+        }
+
+        // Jumlah total notifikasi harus sama dengan jumlah transisi
+        $fake->assertSentCount(count($transitions));
+
+        // Seluruh notifikasi hanya terkirim ke pengendara
+        $riderCount = count(array_filter($fake->sent, fn ($i) => $i['user']->id === $this->rider->id));
+        $this->assertEquals(count($transitions), $riderCount);
+
+        // Mitra tidak menerima notifikasi apa pun dari transisi ini
+        $fake->assertNotSentTo($this->mitra);
+    }
+
+    /**
+     * M4: Pastikan judul dan isi pesan dalam Bahasa Indonesia dan payload memuat service_code & status.
+     */
+    public function test_notification_messages_in_indonesian_with_service_code_and_status(): void
+    {
+        $fake = FcmService::fake();
+
+        $statuses = [
+            'mencari_montir',
+            'diterima',
+            'menuju_lokasi',
+            'tiba',
+            'inspeksi',
+            'menunggu_pembayaran',
+            'selesai',
+            'dibatalkan',
+        ];
+
+        foreach ($statuses as $index => $status) {
+            ServiceStatusLog::where('service_request_id', $this->serviceRequest->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            $log = ServiceStatusLog::create([
+                'service_request_id' => $this->serviceRequest->id,
+                'status' => $status,
+                'is_active' => true,
+                'status_at' => now(),
+                'notes' => 'Catatan status '.$status,
+            ]);
+
+            $lastNotification = end($fake->sent);
+
+            $this->assertEquals($this->rider->id, $lastNotification['user']->id);
+            $this->assertNotEmpty($lastNotification['title']);
+            $this->assertNotEmpty($lastNotification['body']);
+            $this->assertEquals($this->serviceRequest->service_code, $lastNotification['data']['service_code']);
+            $this->assertEquals($status, $lastNotification['data']['status']);
+        }
+    }
+
+    /**
+     * M4: Pastikan transisi status melalui API MitraOrderController memicu notifikasi FCM ke pengendara.
+     */
+    public function test_status_update_via_mitra_api_triggers_notification_to_rider(): void
+    {
+        $fake = FcmService::fake();
+
+        // Set status awal ke 'diterima'
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'diterima',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+
+        // Reset buffer fake agar hanya merekam aksi PATCH API
+        $fake->sent = [];
+
+        $response = $this->actingAs($this->mitra, 'sanctum')
+            ->patchJson("/api/mitra/orders/{$this->serviceRequest->id}/status", [
+                'status' => 'menuju_lokasi',
+                'notes' => 'Montir sedang menuju ke lokasi Anda.',
+            ]);
+
+        $response->assertStatus(200);
+
+        // Tepat satu notifikasi terkirim
+        $fake->assertSentCount(1);
+        $fake->assertSentTo($this->rider, function ($title, $body, $data) {
+            return $data['status'] === 'menuju_lokasi'
+                && $data['service_code'] === $this->serviceRequest->service_code;
+        });
+        $fake->assertNotSentTo($this->mitra);
+    }
+
+    /**
+     * M4: Ganti dua Log::info di VerificationController dengan FCM nyata (Verifikasi Bengkel Disetujui).
+     */
+    public function test_admin_approving_verification_sends_fcm_to_mitra(): void
+    {
+        $fake = FcmService::fake();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $verification = Verification::create([
+            'user_id' => $this->mitra->id,
+            'id_card_number' => '3301012345670001',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/bengkel/{$verification->id}/approve");
+
+        $response->assertRedirect("/admin/bengkel/{$verification->id}");
+
+        $fake->assertSentTo($this->mitra, function (string $title, string $body, array $data) use ($verification) {
+            return $title === 'Verifikasi Bengkel Disetujui'
+                && str_contains($body, 'disetujui')
+                && $data['type'] === 'verification'
+                && $data['status'] === 'approved'
+                && $data['verification_id'] === (string) $verification->id;
+        });
+    }
+
+    /**
+     * M4: Ganti dua Log::info di VerificationController dengan FCM nyata (Verifikasi Bengkel Ditolak).
+     */
+    public function test_admin_rejecting_verification_sends_fcm_to_mitra(): void
+    {
+        $fake = FcmService::fake();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $verification = Verification::create([
+            'user_id' => $this->mitra->id,
+            'id_card_number' => '3301012345670001',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($admin, 'web')
+            ->post("/admin/bengkel/{$verification->id}/reject", [
+                'rejection_reason' => 'Foto KTP tidak terbaca jelas.',
+            ]);
+
+        $response->assertRedirect("/admin/bengkel/{$verification->id}");
+
+        $fake->assertSentTo($this->mitra, function (string $title, string $body, array $data) use ($verification) {
+            return $title === 'Verifikasi Bengkel Ditolak'
+                && str_contains($body, 'Foto KTP tidak terbaca jelas.')
+                && $data['type'] === 'verification'
+                && $data['status'] === 'rejected'
+                && $data['verification_id'] === (string) $verification->id
+                && $data['reason'] === 'Foto KTP tidak terbaca jelas.';
+        });
+    }
+
+    /**
+     * M4: Kalau kredensial kosong, service cukup Log::warning dan return false -- jangan crash.
+     */
+    public function test_fcm_service_logs_warning_and_returns_false_when_credentials_empty(): void
+    {
+        config([
+            'services.fcm.credentials' => null,
+            'services.firebase.credentials' => null,
+            'firebase.projects.app.credentials' => null,
+        ]);
+
+        Log::shouldReceive('warning')
+            ->atLeast()
+            ->once()
+            ->withArgs(function ($message) {
+                return str_contains($message, 'credentials are not configured');
+            });
+
+        $service = new FcmService;
+        $result = $service->sendToUser($this->rider, 'Judul', 'Pesan');
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * M4: Service tidak crash jika kredensial file tidak ditemukan di disk.
+     */
+    public function test_fcm_service_logs_warning_when_credentials_file_not_found(): void
+    {
+        config([
+            'services.fcm.credentials' => 'nonexistent/path/to/firebase-credentials.json',
+        ]);
+
+        Log::shouldReceive('warning')
+            ->atLeast()
+            ->once()
+            ->withArgs(function ($message) {
+                return str_contains($message, 'credentials file not found');
+            });
+
+        $service = new FcmService;
+        $result = $service->sendToUser($this->rider, 'Judul', 'Pesan');
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * M4: Service mengembalikan false dan mencatat log jika user tidak punya FCM token.
+     */
+    public function test_fcm_service_returns_false_when_user_has_no_fcm_token(): void
+    {
+        config([
+            'services.fcm.credentials' => '{"type": "service_account"}',
+        ]);
+
+        $userWithoutToken = User::factory()->create(['fcm_token' => null]);
+
+        Log::shouldReceive('warning')
+            ->atLeast()
+            ->once()
+            ->withArgs(function ($message) use ($userWithoutToken) {
+                return str_contains($message, (string) $userWithoutToken->id);
+            });
+
+        $service = new FcmService;
+        $result = $service->sendToUser($userWithoutToken, 'Judul', 'Pesan');
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * M4: Service menangani pengecualian messaging tanpa crash dan mengembalikan false.
+     */
+    public function test_fcm_service_catches_messaging_exception_gracefully(): void
+    {
+        config([
+            'services.fcm.credentials' => '{"type": "service_account"}',
+        ]);
+
+        $mockMessaging = Mockery::mock(Messaging::class);
+        $mockMessaging->shouldReceive('send')
+            ->once()
+            ->andThrow(new \RuntimeException('FCM Network connection timeout'));
+
+        Log::shouldReceive('warning')
+            ->atLeast()
+            ->once()
+            ->withArgs(function ($message) {
+                return str_contains($message, 'FCM Network connection timeout');
+            });
+
+        $service = new FcmService($mockMessaging);
+        $result = $service->sendToUser($this->rider, 'Judul', 'Pesan');
+
+        $this->assertFalse($result);
+    }
+}

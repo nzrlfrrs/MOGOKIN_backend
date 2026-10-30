@@ -31,6 +31,12 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/otp/request', [AuthController::class, 'requestOtp']);
 Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
 
+// Password Reset Routes (Lupa Sandi via OTP Email)
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+
 // Master Data: Problem Types (termasuk 'lainnya' sesuai revisi PBL)
 Route::get('/problem-types', function () {
     return response()->json([
@@ -49,8 +55,17 @@ Route::get('/problem-types', function () {
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
     Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Manajemen Rekening & Operasional Mitra
+    Route::put('/mitra/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
+    Route::put('/mitra/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
+
+    // Manajemen Penarikan Saldo Mitra
+    Route::get('/mitra/withdrawals', [\App\Http\Controllers\Api\WithdrawalController::class, 'index']);
+    Route::post('/mitra/withdrawals', [\App\Http\Controllers\Api\WithdrawalController::class, 'store']);
 
     // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
     Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);

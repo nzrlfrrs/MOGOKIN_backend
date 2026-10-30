@@ -189,7 +189,7 @@
             background: var(--color-neutral-0);
             border: 1px solid var(--color-neutral-200);
             border-radius: 16px;
-            overflow: hidden;
+            overflow-x: auto;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
@@ -300,6 +300,109 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
+        }
+
+        /* Admin Pagination Styling */
+        .admin-pagination {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+
+        .pagination-numbers {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .pagination-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-neutral-700);
+            background-color: var(--color-neutral-0);
+            border: 1px solid var(--color-neutral-200);
+            text-decoration: none;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pagination-btn:hover:not(.disabled) {
+            background-color: var(--color-neutral-100);
+            border-color: var(--color-neutral-300);
+            color: var(--color-navy);
+        }
+
+        .pagination-btn.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background-color: var(--color-neutral-50);
+            color: var(--color-neutral-400);
+            border-color: var(--color-neutral-200);
+            box-shadow: none;
+        }
+
+        .pagination-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            height: 34px;
+            padding: 0 6px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-neutral-700);
+            background-color: var(--color-neutral-0);
+            border: 1px solid var(--color-neutral-200);
+            text-decoration: none;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            user-select: none;
+        }
+
+        .pagination-num:hover:not(.active) {
+            background-color: var(--color-neutral-100);
+            border-color: var(--color-neutral-300);
+            color: var(--color-navy);
+        }
+
+        .pagination-num.active {
+            background-color: var(--color-navy);
+            border-color: var(--color-navy);
+            color: #FFFFFF;
+            font-weight: 700;
+            cursor: default;
+            box-shadow: 0 1px 3px rgba(11, 27, 51, 0.2);
+        }
+
+        .pagination-dots {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 34px;
+            color: var(--color-neutral-400);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* Fallback pencegah SVG membesar jika ada pagination default bawaan */
+        nav[role="navigation"] svg {
+            width: 14px !important;
+            height: 14px !important;
+            max-width: 14px !important;
+            max-height: 14px !important;
+            display: inline-block !important;
+            vertical-align: middle !important;
         }
     </style>
 </head>

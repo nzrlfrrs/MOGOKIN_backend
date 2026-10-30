@@ -32,6 +32,12 @@ class User extends Authenticatable
         'is_active',
         'is_online',
         'fcm_token',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_holder',
+        'operational_hours',
+        'emergency_24h',
+        'description',
     ];
 
     /**
@@ -58,6 +64,8 @@ class User extends Authenticatable
             'is_online' => 'boolean',
             'latitude' => 'float',
             'longitude' => 'float',
+            'operational_hours' => 'array',
+            'emergency_24h' => 'boolean',
         ];
     }
 
@@ -89,5 +97,10 @@ class User extends Authenticatable
     public function reviews()
     {
         return $this->hasMany(Review::class);
+    }
+
+    public function withdrawals()
+    {
+        return $this->hasMany(Withdrawal::class);
     }
 }

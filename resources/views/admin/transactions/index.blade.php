@@ -126,16 +126,16 @@
         <table class="admin-table">
             <thead>
                 <tr>
-                    <th style="width: 150px;">Kode Order</th>
-                    <th style="width: 130px;">Tanggal</th>
-                    <th style="width: 160px;">Pengendara</th>
-                    <th style="width: 170px;">Mitra Bengkel</th>
-                    <th style="width: 130px; text-align: right;">Nominal</th>
-                    <th style="width: 130px; text-align: right;">Komisi (10%)</th>
-                    <th style="width: 140px; text-align: right;">Mitra (90%)</th>
-                    <th style="width: 100px;">Metode</th>
-                    <th style="width: 140px;">Status</th>
-                    <th style="width: 90px; text-align: right;">Aksi</th>
+                    <th style="white-space: nowrap;">Kode Order</th>
+                    <th style="white-space: nowrap;">Tanggal</th>
+                    <th style="min-width: 150px;">Pengendara</th>
+                    <th style="min-width: 160px;">Mitra Bengkel</th>
+                    <th style="white-space: nowrap; text-align: right;">Nominal</th>
+                    <th style="white-space: nowrap; text-align: right;">Komisi (10%)</th>
+                    <th style="white-space: nowrap; text-align: right;">Mitra (90%)</th>
+                    <th style="white-space: nowrap;">Metode</th>
+                    <th style="white-space: nowrap;">Status</th>
+                    <th style="white-space: nowrap; text-align: right;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -147,12 +147,12 @@
                         $isAnomaly = (abs($p->platform_fee - $expectedFee) > 0.01) || (abs($p->mitra_earnings - $expectedEarnings) > 0.01);
                     @endphp
                     <tr style="{{ $isAnomaly ? 'background-color: #FEF2F2;' : '' }}">
-                        <td>
-                            <a href="{{ route('admin.orders.show', $p->service_request_id) }}" style="font-family: monospace; font-weight: 700; color: var(--color-navy); text-decoration: none;">
+                        <td style="white-space: nowrap;">
+                            <a href="{{ route('admin.orders.show', $p->service_request_id) }}" style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-navy); text-decoration: none;">
                                 {{ $p->serviceRequest->service_code ?? '-' }}
                             </a>
                         </td>
-                        <td>
+                        <td style="white-space: nowrap;">
                             <div style="font-weight: 500; color: var(--color-neutral-700);">{{ $p->created_at->format('d/m/Y') }}</div>
                             <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $p->created_at->format('H:i') }} WIB</div>
                         </td>
@@ -164,21 +164,21 @@
                             <div style="font-weight: 600; color: var(--color-navy);">{{ $p->serviceRequest->mitra->workshop_name ?? ($p->serviceRequest->mitra->name ?? '-') }}</div>
                             <div style="font-size: 11px; color: var(--color-neutral-500);">{{ $p->serviceRequest->mitra->name ?? '-' }}</div>
                         </td>
-                        <td style="text-align: right; font-weight: 700; color: var(--color-navy);">
+                        <td style="white-space: nowrap; text-align: right; font-weight: 700; color: var(--color-navy);">
                             Rp {{ number_format($p->amount, 0, ',', '.') }}
                         </td>
-                        <td style="text-align: right; font-weight: 600; color: var(--color-brand-red);">
+                        <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-brand-red);">
                             Rp {{ number_format($p->platform_fee, 0, ',', '.') }}
                         </td>
-                        <td style="text-align: right; font-weight: 600; color: var(--color-green);">
+                        <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-green);">
                             Rp {{ number_format($p->mitra_earnings, 0, ',', '.') }}
                         </td>
-                        <td>
+                        <td style="white-space: nowrap;">
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
                                 {{ $p->payment_method }}
                             </span>
                         </td>
-                        <td>
+                        <td style="white-space: nowrap;">
                             @if($p->payment_status === 'paid')
                                 <span class="badge badge-success">Lunas</span>
                             @elseif($p->payment_status === 'failed')
@@ -193,7 +193,7 @@
                                 </div>
                             @endif
                         </td>
-                        <td style="text-align: right;">
+                        <td style="white-space: nowrap; text-align: right;">
                             <a href="{{ route('admin.orders.show', $p->service_request_id) }}" class="btn btn-outline" style="padding: 5px 10px; font-size: 11px;" title="Lihat Rincian Order">
                                 Detail
                             </a>
@@ -212,12 +212,12 @@
     </div>
 
     <!-- Pagination -->
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="font-size: 13px; color: var(--color-neutral-500);">
-            Menampilkan {{ $payments->firstItem() ?? 0 }} - {{ $payments->lastItem() ?? 0 }} dari {{ $payments->total() }} data transaksi
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px;">
+        <div style="font-size: 13px; color: var(--color-neutral-500); font-weight: 500;">
+            Menampilkan <strong style="color: var(--color-neutral-700);">{{ $payments->firstItem() ?? 0 }}</strong> - <strong style="color: var(--color-neutral-700);">{{ $payments->lastItem() ?? 0 }}</strong> dari <strong style="color: var(--color-navy);">{{ $payments->total() }}</strong> data transaksi
         </div>
         <div>
-            {{ $payments->links() }}
+            {{ $payments->links('admin.layouts.pagination') }}
         </div>
     </div>
 </div>

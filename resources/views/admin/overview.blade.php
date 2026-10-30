@@ -61,9 +61,9 @@
         </div>
     </div>
 
-    <!-- 4 Metric Cards Grid -->
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;">
-        <!-- Card 1: Montir Aktif -->
+    <!-- 6 Metric Cards Grid -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+        <!-- Card 1: Montir Siaga -->
         <div class="metric-card">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span class="metric-label">Montir Siaga</span>
@@ -81,7 +81,43 @@
             </div>
         </div>
 
-        <!-- Card 2: Permintaan Order -->
+        <!-- Card 2: Montir Terdaftar -->
+        <div class="metric-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="metric-label">Montir Terdaftar</span>
+                <span style="width: 32px; height: 32px; border-radius: 8px; background: var(--color-blue-bg); color: var(--color-blue); display: flex; align-items: center; justify-content: center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </span>
+            </div>
+            <div class="metric-value">{{ $montirTerdaftarCount ?? \App\Models\User::where('role', 'mitra')->count() }}</div>
+            <div style="font-size: 12px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 6px;">
+                <span>Total akun mitra bengkel terdaftar</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Montir Menunggu Acc -->
+        <div class="metric-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="metric-label">Montir Menunggu Acc</span>
+                <span style="width: 32px; height: 32px; border-radius: 8px; background: var(--color-amber-bg); color: var(--color-amber); display: flex; align-items: center; justify-content: center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </span>
+            </div>
+            <div class="metric-value">{{ $montirMenungguAccCount ?? \App\Models\User::where('role', 'mitra')->whereHas('verifications', fn($q) => $q->where('verification_status', 'pending'))->count() }}</div>
+            <div style="font-size: 12px; color: var(--color-neutral-500); display: flex; align-items: center; gap: 6px;">
+                <span>Pengajuan verifikasi berkas pending</span>
+            </div>
+        </div>
+
+        <!-- Card 4: Permintaan Order -->
         <div class="metric-card">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span class="metric-label">Order ({{ $periodLabel }})</span>

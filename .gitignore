@@ -24,4 +24,13 @@
 _ide_helper.php
 Homestead.json
 Homestead.yaml
+# Firebase / FCM credentials
+*firebase*.json
+*.firebase.json
+firebase-credentials.json
+firebase_credentials.json
+service-account*.json
+google-services.json
+/storage/app/firebase/*.json
 Thumbs.db
+*.bat
