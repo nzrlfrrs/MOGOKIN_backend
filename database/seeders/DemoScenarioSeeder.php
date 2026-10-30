@@ -219,7 +219,7 @@ class DemoScenarioSeeder extends Seeder
                 'user_id' => $demoUser->id,
                 'mitra_id' => $bengkelApproved->id,
                 'vehicle_id' => $demoVehicle->id,
-                'problem_type' => 'rantai_putus',
+                'problem_type' => 'lainnya',
                 'problem_description' => 'Rantai motor putus di tanjakan Gombel',
                 'problem_photo' => 'problems/demo_rantai.jpg',
                 'diagnosis' => 'Rantai aus dan putus, diganti rantai baru + sambungan',
