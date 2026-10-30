@@ -634,5 +634,10 @@ class DatabaseSeeder extends Seeder
                 'comment' => 'Cukup cepat dan tertolong di saat darurat malam hari.',
             ]
         );
+
+        // -------------------------------------------------------------
+        // 5. Skenario Demo Modul Admin (DemoScenarioSeeder)
+        // -------------------------------------------------------------
+        $this->call(DemoScenarioSeeder::class);
     }
 }

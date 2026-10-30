@@ -24,6 +24,16 @@ class OverviewController extends Controller
             ->where('is_online', true)
             ->count();
 
+        // Montir Terdaftar (total seluruh akun mitra bengkel)
+        $montirTerdaftarCount = User::where('role', 'mitra')->count();
+
+        // Montir Menunggu Acc (mitra dengan verifikasi status pending)
+        $montirMenungguAccCount = User::where('role', 'mitra')
+            ->whereHas('verifications', function ($q) {
+                $q->where('verification_status', 'pending');
+            })
+            ->count();
+
         // Rentang waktu metrik
         $now = Carbon::now();
         switch ($period) {
@@ -79,6 +89,8 @@ class OverviewController extends Controller
             'period',
             'periodLabel',
             'montirAktifCount',
+            'montirTerdaftarCount',
+            'montirMenungguAccCount',
             'orderCount',
             'orderDelta',
             'volumeTransaksi',

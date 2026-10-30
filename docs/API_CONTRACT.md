@@ -139,6 +139,68 @@ Semua endpoint mobile mengembalikan format JSON standar:
   }
   ```
 
+#### E. `POST /api/auth/forgot-password`
+- **Tujuan:** Permintaan pengiriman kode OTP 6-digit untuk pemulihan kata sandi via email.
+- **Akses:** Publik (Rate limit: maksimal 3 permintaan per email per 15 menit).
+- **Request Body:**
+  ```json
+  {
+    "email": "user@mogokin.id"
+  }
+  ```
+- **Response Sukses (200 OK):**
+  Selalu mengembalikan 200 dengan pesan seragam bahkan jika email tidak terdaftar (anti-enumeration security):
+  ```json
+  {
+    "message": "Jika email terdaftar, kode dikirim."
+  }
+  ```
+- **Response Rate Limit (429 Too Many Requests):**
+  ```json
+  {
+    "message": "Terlalu banyak permintaan OTP. Silakan coba lagi dalam 15 menit.",
+    "errors": {
+      "email": [
+        "Terlalu banyak permintaan OTP. Silakan coba lagi dalam 15 menit."
+      ]
+    }
+  }
+  ```
+
+#### F. `POST /api/auth/reset-password`
+- **Tujuan:** Mengubah kata sandi pengguna dengan memverifikasi kode OTP yang dikirim ke email.
+- **Akses:** Publik.
+- **Ketentuan:**
+  - OTP berlaku selama 10 menit sejak diterbitkan.
+  - OTP bersifat sekali pakai (langsung hangus setelah sandi berhasil diubah).
+  - Kata sandi minimal 8 karakter dan konfirmasi sandi harus cocok.
+- **Request Body:**
+  ```json
+  {
+    "email": "user@mogokin.id",
+    "otp": "123456",
+    "password": "passwordBaru123",
+    "password_confirmation": "passwordBaru123"
+  }
+  ```
+- **Response Sukses (200 OK):**
+  ```json
+  {
+    "message": "Sandi berhasil diubah."
+  }
+  ```
+- **Response Validasi / OTP Salah / Kedaluwarsa (422 Unprocessable Entity):**
+  ```json
+  {
+    "message": "Kode OTP salah atau sudah kadaluarsa.",
+    "errors": {
+      "otp": [
+        "Kode OTP salah atau sudah kadaluarsa."
+      ]
+    }
+  }
+  ```
+
 ---
 
 ### 1.2 Status Siaga & Lokasi GPS Mitra

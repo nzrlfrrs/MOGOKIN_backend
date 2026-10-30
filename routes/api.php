@@ -31,6 +31,12 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::post('/otp/request', [AuthController::class, 'requestOtp']);
 Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
 
+// Password Reset Routes (Lupa Sandi via OTP Email)
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+
 // Master Data: Problem Types (termasuk 'lainnya' sesuai revisi PBL)
 Route::get('/problem-types', function () {
     return response()->json([
