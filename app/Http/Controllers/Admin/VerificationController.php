@@ -51,7 +51,9 @@ class VerificationController extends Controller
             'rejected' => Verification::where('verification_status', 'rejected')->count(),
         ];
 
-        return view('admin.verifications.index', compact('verifications', 'status', 'search', 'counts', 'totalMitraUsers'));
+        $viewName = view()->exists('admin.bengkel.index') ? 'admin.bengkel.index' : 'admin.verifications.index';
+
+        return view($viewName, compact('verifications', 'status', 'search', 'counts', 'totalMitraUsers'));
     }
 
     /**
