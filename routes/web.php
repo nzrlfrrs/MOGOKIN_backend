@@ -35,6 +35,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Modul A05: Detail Order & Timeline
         Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->name('orders.show');
+
+        // Modul M4: Pusat Notifikasi (riwayat & rekap notifikasi status servis)
+        Route::get('/notifikasi', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifikasi.index');
     });
 });
 
