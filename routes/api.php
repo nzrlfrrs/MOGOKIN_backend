@@ -52,6 +52,9 @@ Route::get('/problem-types', function () {
     ]);
 });
 
+// Master Data: Daftar Bengkel Mitra Terverifikasi (dibuka tanpa login)
+Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'index']);
+
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
