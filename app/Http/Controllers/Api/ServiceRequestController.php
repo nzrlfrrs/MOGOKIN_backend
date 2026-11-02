@@ -30,6 +30,8 @@ class ServiceRequestController extends Controller
                 'vehicle',
                 'mitra:id,name,phone,workshop_name,workshop_address',
                 'activeStatusLog',
+                'serviceItems',
+                'payment',
             ])
             ->latest('created_at');
 
