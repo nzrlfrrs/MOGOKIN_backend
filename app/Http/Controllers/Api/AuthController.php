@@ -186,6 +186,7 @@ class AuthController extends Controller
             'phone' => $user->phone,
             'role' => $user->role,
             'is_active' => (bool) $user->is_active,
+            'profile_photo' => $user->profile_photo ?: null,
         ];
 
         if ($user->role === 'mitra') {
@@ -277,6 +278,8 @@ class AuthController extends Controller
             'workshop_name' => ['sometimes', 'string', 'max:150'],
             'workshop_address' => ['sometimes', 'string'],
             'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'profile_photo' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_profile_photo' => ['sometimes', 'boolean'],
         ], [
             'name.string' => 'Nama harus berupa teks.',
             'name.max' => 'Nama maksimal 100 karakter.',
@@ -287,6 +290,9 @@ class AuthController extends Controller
             'workshop_address.string' => 'Alamat bengkel harus berupa teks.',
             'description.string' => 'Deskripsi bengkel harus berupa teks.',
             'description.max' => 'Deskripsi bengkel maksimal 1000 karakter.',
+            'profile_photo.image' => 'Foto profil harus berupa gambar.',
+            'profile_photo.mimes' => 'Format foto profil harus jpg, jpeg, png, atau webp.',
+            'profile_photo.max' => 'Ukuran foto profil maksimal 5 MB.',
         ]);
 
         if ($validator->fails()) {
@@ -317,6 +323,20 @@ class AuthController extends Controller
             }
         }
 
+        // Foto profil: upload file baru, atau hapus dengan remove_profile_photo=true
+        if ($request->boolean('remove_profile_photo')) {
+            $this->deleteProfilePhoto($user);
+            $payload['profile_photo'] = null;
+        } elseif ($request->hasFile('profile_photo')) {
+            $file = $request->file('profile_photo');
+            $fileName = "profile_{$user->id}_" . time() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('profiles', $fileName, 'public');
+            if ($user->profile_photo) {
+                $this->deleteProfilePhoto($user);
+            }
+            $payload['profile_photo'] = $path;
+        }
+
         if (!empty($payload)) {
             $user->update($payload);
         }
@@ -328,6 +348,19 @@ class AuthController extends Controller
             'message' => 'Profil berhasil diperbarui.',
             'data' => $this->formatProfileData($fresh),
         ], 200);
+    }
+
+    /**
+     * Hapus file foto profil lama dari storage publik bila masih ada.
+     */
+    protected function deleteProfilePhoto(User $user): void
+    {
+        if ($user->profile_photo) {
+            $path = $user->profile_photo;
+            $user->profile_photo = null;
+            $user->saveQuietly();
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+        }
     }
 
     /**
