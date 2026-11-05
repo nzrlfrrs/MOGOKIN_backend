@@ -43,6 +43,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/penarikan', [\App\Http\Controllers\Admin\WithdrawalController::class, 'index'])->name('penarikan.index');
         Route::post('/penarikan/{id}/approve', [\App\Http\Controllers\Admin\WithdrawalController::class, 'approve'])->name('penarikan.approve');
         Route::post('/penarikan/{id}/reject', [\App\Http\Controllers\Admin\WithdrawalController::class, 'reject'])->name('penarikan.reject');
+
+        // Modul A06: Manajemen Pengguna (Customer, Mitra, Montir, Admin)
+        Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('users.index');
+        Route::get('/users/{id}', [\App\Http\Controllers\Admin\UserController::class, 'show'])->name('users.show');
+        Route::patch('/users/{id}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::delete('/users/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
     });
 });
 
