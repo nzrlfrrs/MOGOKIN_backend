@@ -19,7 +19,7 @@ class AdminUserManagementTest extends TestCase
 
     public function test_non_admin_cannot_access_user_management(): void
     {
-        $customer = User::where('role', 'customer')->first();
+        $customer = User::where('role', 'user')->first();
 
         $response = $this->actingAs($customer, 'web')->get(route('admin.users.index'));
 
@@ -51,7 +51,7 @@ class AdminUserManagementTest extends TestCase
     public function test_admin_can_view_user_detail(): void
     {
         $admin = User::where('role', 'admin')->first();
-        $targetUser = User::where('role', 'customer')->first();
+        $targetUser = User::where('role', 'user')->first();
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.users.show', $targetUser->id));
 
@@ -63,7 +63,7 @@ class AdminUserManagementTest extends TestCase
     public function test_admin_can_toggle_user_active_status(): void
     {
         $admin = User::where('role', 'admin')->first();
-        $targetUser = User::where('role', 'customer')->first();
+        $targetUser = User::where('role', 'user')->first();
         $this->assertTrue($targetUser->is_active);
 
         $response = $this->actingAs($admin, 'web')->patch(route('admin.users.toggle-status', $targetUser->id));
