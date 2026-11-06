@@ -23,7 +23,7 @@ class UserController extends Controller
         $query = User::query()->latest();
 
         // Filter berdasarkan peran (role)
-        if ($role && in_array($role, ['customer', 'mitra', 'montir', 'admin'])) {
+        if ($role && in_array($role, ['user', 'mitra', 'admin'])) {
             $query->where('role', $role);
         }
 
@@ -49,9 +49,8 @@ class UserController extends Controller
         // Metrik statistik pengguna
         $counts = [
             'all' => User::count(),
-            'customer' => User::where('role', 'customer')->count(),
+            'user' => User::where('role', 'user')->count(),
             'mitra' => User::where('role', 'mitra')->count(),
-            'montir' => User::where('role', 'montir')->count(),
             'admin' => User::where('role', 'admin')->count(),
             'inactive' => User::where('is_active', false)->count(),
         ];

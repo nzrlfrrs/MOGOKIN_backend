@@ -28,11 +28,11 @@
             <div style="font-size: 24px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">{{ number_format($counts['all'] ?? 0) }}</div>
             <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Seluruh akun terdaftar</div>
         </div>
-        <!-- Customer -->
+        <!-- User/Pengendara -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
             <div style="font-size: 11px; font-weight: 700; color: #1D4ED8; text-transform: uppercase; letter-spacing: 0.04em;">Pengendara (User)</div>
-            <div style="font-size: 24px; font-weight: 800; color: #1D4ED8; margin-top: 6px;">{{ number_format($counts['customer'] ?? 0) }}</div>
-            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Akun customer reguler</div>
+            <div style="font-size: 24px; font-weight: 800; color: #1D4ED8; margin-top: 6px;">{{ number_format($counts['user'] ?? 0) }}</div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Akun pengendara reguler</div>
         </div>
         <!-- Mitra Bengkel -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -40,11 +40,11 @@
             <div style="font-size: 24px; font-weight: 800; color: #C2410C; margin-top: 6px;">{{ number_format($counts['mitra'] ?? 0) }}</div>
             <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Pemilik bengkel resmi</div>
         </div>
-        <!-- Montir -->
+        <!-- Admin -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
-            <div style="font-size: 11px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.04em;">Montir / Teknisi</div>
-            <div style="font-size: 24px; font-weight: 800; color: #047857; margin-top: 6px;">{{ number_format($counts['montir'] ?? 0) }}</div>
-            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Teknisi lapangan</div>
+            <div style="font-size: 11px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.04em;">Administrator</div>
+            <div style="font-size: 24px; font-weight: 800; color: #047857; margin-top: 6px;">{{ number_format($counts['admin'] ?? 0) }}</div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Staf admin internal</div>
         </div>
         <!-- Nonaktif -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -69,9 +69,8 @@
                 <label for="role" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Peran (Role)</label>
                 <select id="role" name="role" style="width: 100%; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--color-neutral-200); font-size: 13px; outline: none; font-family: inherit; background-color: var(--color-neutral-0);">
                     <option value="">Semua Peran</option>
-                    <option value="customer" {{ ($currentRole ?? '') === 'customer' ? 'selected' : '' }}>Customer (Pengendara)</option>
+                    <option value="user" {{ ($currentRole ?? '') === 'user' ? 'selected' : '' }}>User (Pengendara)</option>
                     <option value="mitra" {{ ($currentRole ?? '') === 'mitra' ? 'selected' : '' }}>Mitra Bengkel</option>
-                    <option value="montir" {{ ($currentRole ?? '') === 'montir' ? 'selected' : '' }}>Montir</option>
                     <option value="admin" {{ ($currentRole ?? '') === 'admin' ? 'selected' : '' }}>Administrator</option>
                 </select>
             </div>
@@ -139,12 +138,10 @@
 
                             <!-- Role Badge -->
                             <td style="padding: 16px 20px;">
-                                @if($user->role === 'customer')
-                                    <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #EFF6FF; color: #1D4ED8;">Customer</span>
+                                @if($user->role === 'user')
+                                    <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #EFF6FF; color: #1D4ED8;">User</span>
                                 @elseif($user->role === 'mitra')
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FFF7ED; color: #C2410C;">Mitra Bengkel</span>
-                                @elseif($user->role === 'montir')
-                                    <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #ECFDF5; color: #047857;">Montir</span>
                                 @elseif($user->role === 'admin')
                                     <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FEF2F2; color: #B91C1C;">Admin</span>
                                 @else
