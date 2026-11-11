@@ -482,11 +482,9 @@ class AuthController extends Controller
         // Catat di log server (selalu tercatat di storage/logs/laravel.log untuk kemudahan demo)
         Log::info("MOGOKIN OTP Code for [{$user->email}]: {$code} (berlaku 5 menit)");
 
-        // Kirim email via Laravel Mailer (MAIL_MAILER=log)
+        // Kirim email HTML professional via Mailable
         try {
-            Mail::raw("Halo {$user->name},\n\nKode verifikasi login MOGOKIN Anda adalah: {$code}\n\nKode ini berlaku selama 5 menit. Jangan berikan kode ini kepada siapa pun.", function ($message) use ($user) {
-                $message->to($user->email)->subject('Kode Verifikasi Masuk MOGOKIN');
-            });
+            Mail::to($user->email)->send(new \App\Mail\OtpVerificationMail($code, $user->name, $user->email, 'login'));
         } catch (\Throwable $e) {
             Log::warning("Gagal mengirim email OTP: " . $e->getMessage());
         }
