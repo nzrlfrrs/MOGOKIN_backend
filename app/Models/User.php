@@ -30,6 +30,9 @@ class User extends Authenticatable
         'latitude',
         'longitude',
         'is_active',
+        'suspend_reason',
+        'suspended_by',
+        'suspended_at',
         'is_online',
         'fcm_token',
         'bank_name',
@@ -59,6 +62,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'is_online' => 'boolean',

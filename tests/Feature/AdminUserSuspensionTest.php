@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminUserSuspensionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_admin_can_view_users_and_user_details(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+
+        $this->actingAs($admin, 'web')
+            ->get('/admin/users')
+            ->assertOk()
+            ->assertSee($user->name);
+
+        $this->actingAs($admin, 'web')
+            ->get("/admin/users/{$user->id}")
+            ->assertOk()
+            ->assertSee('Alasan Suspend');
+    }
+
+    public function test_suspended_user_is_shown_with_reason_tooltip_in_the_list(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $reason = 'Akun melanggar ketentuan layanan.';
+        $user->update([
+            'is_active' => false,
+            'suspend_reason' => $reason,
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->get('/admin/users')
+            ->assertOk()
+            ->assertSee('Suspended')
+            ->assertSee('title="'.$reason.'"', false);
+    }
+
+    public function test_suspending_user_requires_a_reason(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+
+        $this->actingAs($admin, 'web')
+            ->from("/admin/users/{$user->id}")
+            ->patch("/admin/users/{$user->id}/toggle", [
+                'is_active' => 0,
+                'suspend_reason' => '',
+            ])
+            ->assertSessionHasErrors('suspend_reason');
+
+        $this->assertTrue($user->fresh()->is_active);
+        $this->assertNull($user->fresh()->suspend_reason);
+    }
+
+    public function test_admin_can_suspend_user_and_record_reason_actor_and_time(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $reason = 'Akun melanggar ketentuan layanan.';
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$user->id}/toggle", [
+                'is_active' => 0,
+                'suspend_reason' => $reason,
+            ])
+            ->assertRedirect("/admin/users/{$user->id}")
+            ->assertSessionHas('success');
+
+        $user->refresh();
+        $this->assertFalse($user->is_active);
+        $this->assertSame($reason, $user->suspend_reason);
+        $this->assertSame($admin->name, $user->suspended_by);
+        $this->assertNotNull($user->suspended_at);
+    }
+
+    public function test_admin_can_reactivate_user_and_clear_suspension_details(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $user->update([
+            'is_active' => false,
+            'suspend_reason' => 'Alasan sebelumnya',
+            'suspended_by' => $admin->name,
+            'suspended_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$user->id}/toggle", ['is_active' => 1])
+            ->assertRedirect("/admin/users/{$user->id}");
+
+        $user->refresh();
+        $this->assertTrue($user->is_active);
+        $this->assertNull($user->suspend_reason);
+        $this->assertNull($user->suspended_by);
+        $this->assertNull($user->suspended_at);
+    }
+
+    public function test_admin_accounts_cannot_be_suspended_through_user_management(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+
+        $this->actingAs($admin, 'web')
+            ->get("/admin/users/{$admin->id}")
+            ->assertNotFound();
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$admin->id}/toggle", [
+                'is_active' => 0,
+                'suspend_reason' => 'Testing',
+            ])
+            ->assertNotFound();
+
+        $this->assertTrue($admin->fresh()->is_active);
+    }
+}

@@ -52,6 +52,12 @@
             <div style="font-size: 24px; font-weight: 800; color: #B91C1C; margin-top: 6px;">{{ number_format($counts['inactive'] ?? 0) }}</div>
             <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Akses diblokir sementara</div>
         </div>
+        <!-- Suspended -->
+        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
+            <div style="font-size: 11px; font-weight: 700; color: #B91C1C; text-transform: uppercase; letter-spacing: 0.04em;">Suspended</div>
+            <div style="font-size: 24px; font-weight: 800; color: #B91C1C; margin-top: 6px;">{{ number_format($counts['suspended'] ?? 0) }}</div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Tersuspend dengan alasan</div>
+        </div>
     </div>
 
     <!-- 2. Filter & Pencarian Bar -->
@@ -82,6 +88,7 @@
                     <option value="">Semua Status</option>
                     <option value="1" {{ ($currentStatus ?? '') === '1' ? 'selected' : '' }}>Aktif</option>
                     <option value="0" {{ ($currentStatus ?? '') === '0' ? 'selected' : '' }}>Nonaktif</option>
+                    <option value="suspended" {{ ($currentStatus ?? '') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                 </select>
             </div>
 
@@ -156,6 +163,11 @@
                                         <span style="width: 6px; height: 6px; border-radius: 50%; background: #15803D;"></span>
                                         Aktif
                                     </span>
+                                @elseif(!$user->is_active && $user->suspend_reason)
+                                    <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FEE2E2; color: #B91C1C;" title="{{ $user->suspend_reason }}">
+                                        <span style="width: 6px; height: 6px; border-radius: 50%; background: #B91C1C;"></span>
+                                        Suspended
+                                    </span>
                                 @else
                                     <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FEE2E2; color: #B91C1C;">
                                         <span style="width: 6px; height: 6px; border-radius: 50%; background: #B91C1C;"></span>
@@ -179,10 +191,14 @@
 
                                     <!-- Toggle Status Aktif / Nonaktif -->
                                     @if(auth()->id() !== $user->id)
-                                        <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Apakah Anda yakin ingin {{ $user->is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} akun {{ $user->name }}?');">
+                                        <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" style="display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px;" onsubmit="return confirm('Apakah Anda yakin ingin {{ $user->is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} akun {{ $user->name }}?');">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" style="padding: 6px 10px; border-radius: 8px; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }}; font-size: 12px; font-weight: 600; cursor: pointer;" title="{{ $user->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}">
+                                            <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
+                                            @if($user->is_active)
+                                                <input type="text" name="suspend_reason" placeholder="Alasan suspend…" style="width: 160px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
+                                            @endif
+                                            <button type="submit" style="padding: 6px 10px; border-radius: 8px; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }}; font-size: 12px; font-weight: 600; cursor: pointer;" title="{{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}">
                                                 {{ $user->is_active ? 'Suspend' : 'Aktifkan' }}
                                             </button>
                                         </form>

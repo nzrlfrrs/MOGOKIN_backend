@@ -28,9 +28,14 @@ class UserController extends Controller
         }
 
         // Filter berdasarkan status keaktifan
-        if ($status !== null && in_array($status, ['1', '0', 'active', 'inactive'])) {
-            $isActive = in_array($status, ['1', 'active'], true);
-            $query->where('is_active', $isActive);
+        if ($status !== null && in_array($status, ['1', '0', 'active', 'inactive', 'suspended'])) {
+            if (in_array($status, ['1', 'active'], true)) {
+                $query->where('is_active', true);
+            } elseif (in_array($status, ['0', 'inactive'], true)) {
+                $query->where('is_active', false)->whereNull('suspend_reason');
+            } elseif ($status === 'suspended') {
+                $query->where('is_active', false)->whereNotNull('suspend_reason');
+            }
         }
 
         // Pencarian nama, email, no HP, atau nama bengkel
@@ -53,6 +58,7 @@ class UserController extends Controller
             'mitra' => User::where('role', 'mitra')->count(),
             'admin' => User::where('role', 'admin')->count(),
             'inactive' => User::where('is_active', false)->count(),
+            'suspended' => User::where('is_active', false)->whereNotNull('suspend_reason')->count(),
         ];
 
         return view('admin.users.index', [
@@ -88,8 +94,9 @@ class UserController extends Controller
 
     /**
      * Ubah status keaktifan pengguna (Aktifkan / Nonaktifkan).
+     * Saat menonaktifkan, admin wajib mengisi alasan suspend.
      */
-    public function toggleStatus($id)
+    public function toggleStatus(Request $request, $id)
     {
         $user = User::findOrFail($id);
 
@@ -98,13 +105,37 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun admin Anda sendiri.');
         }
 
-        $user->is_active = !$user->is_active;
+        $newState = $request->input('is_active');
+        $isActive = ($newState === '1' || $newState === true || $newState === 'true');
+
+        if (!$isActive) {
+            // Suspend: wajib isi alasan
+            $suspendReason = trim((string) $request->input('suspend_reason', ''));
+            if ($suspendReason === '') {
+                return back()->with('error', 'Alasan suspend wajib diisi saat menonaktifkan akun.');
+            }
+
+            $user->is_active = false;
+            $user->suspend_reason = $suspendReason;
+            $user->suspended_by = Auth::user()->name;
+            $user->suspended_at = now();
+            $user->save();
+
+            Log::info("Admin [ID: " . Auth::id() . "] mensuspend user [ID: {$user->id}] alasan: {$suspendReason}");
+
+            return back()->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
+        }
+
+        // Aktifkan kembali
+        $user->is_active = true;
+        $user->suspend_reason = null;
+        $user->suspended_by = null;
+        $user->suspended_at = null;
         $user->save();
 
-        $statusText = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan';
-        Log::info("Admin [ID: " . Auth::id() . "] mengubah status user [ID: {$user->id}] menjadi {$statusText}.");
+        Log::info("Admin [ID: " . Auth::id() . "] mengaktifkan kembali user [ID: {$user->id}].");
 
-        return back()->with('success', "Akun {$user->name} berhasil {$statusText}.");
+        return back()->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
     }
 
     /**
