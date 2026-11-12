@@ -83,7 +83,6 @@ class UserController extends Controller
             'serviceRequestsAsUser',
             'serviceRequestsAsMitra',
             'reviews',
-            'withdrawals',
         ])
         ->findOrFail($id);
 

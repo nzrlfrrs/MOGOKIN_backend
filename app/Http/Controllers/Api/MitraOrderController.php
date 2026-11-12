@@ -174,11 +174,29 @@ class MitraOrderController extends Controller
             ], 403);
         }
 
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:255',
+        ]);
+
         $order = ServiceRequest::with([
             'user:id,name,phone',
             'vehicle',
             'activeStatusLog',
         ])->findOrFail($id);
+
+        if (!$order->activeStatusLog) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status aktif pesanan tidak ditemukan.',
+            ], 409);
+        }
+
+        $reason = $validated['reason'] ?? null;
+        $note = "Ditolak mitra {$user->name}";
+        if ($reason !== null && $reason !== '') {
+            $note .= ": {$reason}";
+        }
+        $order->activeStatusLog->update(['notes' => $note]);
 
         Log::info("Mitra [{$user->id}] {$user->name} menolak pesanan [{$order->id}] {$order->service_code}.");
 
