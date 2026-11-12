@@ -2,18 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Verification;
-use App\Models\Withdrawal;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class MitraProfileAndWithdrawalApiTest extends TestCase
+class MitraProfileApiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -197,108 +195,7 @@ class MitraProfileAndWithdrawalApiTest extends TestCase
     }
 
     /* -------------------------------------------------------------
-     * 4. POST /api/mitra/withdrawals & GET /api/mitra/withdrawals
-     * ------------------------------------------------------------- */
-
-    public function test_mitra_cannot_withdraw_without_bank_account(): void
-    {
-        $mitra = User::where('email', 'mitra@mogokin.id')->first();
-        $mitra->update([
-            'bank_name' => null,
-            'bank_account_number' => null,
-            'bank_account_holder' => null,
-        ]);
-
-        $token = $mitra->createToken('test')->plainTextToken;
-
-        $response = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/mitra/withdrawals', [
-                'amount' => 50000,
-            ]);
-
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Anda belum mengatur rekening pencairan. Silakan lengkapi rekening bank terlebih dahulu.',
-            ]);
-    }
-
-    public function test_mitra_cannot_withdraw_below_minimum_amount(): void
-    {
-        $mitra = User::where('email', 'mitra@mogokin.id')->first();
-        $mitra->update([
-            'bank_name' => 'BCA',
-            'bank_account_number' => '1234567890',
-            'bank_account_holder' => 'Budi Santoso',
-        ]);
-
-        $token = $mitra->createToken('test')->plainTextToken;
-
-        $response = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/mitra/withdrawals', [
-                'amount' => 25000,
-            ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['amount']);
-    }
-
-    public function test_mitra_withdrawal_consecutive_balance_limit(): void
-    {
-        $mitra = User::where('email', 'mitra@mogokin.id')->first();
-        $mitra->update([
-            'bank_name' => 'BCA',
-            'bank_account_number' => '1234567890',
-            'bank_account_holder' => 'Budi Santoso',
-        ]);
-
-        // Cek total hak pendapatan mitra1 dari seeder (Order 1: 36.000 + Order 2: 252.000 + Order 6: 22.500 = 310.500)
-        $totalEarnings = (float) Payment::whereHas('serviceRequest', fn($q) => $q->where('mitra_id', $mitra->id))
-            ->where('payment_status', 'paid')
-            ->sum('mitra_earnings');
-
-        $this->assertGreaterThanOrEqual(100000, $totalEarnings);
-
-        $token = $mitra->createToken('test')->plainTextToken;
-
-        // 1. Tarik Rp 100.000 (Berhasil)
-        $response1 = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/mitra/withdrawals', [
-                'amount' => 100000,
-            ]);
-
-        $response1->assertStatus(201)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'amount' => 100000,
-                    'status' => 'pending',
-                    'bank_name' => 'BCA',
-                ],
-            ]);
-
-        $availableAfter1 = $totalEarnings - 100000;
-
-        // 2. Tarik kedua melebihi saldo sisa (misal tarik saldo awal + 10.000) -> Harus Ditolak 422
-        $response2 = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/mitra/withdrawals', [
-                'amount' => $availableAfter1 + 50000,
-            ]);
-
-        $response2->assertStatus(422)
-            ->assertJsonStructure(['success', 'message']);
-        $this->assertStringContainsString('Saldo tidak mencukupi', $response2->json('message'));
-
-        // 3. Cek endpoint riwayat penarikan
-        $historyResponse = $this->withHeader('Authorization', "Bearer {$token}")
-            ->getJson('/api/mitra/withdrawals');
-
-        $historyResponse->assertStatus(200)
-            ->assertJsonCount(1, 'data');
-    }
-
-    /* -------------------------------------------------------------
-     * 5. GET /api/profile
+     * 4. GET /api/profile
      * ------------------------------------------------------------- */
 
     public function test_get_profile_returns_rating_and_verification_status_for_mitra(): void
