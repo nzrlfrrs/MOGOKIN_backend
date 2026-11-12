@@ -174,6 +174,10 @@ class MitraOrderController extends Controller
             ], 403);
         }
 
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:255',
+        ]);
+
         $order = ServiceRequest::with([
             'user:id,name,phone',
             'vehicle',
