@@ -28,7 +28,7 @@ class ServiceRequestController extends Controller
         $query = ServiceRequest::where('user_id', $user->id)
             ->with([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
                 'activeStatusLog',
                 'serviceItems',
                 'payment',

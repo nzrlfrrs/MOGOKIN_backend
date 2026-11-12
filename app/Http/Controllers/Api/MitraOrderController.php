@@ -148,7 +148,7 @@ class MitraOrderController extends Controller
         $accepted->load([
             'user:id,name,phone',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
             'activeStatusLog',
         ]);
 
@@ -296,7 +296,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone',
             'vehicle',
-            'mitra:id,name,phone,workshop_name',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
             'activeStatusLog',
             'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
@@ -403,7 +403,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone',
             'vehicle',
-            'mitra:id,name,phone,workshop_name',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
             'serviceItems',
             'activeStatusLog',
         ]);
