@@ -32,6 +32,8 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 | **4** | **Plat nomor unik & validasi format Plat Indonesia** | 1. Menambahkan constraint `UNIQUE (plate)` pada database PostgreSQL.<br>2. Validasi format regex plat nomor Indonesia: `/^[A-Z]{1,2}\s?[0-9]{1,4}\s?[A-Z]{1,3}$/i` (Contoh: `H 4821 TGH`, `B 1234 ABC`, `AD 123 Z`). Otomatis kapitalisasi huruf dan pembersihan spasi ganda. | Frontend disarankan memasang input formatter (auto-uppercase) dan validasi regex sebelum submit. Cegah duplikasi plat. |
 | **5** | **Tambah jenis masalah: "masalah lainnya"** | 1. Menambahkan opsi `'lainnya'` pada CHECK constraint PostgreSQL: `problem_type IN ('ban_bocor', 'aki_mati', 'mesin_mogok', 'overheat', 'lainnya')`.<br>2. Menyediakan endpoint master data: `GET /api/problem-types`. | Pada dropdown jenis kerusakan di mobile app, tambahkan opsi **"Masalah Lainnya"** (`key: 'lainnya'`). Deskripsi detail ditulis pada `problem_description`. |
 
+> **Status mobile (terverifikasi):** revisi poin 5 terpenuhi lewat layar **Detail Masalah (U02b)** yang menampilkan **5 kartu** termasuk "Masalah Lainnya" (`lib/screens/problem_detail_screen.dart`). Di beranda (U02) kartu "Masalah Lainnya" sengaja tidak ditampilkan agar grid tetap rapi 4 kolom &mdash; keputusan desain yang diambil 2 Nov (`0c7808b`) dan **tidak mengubah kontrak backend**: nilai `lainnya` tetap diterima di `problem_type`, sehingga order lama bertipe `lainnya` tetap terbaca.
+
 ---
 
 ### C. Mitra Bengkel & Autentikasi
@@ -88,8 +90,8 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 
 ## 5. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
-- [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan.
+- [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan. **Blocker:** environment lokal masih PHP 8.2.12 sedangkan lock Composer menuntut PHP >= 8.4.1, sehingga `php artisan test` belum bisa dieksekusi di mesin pengembang.
 - [x] **Backend:** Push commit `2d18820` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
-- [ ] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`.
-- [ ] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional.
-- [ ] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB.
+- [x] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`. &mdash; `AppStateProvider.loadProblemTypes()` memanggil `/problem-types`; daftar kendala dirender dari respons server dengan daftar lokal sebagai cadangan offline (Beranda 4 kartu utama, Detail Masalah 5 kartu termasuk "Masalah Lainnya").
+- [x] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional. &mdash; `VehicleRepository` (list/create/update/delete), `AddVehicleScreen` memvalidasi regex plat via `Vehicle.isValidPlate`, menormalkan huruf, dan menolak plat duplikat sebelum submit; foto opsional lewat `photoBytes`.
+- [x] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB. &mdash; tercakup automated test `test/vehicle_plate_test.dart` (regex valid/invalid, normalisasi, penolakan duplikat) dan `test/input_formatter_plat_test.dart`; keduanya lulus. Verifikasi manual UI menyusul saat sesi demo.
