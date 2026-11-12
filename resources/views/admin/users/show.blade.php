@@ -49,6 +49,8 @@
                     <!-- Status Badge -->
                     @if($user->is_active)
                         <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #DCFCE7; color: #15803D;">● Aktif</span>
+                    @elseif($user->suspend_reason)
+                        <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FEE2E2; color: #B91C1C;" title="{{ $user->suspend_reason }}">● Suspended</span>
                     @else
                         <span style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #FEE2E2; color: #B91C1C;">● Nonaktif</span>
                     @endif
@@ -57,16 +59,36 @@
             </div>
         </div>
 
+        @if(!$user->is_active && $user->suspend_reason)
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 16px 20px; margin-top: 16px;">
+            <div style="font-size: 11px; font-weight: 700; color: #B91C1C; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;">
+                &#9888; Alasan Suspend
+            </div>
+            <div style="font-size: 13px; color: #991B1B; line-height: 1.5;">&ldquo;{{ $user->suspend_reason }}&rdquo;</div>
+            <div style="font-size: 11px; color: #B91C1C; margin-top: 6px; opacity: 0.85;">
+                Oleh: {{ $user->suspended_by ?? '-' }} &middot; {{ $user->suspended_at ? \Illuminate\Support\Carbon::parse($user->suspended_at)->format('d M Y, H:i') : '-' }}
+            </div>
+        </div>
+        @endif
+
         <!-- Tombol Aksi Cepat -->
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
             @if(auth()->id() !== $user->id)
-                <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" onsubmit="return confirm('Yakin ingin mengubah status akun ini?');">
+                <form action="{{ route('admin.users.toggle', $user->id) }}" method="POST" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" onsubmit="return confirm('Yakin ingin mengubah status akun ini?');">
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
+                    @if($user->is_active)
+                        <input type="text" name="suspend_reason" placeholder="Alasan Suspend" aria-label="Alasan Suspend" value="{{ old('suspend_reason') }}"
+                            style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_reason') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; width: 220px; font-family: inherit;">
+                    @endif
                     <button type="submit" style="padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }};">
                         {{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}
                     </button>
                 </form>
+                @error('suspend_reason')
+                    <div style="width: 100%; text-align: right; font-size: 12px; font-weight: 600; color: #B91C1C;">{{ $message }}</div>
+                @enderror
 
                 <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('PERINGATAN: Menghapus pengguna bersifat permanen. Apakah Anda yakin?');">
                     @csrf

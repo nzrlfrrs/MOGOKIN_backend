@@ -90,7 +90,7 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 
 ## 5. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
-- [ ] **Backend:** 106 Automated Tests siap (103 Feature + 3 Unit) &mdash; run penuh di SQLite &amp; PostgreSQL 18.6 belum dijalankan ulang setelah alur order servis ditambahkan. **Blocker:** environment lokal masih PHP 8.2.12 sedangkan lock Composer menuntut PHP >= 8.4.1, sehingga `php artisan test` belum bisa dieksekusi di mesin pengembang.
+- [x] **Backend:** Seluruh automated test lulus. &mdash; `php artisan test` pada PHP 8.4.27: **170 test, 170 lulus, 849 assertion**, tanpa skip. Sebelumnya tidak bisa dijalankan karena PHP default mesin pengembang masih 8.2.12; kini memakai binary PHP 8.4 di `C:\Users\HYPE AMD\php-8.4\php.exe` (jalur yang sama dipakai `DEMO.bat` untuk `artisan serve`).
 - [x] **Backend:** Push commit `2d18820` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
 - [x] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`. &mdash; `AppStateProvider.loadProblemTypes()` memanggil `/problem-types`; daftar kendala dirender dari respons server dengan daftar lokal sebagai cadangan offline (Beranda 4 kartu utama, Detail Masalah 5 kartu termasuk "Masalah Lainnya").
 - [x] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional. &mdash; `VehicleRepository` (list/create/update/delete), `AddVehicleScreen` memvalidasi regex plat via `Vehicle.isValidPlate`, menormalkan huruf, dan menolak plat duplikat sebelum submit; foto opsional lewat `photoBytes`.

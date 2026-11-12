@@ -66,10 +66,14 @@ class AdminUserManagementTest extends TestCase
         $targetUser = User::where('role', 'user')->first();
         $this->assertTrue($targetUser->is_active);
 
-        $response = $this->actingAs($admin, 'web')->patch(route('admin.users.toggle-status', $targetUser->id));
+        // Sejak revisi UTS, menonaktifkan akun wajib menyertakan alasan suspend.
+        $response = $this->actingAs($admin, 'web')->patch(route('admin.users.toggle-status', $targetUser->id), [
+            'suspend_reason' => 'Akun dinonaktifkan untuk pengujian.',
+        ]);
 
         $response->assertRedirect();
         $this->assertFalse($targetUser->fresh()->is_active);
+        $this->assertSame('Akun dinonaktifkan untuk pengujian.', $targetUser->fresh()->suspend_reason);
     }
 
     public function test_admin_cannot_deactivate_self(): void
