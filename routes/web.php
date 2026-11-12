@@ -44,11 +44,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Modul M4: Pusat Notifikasi (riwayat & rekap notifikasi status servis)
         Route::get('/notifikasi', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifikasi.index');
 
-        // Modul Penarikan Saldo Mitra
-        Route::get('/penarikan', [\App\Http\Controllers\Admin\WithdrawalController::class, 'index'])->name('penarikan.index');
-        Route::post('/penarikan/{id}/approve', [\App\Http\Controllers\Admin\WithdrawalController::class, 'approve'])->name('penarikan.approve');
-        Route::post('/penarikan/{id}/reject', [\App\Http\Controllers\Admin\WithdrawalController::class, 'reject'])->name('penarikan.reject');
-
         // Modul A06: Manajemen Pengguna (Customer, Mitra, Montir, Admin)
         Route::patch('/users/{id}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::delete('/users/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
