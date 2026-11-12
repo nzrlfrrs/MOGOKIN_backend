@@ -1,17 +1,21 @@
 # LAPORAN PENYELESAIAN REVISI & FEEDBACK DEMO PBL
 **Proyek:** MOGOKIN (Sistem Layanan Darurat Pengendara Motor Mogok)  
 **ID Tim / Kelas:** PBL-202601-07 / D3 Teknik Informatika POLINES  
-**Tanggal Rilis:** 19 Oktober 2026  
-**Commit Hash:** `2d18820` (`kai/develop` & `kai/main`, sama di `origin`)  
-**Penanggung Jawab Backend:** Raskha / Kai  
+**Tanggal Rilis:** 19 Oktober 2026 &mdash; **diperbarui 13 November 2026**  
+**Commit Hash:** `b848040` (`kai/main` &amp; `kai/develop`, sama di `origin`), tag `vUTS-final`  
+**Penanggung Jawab Backend:** Jizdan &amp; Ifa (setelah tukar peran 12&ndash;13 Nov); sebelumnya Raskha / Kai  
 **Ditujukan Kepada:** Seluruh Anggota Tim (Mobile Lead: Jizdan, UI/UX Designer, QA Tester, & Dosen Pengampu)
 
 ---
 
 ## 1. Ringkasan Eksekutif
-Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revisi** yang mencakup Dashboard Web Admin, Aplikasi Pengguna (Mobile User), Verifikasi Mitra Bengkel, dan Autentikasi. Seluruh perubahan pada layer backend (Database Migrasi, Model Eloquent, Controller, Routing, Kamus Data, ERD, dan Automated Tests) telah diselesaikan 100%:
-- **Jumlah test:** 106 method di 13 file (103 Feature + 3 Unit), tidak ada yang di-skip.
-- **Catatan:** hasil run terakhir yang terdokumentasi adalah 59 passed / 295 assertions pada PostgreSQL 18.6 (sebelum alur order servis ditambahkan). Angka hasil run terkini belum terdokumentasi di sini.
+Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revisi** yang mencakup Dashboard Web Admin, Aplikasi Pengguna (Mobile User), Verifikasi Mitra Bengkel, dan Autentikasi. Seluruh perubahan pada layer backend (Database Migrasi, Model Eloquent, Controller, Routing, Kamus Data, ERD, dan Automated Tests) telah diselesaikan 100%.
+
+Selain itu, **revisi UTS 4 poin dari Pak Suko** juga sudah ter-merge: (1) simulasi penerimaan order oleh mitra, (2) distribusi commit yang merata di semua anggota, (3) pemilihan montir oleh pengguna, dan (4) suspend pengguna di Web Admin. Setelah revisi selesai, **peran anggota ditukar** agar jejak commit tiap orang tersebar di kedua repo (backend & mobile): Jizdan & Ifa menggarap backend, Raskha & Rangga menggarap mobile.
+
+- **Jumlah test:** 158 test lulus (779 assertion), 0 skip, dijalankan pada PHP 8.4.27 (`C:\Users\HYPE AMD\php-8.4\php.exe`).
+- **Perubahan backend terakhir:** fitur **penarikan saldo dihapus total** (rute, controller, view, model, dan tabel `withdrawals`) sesuai model bisnis tanpa dompet internal; `POST /api/mitra/orders/{id}/decline` menerima `reason`; rute toggle pengguna disatukan agar aturan "alasan wajib saat suspend" konsisten.
+- **Catatan:** angka 158 turun dari 170 sebelumnya karena seluruh test penarikan saldo ikut dihapus bersama fiturnya, bukan karena ada test yang gagal.
 
 ---
 
@@ -88,10 +92,30 @@ Berdasarkan sesi demo bersama dosen pengampu, terdapat **7 butir feedback & revi
 
 ---
 
-## 5. Checklist Integrasi Tim Pengembang
+## 5. Revisi UTS 4 Poin, 7 Poin Dosen &amp; Tukar Peran Anggota
+
+| No | Poin Revisi (Pak Suko) | Pelaksana | Implementasi | Status |
+|:---|:---|:---|:---|:---|
+| 1 | Simulasi penerimaan mitra | Rangga (mobile) | Tombol **Terima**/**Tolak** di layar order masuk, dialog alasan saat menolak, dan navigasi otomatis mengikuti status (PR #3). | ✅ merge |
+| 2 | Distribusi commit merata | Semua | Empat paket commit tukar peran: **BI** (Ifa, backend), **BJ** (Jizdan, backend), **MR** (Raskha, mobile), **MG** (Rangga, mobile). Tiap anggota kini punya commit di kedua repo. | ✅ merge |
+| 3 | Pemilihan montir oleh pengguna | Raskha (mobile) | Tombol *Pilih Bengkel Ini*, kartu terpilih di-*highlight*, `mitra_id` dikirim saat membuat order (PR #2). | ✅ merge |
+| 4 | Suspend pengguna di admin | Ifa (backend) | Kolom `suspend_reason`/`suspended_by`/`suspended_at`, alasan wajib, badge + filter + kartu metrik (PR #5). | ✅ merge |
+
+**Paket tukar peran (13 Nov):**
+
+- **BJ &mdash; Jizdan (backend, 9 commit, merge `a61f8b2`):** hapus fitur penarikan saldo dari seluruh backend. Rute GET/POST `/mitra/withdrawals` (`routes/api.php`, `Api\WithdrawalController`), 3 rute web penarikan (`routes/web.php`, `Admin\WithdrawalController`, view `admin/withdrawals/index.blade.php`), model `Withdrawal`, dan migrasi `2026_11_12_090000_drop_withdrawals_table.php` (`7285501`) dihapus; tabel `withdrawals` sudah tidak ada. `AdminWithdrawalTest` (`f450570`) yang terlewat juga dihapus. Verifikasi: `route:list | grep -i "withdraw|penarikan"` kosong; suite penuh **158/158**; smoke test `admin/login` 200, `api/problem-types` 200, `api/mitra/withdrawals` 404.
+- **BI &mdash; Ifa (backend, 8 commit, merge `1a54485`):** verifikasi berkas & manajemen pengguna di `Admin\UserController` + view, aturan suspend lebih ketat. `routes/` tidak disentuh. Verifikasi: 39 test terkait lulus, `php -l` bersih.
+- **MG &mdash; Rangga (mobile, 7 commit, merge `4e390c5`):** `decline(String id, {String? reason})` mengirim alasan ke API (hanya bila tidak kosong), `order_incoming_screen.dart` meneruskan alasan dari dialog, dan pull-to-refresh di beranda & layar order mitra.
+- **MR &mdash; Raskha (mobile, PR #4, merge `3abc4ab`):** pemilihan montir dirapikan, widget `EmptyState`/`ErrorState`, aksesibilitas, perbaikan warning `chosen`.
+
+**Verifikasi alasan penolakan order (13 Nov):** `POST /api/mitra/orders/{id}/decline` dengan `{"reason": "Jarak terlalu jauh"}` &rarr; tersimpan di `service_status_logs.notes` dan tampil di halaman `/admin/orders/{id}` sebagai &ldquo;Ditolak mitra Budi Santoso: Jarak terlalu jauh&rdquo;.
+
+---
+
+## 6. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
-- [x] **Backend:** Seluruh automated test lulus. &mdash; `php artisan test` pada PHP 8.4.27: **170 test, 170 lulus, 849 assertion**, tanpa skip. Sebelumnya tidak bisa dijalankan karena PHP default mesin pengembang masih 8.2.12; kini memakai binary PHP 8.4 di `C:\Users\HYPE AMD\php-8.4\php.exe` (jalur yang sama dipakai `DEMO.bat` untuk `artisan serve`).
-- [x] **Backend:** Push commit `2d18820` ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`.
+- [x] **Backend:** Seluruh automated test lulus. &mdash; `php artisan test` pada PHP 8.4.27: **158 test, 158 lulus**, tanpa skip. (Turun dari 170 karena test penarikan saldo ikut dihapus bersama fiturnya.) Sebelumnya tidak bisa dijalankan karena PHP default mesin pengembang masih 8.2.12; kini memakai binary PHP 8.4 di `C:\Users\HYPE AMD\php-8.4\php.exe` (jalur yang sama dipakai `DEMO.bat` untuk `artisan serve`).
+- [x] **Backend:** Push commit ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`. `kai/main` = `kai/develop` = `b848040`; tag `vUTS-final` menunjuk ke `b848040`.
 - [x] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`. &mdash; `AppStateProvider.loadProblemTypes()` memanggil `/problem-types`; daftar kendala dirender dari respons server dengan daftar lokal sebagai cadangan offline (Beranda 4 kartu utama, Detail Masalah 5 kartu termasuk "Masalah Lainnya").
 - [x] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional. &mdash; `VehicleRepository` (list/create/update/delete), `AddVehicleScreen` memvalidasi regex plat via `Vehicle.isValidPlate`, menormalkan huruf, dan menolak plat duplikat sebelum submit; foto opsional lewat `photoBytes`.
 - [x] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB. &mdash; tercakup automated test `test/vehicle_plate_test.dart` (regex valid/invalid, normalisasi, penolakan duplikat) dan `test/input_formatter_plat_test.dart`; keduanya lulus. Verifikasi manual UI menyusul saat sesi demo.
