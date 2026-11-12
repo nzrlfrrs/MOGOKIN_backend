@@ -66,9 +66,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/mitra/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
     Route::put('/mitra/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
 
-    // Manajemen Penarikan Saldo Mitra
-    Route::post('/mitra/withdrawals', [\App\Http\Controllers\Api\WithdrawalController::class, 'store']);
-
     // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
     Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
