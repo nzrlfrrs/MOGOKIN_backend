@@ -362,7 +362,11 @@
                                     <span class="badge badge-success" style="font-size: 10px; padding: 2px 6px;">Status Terkini</span>
                                 </div>
                             @endif
-                            @if($log->notes)
+                            @if($log->notes && str_starts_with($log->notes, 'Ditolak mitra'))
+                                <div class="alert alert-warning" style="font-size: 12px; margin-top: 8px; margin-bottom: 0;">
+                                    {{ $log->notes }}
+                                </div>
+                            @elseif($log->notes)
                                 <div style="font-size: 12px; color: var(--color-neutral-600); margin-top: 4px; line-height: 1.4;">
                                     {{ $log->notes }}
                                 </div>
