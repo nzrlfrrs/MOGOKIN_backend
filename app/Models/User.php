@@ -104,8 +104,4 @@ class User extends Authenticatable
         return $this->hasMany(Review::class);
     }
 
-    public function withdrawals()
-    {
-        return $this->hasMany(Withdrawal::class);
-    }
 }
