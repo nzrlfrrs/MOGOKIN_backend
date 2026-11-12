@@ -184,6 +184,20 @@ class MitraOrderController extends Controller
             'activeStatusLog',
         ])->findOrFail($id);
 
+        if (!$order->activeStatusLog) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status aktif pesanan tidak ditemukan.',
+            ], 409);
+        }
+
+        $reason = $validated['reason'] ?? null;
+        $note = "Ditolak mitra {$user->name}";
+        if ($reason !== null && $reason !== '') {
+            $note .= ": {$reason}";
+        }
+        $order->activeStatusLog->update(['notes' => $note]);
+
         Log::info("Mitra [{$user->id}] {$user->name} menolak pesanan [{$order->id}] {$order->service_code}.");
 
         return response()->json([
