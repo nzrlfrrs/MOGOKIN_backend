@@ -208,10 +208,6 @@
                             <span style="color: var(--color-neutral-500);">Order Diterima (Mitra):</span>
                             <span style="font-weight: 800; color: #C2410C;">{{ number_format($user->service_requests_as_mitra_count) }} order</span>
                         </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
-                            <span style="color: var(--color-neutral-500);">Pengajuan Saldo:</span>
-                            <span style="font-weight: 800; color: var(--color-navy);">{{ number_format($user->withdrawals_count) }} kali</span>
-                        </div>
                     @endif
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
                         <span style="color: var(--color-neutral-500);">Total Ulasan Masuk:</span>
