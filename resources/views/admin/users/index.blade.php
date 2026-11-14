@@ -26,7 +26,7 @@
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
             <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; letter-spacing: 0.04em;">Total Pengguna</div>
             <div style="font-size: 24px; font-weight: 800; color: var(--color-navy); margin-top: 6px;">{{ number_format($counts['all'] ?? 0) }}</div>
-            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Seluruh akun terdaftar</div>
+            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">User &amp; Mitra terdaftar</div>
         </div>
         <!-- User/Pengendara -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -39,12 +39,6 @@
             <div style="font-size: 11px; font-weight: 700; color: #C2410C; text-transform: uppercase; letter-spacing: 0.04em;">Mitra Bengkel</div>
             <div style="font-size: 24px; font-weight: 800; color: #C2410C; margin-top: 6px;">{{ number_format($counts['mitra'] ?? 0) }}</div>
             <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Pemilik bengkel resmi</div>
-        </div>
-        <!-- Admin -->
-        <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
-            <div style="font-size: 11px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.04em;">Administrator</div>
-            <div style="font-size: 24px; font-weight: 800; color: #047857; margin-top: 6px;">{{ number_format($counts['admin'] ?? 0) }}</div>
-            <div style="font-size: 11px; color: var(--color-neutral-500); margin-top: 4px;">Staf admin internal</div>
         </div>
         <!-- Nonaktif -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
@@ -77,7 +71,6 @@
                     <option value="">Semua Peran</option>
                     <option value="user" {{ ($currentRole ?? '') === 'user' ? 'selected' : '' }}>User (Pengendara)</option>
                     <option value="mitra" {{ ($currentRole ?? '') === 'mitra' ? 'selected' : '' }}>Mitra Bengkel</option>
-                    <option value="admin" {{ ($currentRole ?? '') === 'admin' ? 'selected' : '' }}>Administrator</option>
                 </select>
             </div>
 
@@ -183,26 +176,24 @@
 
                             <!-- Aksi -->
                             <td style="padding: 16px 20px; text-align: right;">
-                                <div style="display: inline-flex; gap: 6px; align-items: center;">
+                                <div style="display: inline-flex; gap: 8px; align-items: center; justify-content: flex-end;">
                                     <!-- Detail User -->
                                     <a href="{{ route('admin.users.show', $user->id) }}" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--color-neutral-200); background: var(--color-neutral-0); color: var(--color-navy); text-decoration: none; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="Lihat Profil Lengkap">
                                         Detail
                                     </a>
 
                                     <!-- Toggle Status Aktif / Nonaktif -->
-                                    @if(auth()->id() !== $user->id)
-                                        <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" style="display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px;" onsubmit="return confirm('Apakah Anda yakin ingin {{ $user->is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} akun {{ $user->name }}?');">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
-                                            @if($user->is_active)
-                                                <input type="text" name="suspend_reason" placeholder="Alasan suspend…" style="width: 160px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
-                                            @endif
-                                            <button type="submit" style="padding: 6px 10px; border-radius: 8px; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }}; font-size: 12px; font-weight: 600; cursor: pointer;" title="{{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}">
-                                                {{ $user->is_active ? 'Suspend' : 'Aktifkan' }}
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" style="display: inline-flex; align-items: center; gap: 4px;" onsubmit="return confirm('Apakah Anda yakin ingin {{ $user->is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} akun {{ $user->name }}?');">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
+                                        @if($user->is_active)
+                                            <input type="text" name="suspend_reason" placeholder="Alasan suspend…" required style="width: 150px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
+                                        @endif
+                                        <button type="submit" style="padding: 6px 10px; border-radius: 8px; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }}; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;" title="{{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}">
+                                            {{ $user->is_active ? 'Suspend' : 'Aktifkan' }}
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

@@ -60,13 +60,14 @@
         </div>
 
         @if(!$user->is_active && $user->suspend_reason)
-        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 16px 20px; margin-top: 16px;">
-            <div style="font-size: 11px; font-weight: 700; color: #B91C1C; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;">
-                &#9888; Alasan Suspend
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 16px 20px; margin-top: 16px; width: 100%;">
+            <div style="font-size: 11px; font-weight: 700; color: #B91C1C; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Akun Ini Sedang Dinonaktifkan (Suspended)</span>
             </div>
-            <div style="font-size: 13px; color: #991B1B; line-height: 1.5;">&ldquo;{{ $user->suspend_reason }}&rdquo;</div>
-            <div style="font-size: 11px; color: #B91C1C; margin-top: 6px; opacity: 0.85;">
-                Oleh: {{ $user->suspended_by ?? '-' }} &middot; {{ $user->suspended_at ? \Illuminate\Support\Carbon::parse($user->suspended_at)->format('d M Y, H:i') : '-' }}
+            <div style="font-size: 13px; color: #991B1B; line-height: 1.5; font-weight: 600;">&ldquo;{{ $user->suspend_reason }}&rdquo;</div>
+            <div style="font-size: 11px; color: #B91C1C; margin-top: 8px; opacity: 0.9;">
+                Tindakan oleh: <strong>{{ $user->suspended_by ?? 'Admin Sistem' }}</strong> &middot; Waktu: {{ $user->suspended_at ? \Illuminate\Support\Carbon::parse($user->suspended_at)->format('d F Y, H:i') : '-' }} WIB
             </div>
         </div>
         @endif
