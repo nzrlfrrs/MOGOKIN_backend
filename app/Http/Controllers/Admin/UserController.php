@@ -20,10 +20,12 @@ class UserController extends Controller
         $status = $request->query('status');
         $search = $request->query('search');
 
-        $query = User::query()->latest();
+        // Tabel Data Pengguna khusus untuk Pengendara (user) & Mitra Bengkel.
+        // Akun Administrator dikelola terpisah di menu Administrator.
+        $query = User::whereIn('role', ['user', 'mitra'])->latest();
 
         // Filter berdasarkan peran (role)
-        if ($role && in_array($role, ['user', 'mitra', 'admin'])) {
+        if ($role && in_array($role, ['user', 'mitra'])) {
             $query->where('role', $role);
         }
 
@@ -51,14 +53,13 @@ class UserController extends Controller
 
         $users = $query->paginate(10)->withQueryString();
 
-        // Metrik statistik pengguna
+        // Metrik statistik pengguna (khusus user reguler & mitra bengkel)
         $counts = [
-            'all' => User::count(),
+            'all' => User::whereIn('role', ['user', 'mitra'])->count(),
             'user' => User::where('role', 'user')->count(),
             'mitra' => User::where('role', 'mitra')->count(),
-            'admin' => User::where('role', 'admin')->count(),
-            'inactive' => User::where('is_active', false)->count(),
-            'suspended' => User::where('is_active', false)->whereNotNull('suspend_reason')->count(),
+            'inactive' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count(),
+            'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count(),
         ];
 
         return view('admin.users.index', [
