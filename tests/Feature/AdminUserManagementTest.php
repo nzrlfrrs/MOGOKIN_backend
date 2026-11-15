@@ -85,4 +85,17 @@ class AdminUserManagementTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertTrue($admin->fresh()->is_active);
     }
+
+    public function test_admin_sidebar_has_clean_navigation_without_duplicate_pengguna_menu(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $response = $this->actingAs($admin, 'web')->get(route('admin.overview'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Data Pengguna', false);
+        $response->assertSee('Administrator', false);
+        // Pastikan tidak ada menu duplikat 'Pengguna' standalone
+        $response->assertDontSee('<span>Pengguna</span>', false);
+    }
 }

@@ -233,7 +233,7 @@ class AdminVerificationTest extends TestCase
         $responseShow->assertSee('Opsional');
     }
 
-    public function test_pending_verification_displays_30_seconds_sla_countdown_timer()
+    public function test_pending_verification_displays_7_days_sla_countdown_timer()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
         $mitraPending = User::where('email', 'mitra2@mogokin.id')->first();
@@ -241,10 +241,68 @@ class AdminVerificationTest extends TestCase
         $response = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitraPending->id}");
 
         $response->assertStatus(200);
-        $response->assertSee('Target SLA Peninjauan Berkas Cepat:');
-        $response->assertSee('00:30');
-        $response->assertSee('Reset 30 Detik');
+        $response->assertSee('Target SLA Peninjauan Berkas:');
+        $response->assertSee('Hari');
+        $response->assertSee('Reset 7 Hari');
         $response->assertSee('id="sla-progress-bar"', false);
+    }
+
+    public function test_auto_reject_expired_verifications_after_7_days()
+    {
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        // Set created_at ke 8 hari yang lalu (melebihi SLA 7 hari)
+        $verification->created_at = now()->subDays(8);
+        $verification->verification_status = 'pending';
+        $verification->save();
+
+        $this->assertEquals('pending', $verification->fresh()->verification_status);
+
+        // Jalankan auto-reject
+        $count = Verification::autoRejectExpired();
+        $this->assertGreaterThanOrEqual(1, $count);
+
+        $verification->refresh();
+        $this->assertEquals('rejected', $verification->verification_status);
+        $this->assertNotNull($verification->verified_at);
+        $this->assertStringContainsString('SLA 7 hari', $verification->rejection_reason);
+    }
+
+    public function test_auto_reject_triggered_when_admin_visits_verification_page()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        // Set created_at ke 8 hari yang lalu
+        $verification->created_at = now()->subDays(8);
+        $verification->verification_status = 'pending';
+        $verification->save();
+
+        // Kunjungi halaman verifikasi bengkel
+        $response = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$verification->id}");
+        $response->assertStatus(200);
+
+        $verification->refresh();
+        $this->assertEquals('rejected', $verification->verification_status);
+    }
+
+    public function test_artisan_command_auto_rejects_expired_verifications()
+    {
+        $mitra = User::where('email', 'mitra2@mogokin.id')->first();
+        $verification = $mitra->latestVerification;
+
+        $verification->created_at = now()->subDays(9);
+        $verification->verification_status = 'pending';
+        $verification->save();
+
+        $this->artisan('verifications:auto-reject')
+            ->expectsOutputToContain('Berhasil menolak otomatis')
+            ->assertExitCode(0);
+
+        $verification->refresh();
+        $this->assertEquals('rejected', $verification->verification_status);
     }
 
     public function test_bengkel_index_replaces_periksa_berkas_with_inline_modal_preview()

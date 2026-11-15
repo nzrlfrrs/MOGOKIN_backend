@@ -418,6 +418,8 @@
 
         <!-- Navigation Menu -->
         <nav class="sidebar-nav">
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-400); text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 16px 6px;">Menu Utama</div>
+
             <!-- Ringkasan (A02) -->
             <a href="{{ route('admin.overview') }}" class="nav-link-item {{ request()->routeIs('admin.overview') ? 'active' : '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -446,6 +448,8 @@
                 </svg>
                 <span>Transaksi</span>
             </a>
+
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-400); text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 16px 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 6px;">Manajemen Akun</div>
 
             <!-- Data Pengguna (A06) -->
             <a href="{{ route('admin.users.index') }}" class="nav-link-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
