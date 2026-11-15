@@ -23,6 +23,9 @@ class VerificationController extends Controller
      */
     public function index(Request $request)
     {
+        // Auto-reject berkas verifikasi yang melebihi batas SLA 7 hari
+        Verification::autoRejectExpired();
+
         $status = $request->query('status');
         $search = $request->query('search');
 
@@ -61,6 +64,9 @@ class VerificationController extends Controller
      */
     public function show($id)
     {
+        // Auto-reject berkas verifikasi yang melebihi batas SLA 7 hari
+        Verification::autoRejectExpired();
+
         // Cari berdasarkan Verification ID atau User ID mitra
         $verification = Verification::with('user')->find($id);
         if (! $verification) {

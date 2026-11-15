@@ -87,11 +87,25 @@
                     </div>
                     <div>
                         <div style="font-weight: 700; font-size: 14px; color: #78350F; display: flex; align-items: center; gap: 8px;">
-                            <span>Target SLA Peninjauan Berkas Cepat:</span>
-                            <span id="sla-timer-text" style="font-family: monospace; font-size: 18px; font-weight: 800; color: #B45309; background: #FFFFFF; padding: 2px 10px; border-radius: 6px; border: 1px solid #FDE68A;">00:30</span>
+                            <span>Target SLA Peninjauan Berkas:</span>
+                            @php
+                                $slaDuration = 7 * 86400;
+                                $elapsedSeconds = $verification->created_at ? $verification->created_at->diffInSeconds(now()) : 0;
+                                $secondsLeft = max(0, $slaDuration - $elapsedSeconds);
+                                $daysLeft = floor($secondsLeft / 86400);
+                                $hoursLeft = floor(($secondsLeft % 86400) / 3600);
+                                $minutesLeft = floor(($secondsLeft % 3600) / 60);
+                            @endphp
+                            <span id="sla-timer-text" style="font-family: monospace; font-size: 18px; font-weight: 800; color: #B45309; background: #FFFFFF; padding: 2px 10px; border-radius: 6px; border: 1px solid #FDE68A;">
+                                @if($secondsLeft > 0)
+                                    {{ $daysLeft }} Hari {{ $hoursLeft }} Jam {{ $minutesLeft }} Menit
+                                @else
+                                    00:00:00 (Kadaluarsa)
+                                @endif
+                            </span>
                         </div>
                         <div id="sla-subtext" style="font-size: 12px; color: #92400E; margin-top: 2px;">
-                            Batas waktu tinjauan berkas mitra baru. Harap periksa keabsahan KTP &amp; fisik bengkel sebelum mengambil keputusan.
+                            Batas waktu tinjauan berkas mitra baru maksimal 7 hari sejak pengajuan. Sistem akan otomatis menolak jika melewati batas waktu (auto-reject expired).
                         </div>
                     </div>
                 </div>
@@ -101,7 +115,7 @@
                             <polyline points="23 4 23 10 17 10"></polyline>
                             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                         </svg>
-                        Reset 30 Detik
+                        Reset 7 Hari
                     </button>
                 </div>
             </div>
@@ -507,22 +521,39 @@
         }
     }
 
-    // Countdown SLA Peninjauan Berkas 30 Detik
-    let slaRemaining = 30;
+    // Countdown SLA Peninjauan Berkas 7 Hari (Auto-reject Expired)
+    const slaDurationSeconds = 7 * 24 * 60 * 60;
+    const createdAtTimestamp = {{ $verification->created_at ? $verification->created_at->timestamp * 1000 : 'Date.now()' }};
+    const expiresAtTimestamp = createdAtTimestamp + (slaDurationSeconds * 1000);
+
+    let slaRemaining = Math.max(0, Math.floor((expiresAtTimestamp - Date.now()) / 1000));
     let slaInterval = null;
     const slaTimerText = document.getElementById('sla-timer-text');
     const slaProgressBar = document.getElementById('sla-progress-bar');
     const slaSubtext = document.getElementById('sla-subtext');
 
+    function formatSlaDisplay(totalSeconds) {
+        if (totalSeconds <= 0) return "00:00:00 (Kadaluarsa)";
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        if (days > 0) {
+            return `${days} Hari ${hours} Jam ${minutes} Menit`;
+        }
+        const pad = (n) => (n < 10 ? '0' : '') + n;
+        return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+
     function startSlaTimer() {
         if (!slaTimerText) return;
         if (slaInterval) clearInterval(slaInterval);
 
-        slaInterval = setInterval(function() {
-            slaRemaining--;
+        function updateUI() {
             if (slaRemaining <= 0) {
-                clearInterval(slaInterval);
-                slaTimerText.textContent = "00:00";
+                if (slaInterval) clearInterval(slaInterval);
+                slaTimerText.textContent = "00:00:00 (Kadaluarsa)";
                 if (slaProgressBar) {
                     slaProgressBar.style.width = "0%";
                     slaProgressBar.style.background = "var(--color-brand-red)";
@@ -530,23 +561,29 @@
                 slaTimerText.style.color = "var(--color-brand-red)";
                 slaTimerText.style.borderColor = "#FCA5A5";
                 if (slaSubtext) {
-                    slaSubtext.innerHTML = "<strong style='color: var(--color-brand-red);'>⚠️ Batas waktu SLA 30 detik tercapai:</strong> Harap segera tentukan keputusan untuk pengajuan bengkel ini (Setujui atau Tolak).";
+                    slaSubtext.innerHTML = "<strong style='color: var(--color-brand-red);'>⚠️ Batas waktu SLA 7 hari telah kadaluarsa:</strong> Pengajuan bengkel ini otomatis ditolak oleh sistem (auto-reject expired).";
                 }
             } else {
-                const formatted = "00:" + (slaRemaining < 10 ? "0" : "") + slaRemaining;
-                slaTimerText.textContent = formatted;
+                slaTimerText.textContent = formatSlaDisplay(slaRemaining);
                 if (slaProgressBar) {
-                    const percent = (slaRemaining / 30) * 100;
+                    const percent = Math.min(100, Math.max(0, (slaRemaining / slaDurationSeconds) * 100));
                     slaProgressBar.style.width = percent + "%";
                 }
             }
+        }
+
+        updateUI();
+
+        slaInterval = setInterval(function() {
+            slaRemaining--;
+            updateUI();
         }, 1000);
     }
 
     function resetSlaTimer() {
-        slaRemaining = 30;
+        slaRemaining = slaDurationSeconds;
         if (slaTimerText) {
-            slaTimerText.textContent = "00:30";
+            slaTimerText.textContent = "7 Hari 0 Jam 0 Menit";
             slaTimerText.style.color = "#B45309";
             slaTimerText.style.borderColor = "#FDE68A";
         }
@@ -555,7 +592,7 @@
             slaProgressBar.style.background = "#D97706";
         }
         if (slaSubtext) {
-            slaSubtext.textContent = "Batas waktu tinjauan berkas mitra baru. Harap periksa keabsahan KTP & fisik bengkel sebelum mengambil keputusan.";
+            slaSubtext.textContent = "Batas waktu tinjauan berkas mitra baru maksimal 7 hari sejak pengajuan. Sistem akan otomatis menolak jika melewati batas waktu (auto-reject expired).";
         }
         startSlaTimer();
     }
