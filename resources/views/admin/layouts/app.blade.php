@@ -418,7 +418,9 @@
 
         <!-- Navigation Menu -->
         <nav class="sidebar-nav">
-            <!-- 1. Overview (A02) -->
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-400); text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 16px 6px;">Menu Utama</div>
+
+            <!-- Ringkasan (A02) -->
             <a href="{{ route('admin.overview') }}" class="nav-link-item {{ request()->routeIs('admin.overview') ? 'active' : '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="7" height="7"></rect>
@@ -427,16 +429,6 @@
                     <rect x="3" y="14" width="7" height="7"></rect>
                 </svg>
                 <span>Ringkasan</span>
-            </a>
-
-            <a href="{{ route('admin.users.index') }}" class="nav-link-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="9" cy="7" r="4"></circle>
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                </svg>
-                <span>Pengguna</span>
             </a>
 
             <!-- Data Bengkel (A03) -->
@@ -457,7 +449,9 @@
                 <span>Transaksi</span>
             </a>
 
-            <!-- 5. Data Pengguna (A06) -->
+            <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-400); text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 16px 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 6px;">Manajemen Akun</div>
+
+            <!-- Data Pengguna (A06) -->
             <a href="{{ route('admin.users.index') }}" class="nav-link-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -466,6 +460,14 @@
                     <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                 </svg>
                 <span>Data Pengguna</span>
+            </a>
+
+            <!-- Administrator -->
+            <a href="{{ route('admin.administrators.index') }}" class="nav-link-item {{ request()->routeIs('admin.administrators.*') ? 'active' : '' }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Administrator</span>
             </a>
         </nav>
 

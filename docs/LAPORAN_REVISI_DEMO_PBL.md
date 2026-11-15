@@ -2,7 +2,7 @@
 **Proyek:** MOGOKIN (Sistem Layanan Darurat Pengendara Motor Mogok)  
 **ID Tim / Kelas:** PBL-202601-07 / D3 Teknik Informatika POLINES  
 **Tanggal Rilis:** 19 Oktober 2026 &mdash; **diperbarui 13 November 2026**  
-**Commit Hash:** `b848040` (`kai/main` &amp; `kai/develop`, sama di `origin`), tag `vUTS-final`  
+**Commit Hash:** `d4eefa5` (rilis di `kai/main`, tag `vUTS-final`; `kai/develop` menyusul pembaruan dokumen)  
 **Penanggung Jawab Backend:** Jizdan &amp; Ifa (setelah tukar peran 12&ndash;13 Nov); sebelumnya Raskha / Kai  
 **Ditujukan Kepada:** Seluruh Anggota Tim (Mobile Lead: Jizdan, UI/UX Designer, QA Tester, & Dosen Pengampu)
 
@@ -115,7 +115,7 @@ Selain itu, **revisi UTS 4 poin dari Pak Suko** juga sudah ter-merge: (1) simula
 ## 6. Checklist Integrasi Tim Pengembang
 - [x] **Backend:** Migrasi fresh PostgreSQL & Seed sukses dijalankan.
 - [x] **Backend:** Seluruh automated test lulus. &mdash; `php artisan test` pada PHP 8.4.27: **158 test, 158 lulus**, tanpa skip. (Turun dari 170 karena test penarikan saldo ikut dihapus bersama fiturnya.) Sebelumnya tidak bisa dijalankan karena PHP default mesin pengembang masih 8.2.12; kini memakai binary PHP 8.4 di `C:\Users\HYPE AMD\php-8.4\php.exe` (jalur yang sama dipakai `DEMO.bat` untuk `artisan serve`).
-- [x] **Backend:** Push commit ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`. `kai/main` = `kai/develop` = `b848040`; tag `vUTS-final` menunjuk ke `b848040`.
+- [x] **Backend:** Push commit ke Gitea kampus (`kai`) dan GitHub (`origin`), di branch `main` &amp; `develop`. `kai/main` = `d4eefa5`; tag `vUTS-final` menunjuk ke `d4eefa5`. `kai/develop` bisa lebih maju untuk pembaruan dokumen saja.
 - [x] **Mobile Flutter (Jizdan):** Sambungkan dropdown masalah ke endpoint `GET /api/problem-types`. &mdash; `AppStateProvider.loadProblemTypes()` memanggil `/problem-types`; daftar kendala dirender dari respons server dengan daftar lokal sebagai cadangan offline (Beranda 4 kartu utama, Detail Masalah 5 kartu termasuk "Masalah Lainnya").
 - [x] **Mobile Flutter (Jizdan):** Sambungkan modul form kendaraan ke `apiResource /api/vehicles` dengan penanganan plat unik & foto opsional. &mdash; `VehicleRepository` (list/create/update/delete), `AddVehicleScreen` memvalidasi regex plat via `Vehicle.isValidPlate`, menormalkan huruf, dan menolak plat duplikat sebelum submit; foto opsional lewat `photoBytes`.
 - [x] **UI/UX & Tester:** Uji coba skenario input plat nomor yang salah/duplikat dan verifikasi bengkel tanpa berkas NIB. &mdash; tercakup automated test `test/vehicle_plate_test.dart` (regex valid/invalid, normalisasi, penolakan duplikat) dan `test/input_formatter_plat_test.dart`; keduanya lulus. Verifikasi manual UI menyusul saat sesi demo.

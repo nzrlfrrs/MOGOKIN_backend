@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->redirectTo(
-            guests: '/admin/login',
+            guests: fn (Request $request) => ($request->is('api/*') || $request->expectsJson()) ? null : '/admin/login',
             users: '/admin/overview'
         );
     })

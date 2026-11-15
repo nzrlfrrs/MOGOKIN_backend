@@ -16,10 +16,24 @@ class EnsureUserIsAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user()) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated.',
+                ], 401);
+            }
+
             return redirect()->guest(route('admin.login'));
         }
 
         if ($request->user()->role !== 'admin') {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Endpoint ini khusus administrator.',
+                ], 403);
+            }
+
             abort(403, 'Akses ditolak. Halaman ini khusus administrator.');
         }
 
