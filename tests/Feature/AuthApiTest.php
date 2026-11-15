@@ -464,7 +464,7 @@ class AuthApiTest extends TestCase
             'code' => '000000',
         ]);
 
-        $response->assertStatus(422)
+        $response->assertStatus(401)
             ->assertJson([
                 'success' => false,
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
@@ -479,10 +479,32 @@ class AuthApiTest extends TestCase
             'code' => '123456',
         ]);
 
-        $response->assertStatus(422)
+        $response->assertStatus(401)
             ->assertJson([
                 'success' => false,
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
+            ]);
+    }
+
+    public function test_unauthenticated_api_request_without_json_header_returns_401()
+    {
+        $response = $this->get('/api/profile');
+
+        $response->assertStatus(401)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ]);
+    }
+
+    public function test_unauthenticated_admin_api_endpoint_returns_401()
+    {
+        $response = $this->get('/api/admin/montir-sebaran');
+
+        $response->assertStatus(401)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Unauthenticated.',
             ]);
     }
 

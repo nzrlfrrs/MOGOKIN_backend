@@ -527,7 +527,7 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
-            ], 422);
+            ], 401);
         }
 
         // Cek apakah kode cocok
@@ -542,7 +542,7 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
-            ], 422);
+            ], 401);
         }
 
         // Hapus kode OTP yang berhasil digunakan
