@@ -79,9 +79,49 @@
             background-color: var(--color-neutral-0);
         }
 
+        .input-control::placeholder {
+            color: var(--color-neutral-500);
+            opacity: 0.7;
+        }
+
         .input-control:focus {
             border-color: var(--color-navy);
             box-shadow: 0 0 0 3px rgba(11, 27, 51, 0.1);
+        }
+
+        .password-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .password-input-wrapper .input-control {
+            padding-right: 46px;
+        }
+
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            background: transparent;
+            border: none;
+            padding: 6px;
+            cursor: pointer;
+            color: var(--color-neutral-500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .toggle-password-btn:hover {
+            color: var(--color-navy);
+            background-color: var(--color-neutral-100);
+        }
+
+        .toggle-password-btn:focus-visible {
+            outline: 2px solid var(--color-navy);
         }
 
         .btn-submit {
@@ -191,7 +231,19 @@
                 <!-- Kata Sandi -->
                 <div style="margin-bottom: 24px;">
                     <label for="password" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">Kata Sandi</label>
-                    <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••" class="input-control">
+                    <div class="password-input-wrapper">
+                        <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••" class="input-control">
+                        <button type="button" id="btn-toggle-password" class="toggle-password-btn" onclick="toggleAdminPassword()" aria-label="Lihat atau sembunyikan kata sandi">
+                            <svg id="eye-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg id="eye-closed-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Ingat Saya -->
@@ -217,5 +269,24 @@
             </div>
         </div>
     </div>
+
+    <script>
+        function toggleAdminPassword() {
+            const passwordInput = document.getElementById('password');
+            const eyeOpen = document.getElementById('eye-open-icon');
+            const eyeClosed = document.getElementById('eye-closed-icon');
+            if (!passwordInput) return;
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                if (eyeOpen) eyeOpen.style.display = 'none';
+                if (eyeClosed) eyeClosed.style.display = 'block';
+            } else {
+                passwordInput.type = 'password';
+                if (eyeOpen) eyeOpen.style.display = 'block';
+                if (eyeClosed) eyeClosed.style.display = 'none';
+            }
+        }
+    </script>
 </body>
 </html>
