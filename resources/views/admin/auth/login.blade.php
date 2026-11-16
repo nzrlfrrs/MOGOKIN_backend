@@ -79,6 +79,11 @@
             background-color: var(--color-neutral-0);
         }
 
+        .input-control::placeholder {
+            color: var(--color-neutral-500);
+            opacity: 0.7;
+        }
+
         .input-control:focus {
             border-color: var(--color-navy);
             box-shadow: 0 0 0 3px rgba(11, 27, 51, 0.1);
