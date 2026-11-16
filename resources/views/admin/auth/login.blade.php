@@ -89,6 +89,41 @@
             box-shadow: 0 0 0 3px rgba(11, 27, 51, 0.1);
         }
 
+        .password-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .password-input-wrapper .input-control {
+            padding-right: 46px;
+        }
+
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            background: transparent;
+            border: none;
+            padding: 6px;
+            cursor: pointer;
+            color: var(--color-neutral-500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .toggle-password-btn:hover {
+            color: var(--color-navy);
+            background-color: var(--color-neutral-100);
+        }
+
+        .toggle-password-btn:focus-visible {
+            outline: 2px solid var(--color-navy);
+        }
+
         .btn-submit {
             width: 100%;
             padding: 14px 20px;
@@ -198,7 +233,7 @@
                     <label for="password" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">Kata Sandi</label>
                     <div class="password-input-wrapper">
                         <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••" class="input-control">
-                        <button type="button" id="btn-toggle-password" onclick="toggleAdminPassword()" aria-label="Lihat atau sembunyikan kata sandi">
+                        <button type="button" id="btn-toggle-password" class="toggle-password-btn" onclick="toggleAdminPassword()" aria-label="Lihat atau sembunyikan kata sandi">
                             <svg id="eye-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                 <circle cx="12" cy="12" r="3"></circle>
