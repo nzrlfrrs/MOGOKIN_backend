@@ -27,6 +27,18 @@ class AdminAuthWebTest extends TestCase
         $response->assertSee('Masuk ke Portal Internal');
     }
 
+    public function test_admin_login_form_renders_placeholders_and_password_toggle()
+    {
+        $response = $this->get('/admin/login');
+
+        $response->assertStatus(200);
+        $response->assertSee('placeholder="admin@mogokin.id"', false);
+        $response->assertSee('placeholder="••••••••"', false);
+        $response->assertSee('btn-toggle-password');
+        $response->assertSee('toggleAdminPassword');
+        $response->assertSee('toggle-password-btn');
+    }
+
     public function test_guest_accessing_admin_overview_is_redirected_to_admin_login()
     {
         $response = $this->get('/admin/overview');
