@@ -74,6 +74,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
     Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
 
+    // Chat 2 Arah Pengendara <-> Montir
+    Route::get('/messages', [\App\Http\Controllers\Api\MessageController::class, 'conversations']);
+    Route::get('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'indexByOrder']);
+    Route::post('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'store']);
+
     // Alur Pesanan Mitra / Montir (Pencarian, Penerimaan, Status, Inspeksi, Pendapatan)
     Route::prefix('mitra/orders')->group(function () {
         Route::get('nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
