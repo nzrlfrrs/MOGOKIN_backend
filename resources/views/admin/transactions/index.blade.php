@@ -64,6 +64,8 @@
             <!-- Tombol Filter -->
             <div style="display: flex; gap: 8px;">
                 <button type="submit" class="btn btn-navy" style="padding: 8px 16px;">Terapkan</button>
+                <a href="{{ route('admin.transaksi.export-csv', request()->query()) }}" class="btn btn-outline" style="padding: 8px 12px;" target="_blank" rel="noopener">Export CSV</a>
+                <a href="{{ route('admin.transaksi.print', request()->query()) }}" class="btn btn-outline" style="padding: 8px 12px;" target="_blank" rel="noopener">Cetak / PDF</a>
                 @if($status || $method || $mitraId || $startDate || $endDate || $search)
                     <a href="{{ route('admin.transaksi.index') }}" class="btn btn-outline" style="padding: 8px 12px;">Reset</a>
                 @endif
@@ -83,7 +85,7 @@
         </div>
     @endif
 
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
         <!-- Total Nominal -->
         <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 14px; padding: 18px 20px;">
             <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; letter-spacing: 0.04em;">Total Transaksi Terfilter</div>
