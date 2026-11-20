@@ -37,6 +37,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Modul A04: Transaksi & Rekonsiliasi Finansial
         Route::get('/transaksi', [\App\Http\Controllers\Admin\TransactionController::class, 'index'])->name('transaksi.index');
+        Route::get('/transaksi/export-csv', [\App\Http\Controllers\Admin\TransactionController::class, 'exportCsv'])->name('transaksi.export-csv');
+        Route::get('/transaksi/print', [\App\Http\Controllers\Admin\TransactionController::class, 'printReport'])->name('transaksi.print');
 
         // Modul A05: Detail Order & Timeline
         Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->name('orders.show');
