@@ -84,25 +84,23 @@ class TransactionController extends Controller
                 'Pendapatan Mitra (90%)',
             ], ',', '"', '');
 
-            $query->chunkById(500, function ($payments) use ($output) {
-                foreach ($payments as $payment) {
-                    $serviceRequest = $payment->serviceRequest;
-                    $rider = $serviceRequest?->user;
-                    $mitra = $serviceRequest?->mitra;
+            foreach ($query->cursor() as $payment) {
+                $serviceRequest = $payment->serviceRequest;
+                $rider = $serviceRequest?->user;
+                $mitra = $serviceRequest?->mitra;
 
-                    fputcsv($output, [
-                        $this->spreadsheetSafeValue($serviceRequest?->service_code ?? '-'),
-                        $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
-                        $this->spreadsheetSafeValue($rider?->name ?? '-'),
-                        $this->spreadsheetSafeValue($mitra?->workshop_name ?: ($mitra?->name ?? '-')),
-                        $payment->payment_method,
-                        $payment->payment_status,
-                        $payment->amount,
-                        $payment->platform_fee,
-                        $payment->mitra_earnings,
-                    ], ',', '"', '');
-                }
-            });
+                fputcsv($output, [
+                    $this->spreadsheetSafeValue($serviceRequest?->service_code ?? '-'),
+                    $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
+                    $this->spreadsheetSafeValue($rider?->name ?? '-'),
+                    $this->spreadsheetSafeValue($mitra?->workshop_name ?: ($mitra?->name ?? '-')),
+                    $payment->payment_method,
+                    $payment->payment_status,
+                    $payment->amount,
+                    $payment->platform_fee,
+                    $payment->mitra_earnings,
+                ], ',', '"', '');
+            }
 
             fclose($output);
         }, 'transaksi-' . now('Asia/Jakarta')->format('Ymd-His') . '.csv', [
