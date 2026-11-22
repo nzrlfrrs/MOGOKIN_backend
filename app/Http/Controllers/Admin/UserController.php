@@ -110,13 +110,17 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun admin Anda sendiri.');
         }
 
-        $newState = $request->input('is_active');
-        $isActive = is_scalar($newState)
-            ? filter_var($newState, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
-            : null;
+        if ($request->has('is_active')) {
+            $newState = $request->input('is_active');
+            $isActive = is_scalar($newState)
+                ? filter_var($newState, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
 
-        if ($isActive === null) {
-            return back()->withErrors(['is_active' => 'Status akun tidak valid.']);
+            if ($isActive === null) {
+                return back()->withErrors(['is_active' => 'Status akun tidak valid.']);
+            }
+        } else {
+            $isActive = !(bool) $user->is_active;
         }
 
         if (!$isActive) {
@@ -136,7 +140,8 @@ class UserController extends Controller
 
             Log::info("Admin [ID: " . Auth::id() . "] mensuspend user [ID: {$user->id}] alasan: {$suspendReason}");
 
-            return back()->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
+            return redirect()->back(fallback: route('admin.users.show', $user->id))
+                ->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
         }
 
         // Aktifkan kembali
@@ -148,7 +153,8 @@ class UserController extends Controller
 
         Log::info("Admin [ID: " . Auth::id() . "] mengaktifkan kembali user [ID: {$user->id}].");
 
-        return back()->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
+        return redirect()->back(fallback: route('admin.users.show', $user->id))
+            ->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
     }
 
     /**

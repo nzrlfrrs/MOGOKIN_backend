@@ -62,7 +62,7 @@
     </div>
 
     <!-- 6 Metric Cards Grid -->
-    <div class="metrics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+    <div class="metrics-grid">
         <!-- Card 1: Montir Siaga -->
         <div class="metric-card">
             <div style="display: flex; justify-content: space-between; align-items: center;">
