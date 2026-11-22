@@ -293,7 +293,7 @@ class ServiceRequestApiTest extends TestCase
                 'payment_method' => 'cash',
             ]);
 
-        $response->assertStatus(200)
+        $response->assertStatus(201)
             ->assertJson([
                 'success' => true,
                 'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
@@ -393,16 +393,20 @@ class ServiceRequestApiTest extends TestCase
             'notes' => 'Menunggu pembayaran.',
         ]);
 
-        // Pembayaran pertama berhasil
+        // Pembayaran pertama berhasil (201 Created)
         $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris'])
-            ->assertStatus(200);
+            ->assertStatus(201);
 
-        // Pembayaran kedua ditolak
+        // Pembayaran kedua ditolak (409 Conflict)
         $resDuplicate = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris']);
 
-        $resDuplicate->assertStatus(422);
+        $resDuplicate->assertStatus(409)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Pesanan ini sudah dibayar sebelumnya.',
+            ]);
     }
 
     public function test_review_only_allowed_after_order_is_complete()
@@ -519,17 +523,39 @@ class ServiceRequestApiTest extends TestCase
                 'comment' => 'Bagus dan cepat.',
             ])->assertStatus(201);
 
-        // Review kedua ditolak
+        // Review kedua ditolak (409 Conflict)
         $resDuplicate = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson("/api/service-requests/{$order->id}/review", [
                 'rating' => 5,
                 'comment' => 'Ulasan kedua.',
             ]);
 
-        $resDuplicate->assertStatus(422)
+        $resDuplicate->assertStatus(409)
             ->assertJson([
                 'success' => false,
                 'message' => 'Anda sudah memberikan ulasan untuk pesanan ini sebelumnya.',
+            ]);
+    }
+
+    public function test_malformed_json_payload_returns_400_bad_request()
+    {
+        $response = $this->call(
+            'POST',
+            '/api/login',
+            [],
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+            ],
+            '{"invalid_json": '
+        );
+
+        $response->assertStatus(400)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Format payload JSON tidak valid atau rusak.',
             ]);
     }
 }

@@ -68,20 +68,7 @@ class ServiceRequestController extends Controller
             ], 403);
         }
 
-        // 2. Generate kode pesanan unik dengan format MGN-YYYYMMDD-XXXX
-        $todayStr = now()->format('Ymd');
-        $prefix = "MGN-{$todayStr}-";
-        $latestToday = ServiceRequest::where('service_code', 'like', "{$prefix}%")
-            ->orderBy('id', 'desc')
-            ->first();
-
-        $sequence = 1;
-        if ($latestToday && preg_match('/-(\d{4})$/', $latestToday->service_code, $matches)) {
-            $sequence = (int) $matches[1] + 1;
-        }
-        $serviceCode = sprintf('%s%04d', $prefix, $sequence);
-
-        // 3. Simpan foto kendala (opsional)
+        // 2. Simpan foto kendala (opsional)
         $photoPath = null;
         if ($request->hasFile('problem_photo')) {
             $file = $request->file('problem_photo');
@@ -91,8 +78,23 @@ class ServiceRequestController extends Controller
             $photoPath = $request->problem_photo;
         }
 
-        // 4. Database Transaction: Insert order + Log status pertama 'mencari_montir'
-        $serviceRequest = DB::transaction(function () use ($user, $vehicle, $request, $serviceCode, $photoPath) {
+        // 3. Database Transaction: Generate sequence aman race condition + Insert order + Log status pertama
+        $serviceRequest = DB::transaction(function () use ($user, $vehicle, $request, $photoPath) {
+            $todayStr = now()->format('Ymd');
+            $prefix = "MGN-{$todayStr}-";
+
+            // Kunci baris terakhir hari ini dengan lockForUpdate untuk mencegah nomor urut bentrok
+            $latestToday = ServiceRequest::where('service_code', 'like', "{$prefix}%")
+                ->orderBy('id', 'desc')
+                ->lockForUpdate()
+                ->first();
+
+            $sequence = 1;
+            if ($latestToday && preg_match('/-(\d{4})$/', $latestToday->service_code, $matches)) {
+                $sequence = (int) $matches[1] + 1;
+            }
+            $serviceCode = sprintf('%s%04d', $prefix, $sequence);
+
             $order = ServiceRequest::create([
                 'service_code' => $serviceCode,
                 'user_id' => $user->id,
@@ -172,40 +174,6 @@ class ServiceRequestController extends Controller
     public function storePayment(StorePaymentRequest $request, $id)
     {
         $user = $request->user();
-        $order = ServiceRequest::with(['activeStatusLog', 'payment'])->findOrFail($id);
-
-        // Otorisasi: hanya pemilik pesanan (pelanggan) yang berhak bayar
-        if ($order->user_id !== $user->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak memiliki hak akses untuk melakukan pembayaran pesanan ini.',
-            ], 403);
-        }
-
-        // Validasi: Status harus menunggu_pembayaran
-        $currentStatus = $order->activeStatusLog?->status;
-        if ($currentStatus !== 'menunggu_pembayaran') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pembayaran hanya dapat dilakukan saat pesanan berada dalam status menunggu pembayaran.',
-            ], 422);
-        }
-
-        // Validasi: Total tagihan harus > 0
-        if ((float) $order->total_amount <= 0) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Total tagihan belum ditentukan atau bernilai 0.',
-            ], 422);
-        }
-
-        // Validasi: Cegah pembayaran ganda
-        if ($order->payment()->exists()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan ini sudah dibayar sebelumnya.',
-            ], 422);
-        }
 
         // Normalisasi metode bayar (cash -> tunai agar sesuai check constraint database)
         $method = strtolower($request->payment_method);
@@ -213,10 +181,60 @@ class ServiceRequestController extends Controller
             $method = 'tunai';
         }
 
-        $totalAmount = (float) $order->total_amount;
-        $split = FinancialService::splitPayment($totalAmount);
+        $result = DB::transaction(function () use ($id, $user, $method) {
+            // Kunci baris order dengan lockForUpdate untuk mencegah race condition double-submit paralel
+            $order = ServiceRequest::with(['activeStatusLog', 'payment'])
+                ->lockForUpdate()
+                ->findOrFail($id);
 
-        $payment = DB::transaction(function () use ($order, $method, $split) {
+            // Otorisasi: hanya pemilik pesanan (pelanggan) yang berhak bayar
+            if ($order->user_id !== $user->id) {
+                return [
+                    'status' => 403,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Anda tidak memiliki hak akses untuk melakukan pembayaran pesanan ini.',
+                    ],
+                ];
+            }
+
+            // Validasi: Cegah pembayaran ganda (409 Conflict jika sudah dibayar)
+            if ($order->payment()->exists()) {
+                return [
+                    'status' => 409,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Pesanan ini sudah dibayar sebelumnya.',
+                    ],
+                ];
+            }
+
+            // Validasi: Status harus menunggu_pembayaran
+            $currentStatus = $order->activeStatusLog?->status;
+            if ($currentStatus !== 'menunggu_pembayaran') {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Pembayaran hanya dapat dilakukan saat pesanan berada dalam status menunggu pembayaran.',
+                    ],
+                ];
+            }
+
+            // Validasi: Total tagihan harus > 0
+            if ((float) $order->total_amount <= 0) {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Total tagihan belum ditentukan atau bernilai 0.',
+                    ],
+                ];
+            }
+
+            $totalAmount = (float) $order->total_amount;
+            $split = FinancialService::splitPayment($totalAmount);
+
             $paymentRecord = Payment::create([
                 'service_request_id' => $order->id,
                 'payment_method' => $method,
@@ -241,14 +259,17 @@ class ServiceRequestController extends Controller
                 'notes' => 'Pembayaran lunas via ' . strtoupper($method) . '. Pesanan servis telah selesai.',
             ]);
 
-            return $paymentRecord;
+            return [
+                'status' => 201,
+                'response' => [
+                    'success' => true,
+                    'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
+                    'data' => $paymentRecord,
+                ],
+            ];
         });
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
-            'data' => $payment,
-        ], 200);
+        return response()->json($result['response'], $result['status']);
     }
 
     /**
@@ -276,12 +297,12 @@ class ServiceRequestController extends Controller
             ], 422);
         }
 
-        // Validasi: Maksimal 1 ulasan per order
+        // Validasi: Maksimal 1 ulasan per order (409 Conflict jika sudah diulas)
         if ($order->review()->exists()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda sudah memberikan ulasan untuk pesanan ini sebelumnya.',
-            ], 422);
+            ], 409);
         }
 
         $review = Review::create([
