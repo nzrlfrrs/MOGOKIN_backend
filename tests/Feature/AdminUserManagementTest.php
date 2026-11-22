@@ -82,7 +82,7 @@ class AdminUserManagementTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->patch(route('admin.users.toggle-status', $admin->id));
 
-        $response->assertSessionHas('error');
+        $response->assertNotFound();
         $this->assertTrue($admin->fresh()->is_active);
     }
 

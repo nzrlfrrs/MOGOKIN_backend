@@ -75,7 +75,7 @@
         <!-- Tombol Aksi Cepat -->
         <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
             @if(auth()->id() !== $user->id)
-                <form action="{{ route('admin.users.toggle', $user->id) }}" method="POST" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" onsubmit="return confirm('Yakin ingin mengubah status akun ini?');">
+                <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" onsubmit="return confirm('Yakin ingin mengubah status akun ini?');">
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">

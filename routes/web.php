@@ -25,7 +25,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{id}', [AdminUserController::class, 'show'])->name('users.show');
-        Route::patch('/users/{id}/toggle', [AdminUserController::class, 'toggleActive'])->name('users.toggle');
 
         // Modul A03: Data Bengkel Mitra (Fleksibel: Profil, Verifikasi, & Transaksi)
         Route::get('/bengkel', [\App\Http\Controllers\Admin\VerificationController::class, 'index'])->name('bengkel.index');
