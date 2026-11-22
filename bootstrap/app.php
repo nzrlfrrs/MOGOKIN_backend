@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
             guests: fn (Request $request) => ($request->is('api/*') || $request->expectsJson()) ? null : '/admin/login',
             users: '/admin/overview'
         );
+
+        $middleware->api(prepend: [
+            \App\Http\Middleware\ValidateJsonPayload::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -44,6 +48,24 @@ return Application::configure(basePath: dirname(__DIR__))
                     'success' => false,
                     'message' => 'Route tidak ditemukan.',
                 ], 404);
+            }
+        });
+
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\BadRequestHttpException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format payload JSON tidak valid atau rusak.',
+                ], 400);
+            }
+        });
+
+        $exceptions->render(function (\JsonException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format payload JSON tidak valid atau rusak.',
+                ], 400);
             }
         });
     })->create();
