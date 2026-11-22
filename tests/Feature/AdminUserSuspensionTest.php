@@ -57,7 +57,7 @@ class AdminUserSuspensionTest extends TestCase
 
         $this->actingAs($admin, 'web')
             ->from("/admin/users/{$user->id}")
-            ->patch("/admin/users/{$user->id}/toggle", [
+            ->patch("/admin/users/{$user->id}/toggle-status", [
                 'is_active' => 0,
                 'suspend_reason' => '',
             ])
@@ -74,7 +74,7 @@ class AdminUserSuspensionTest extends TestCase
         $reason = 'Akun melanggar ketentuan layanan.';
 
         $this->actingAs($admin, 'web')
-            ->patch("/admin/users/{$user->id}/toggle", [
+            ->patch("/admin/users/{$user->id}/toggle-status", [
                 'is_active' => 0,
                 'suspend_reason' => $reason,
             ])
@@ -100,7 +100,7 @@ class AdminUserSuspensionTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'web')
-            ->patch("/admin/users/{$user->id}/toggle", ['is_active' => 1])
+            ->patch("/admin/users/{$user->id}/toggle-status", ['is_active' => 1])
             ->assertRedirect("/admin/users/{$user->id}");
 
         $user->refresh();
@@ -108,6 +108,29 @@ class AdminUserSuspensionTest extends TestCase
         $this->assertNull($user->suspend_reason);
         $this->assertNull($user->suspended_by);
         $this->assertNull($user->suspended_at);
+    }
+
+    public function test_toggle_status_accepts_boolean_and_string_active_values(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+
+        foreach (['1', 1, true, 'true'] as $activeValue) {
+            $user->update([
+                'is_active' => false,
+                'suspend_reason' => 'Alasan sebelumnya',
+                'suspended_by' => $admin->name,
+                'suspended_at' => now(),
+            ]);
+
+            $this->actingAs($admin, 'web')
+                ->patch("/admin/users/{$user->id}/toggle-status", [
+                    'is_active' => $activeValue,
+                ])
+                ->assertRedirect();
+
+            $this->assertTrue($user->fresh()->is_active);
+        }
     }
 
     public function test_admin_accounts_cannot_be_suspended_through_user_management(): void
@@ -119,7 +142,7 @@ class AdminUserSuspensionTest extends TestCase
             ->assertNotFound();
 
         $this->actingAs($admin, 'web')
-            ->patch("/admin/users/{$admin->id}/toggle", [
+            ->patch("/admin/users/{$admin->id}/toggle-status", [
                 'is_active' => 0,
                 'suspend_reason' => 'Testing',
             ])
