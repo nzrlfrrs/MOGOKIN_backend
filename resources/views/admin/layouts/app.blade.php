@@ -95,7 +95,12 @@
             font-weight: 500;
             font-size: 14px;
             position: relative;
-            transition: all 0.15s ease;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .nav-link-item:focus-visible {
+            outline: 2px solid #FFFFFF;
+            outline-offset: -2px;
         }
 
         .nav-link-item:hover {
@@ -150,6 +155,18 @@
             max-width: 1440px;
             width: 100%;
             margin: 0 auto;
+            animation: adminContentFadeIn 0.18s ease-out;
+        }
+
+        @keyframes adminContentFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         /* Badges */
@@ -216,6 +233,7 @@
             border-bottom: 1px solid var(--color-neutral-200);
             color: var(--color-neutral-700);
             vertical-align: middle;
+            transition: background-color 0.12s ease;
         }
 
         .admin-table tr:last-child td {
@@ -237,8 +255,15 @@
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
             border: none;
+        }
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .btn:focus-visible {
+            outline: 2px solid var(--color-navy);
+            outline-offset: 2px;
         }
         .btn-navy {
             background-color: var(--color-navy);
@@ -280,6 +305,12 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(11, 27, 51, 0.08);
+            border-color: var(--color-neutral-300);
         }
         .metric-label {
             font-size: 13px;
@@ -329,7 +360,7 @@
             background-color: var(--color-neutral-0);
             border: 1px solid var(--color-neutral-200);
             text-decoration: none;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
             cursor: pointer;
             user-select: none;
@@ -339,6 +370,15 @@
             background-color: var(--color-neutral-100);
             border-color: var(--color-neutral-300);
             color: var(--color-navy);
+        }
+
+        .pagination-btn:active:not(.disabled) {
+            transform: translateY(1px);
+        }
+
+        .pagination-btn:focus-visible {
+            outline: 2px solid var(--color-navy);
+            outline-offset: 2px;
         }
 
         .pagination-btn.disabled {
@@ -364,7 +404,7 @@
             background-color: var(--color-neutral-0);
             border: 1px solid var(--color-neutral-200);
             text-decoration: none;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
             user-select: none;
         }
@@ -373,6 +413,15 @@
             background-color: var(--color-neutral-100);
             border-color: var(--color-neutral-300);
             color: var(--color-navy);
+        }
+
+        .pagination-num:active:not(.active) {
+            transform: translateY(1px);
+        }
+
+        .pagination-num:focus-visible {
+            outline: 2px solid var(--color-navy);
+            outline-offset: 2px;
         }
 
         .pagination-num.active {
@@ -395,6 +444,39 @@
             font-weight: 600;
         }
 
+        /* Flash Alerts & Modals Micro-Interactions */
+        .flash-alert {
+            animation: flashAlertSlide 0.2s ease-out;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        @keyframes flashAlertSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-preview-backdrop > div,
+        #reject-form-modal > div {
+            animation: modalDialogPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalDialogPop {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
         /* Fallback pencegah SVG membesar jika ada pagination default bawaan */
         nav[role="navigation"] svg {
             width: 14px !important;
@@ -403,6 +485,32 @@
             max-height: 14px !important;
             display: inline-block !important;
             vertical-align: middle !important;
+        }
+
+        /* Aksesibilitas: Matikan animasi & transisi saat user memilih preferensi reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+
+            .admin-content,
+            .flash-alert,
+            .modal-preview-backdrop > div,
+            #reject-form-modal > div {
+                animation: none !important;
+            }
+
+            .metric-card:hover,
+            .btn:active,
+            .pagination-btn:active,
+            .pagination-num:active {
+                transform: none !important;
+            }
         }
     </style>
 </head>
@@ -517,7 +625,7 @@
         <main class="admin-content">
             <!-- Flash Message -->
             @if(session('success'))
-                <div style="background-color: var(--color-green-bg); border: 1px solid #BBF7D0; color: #166534; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+                <div class="flash-alert flash-alert-success" style="background-color: var(--color-green-bg); border: 1px solid #BBF7D0; color: #166534; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
                     <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                     </svg>
@@ -526,7 +634,7 @@
             @endif
 
             @if(session('error'))
-                <div style="background-color: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+                <div class="flash-alert flash-alert-danger" style="background-color: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 12px 18px; border-radius: 12px; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
                     <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                     </svg>
