@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OtpVerificationMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Carbon\Carbon;
@@ -654,11 +655,15 @@ class AuthController extends Controller
         // Catat di log server (infrastruktur yang sama dengan requestOtp)
         Log::info("MOGOKIN Reset Password OTP Code for [{$user->email}]: {$code} (berlaku 10 menit)");
 
-        // Kirim email via Laravel Mailer
+        // Kirim email HTML yang sama dengan alur OTP login.
         try {
-            Mail::raw("Halo {$user->name},\n\nKode verifikasi reset sandi MOGOKIN Anda adalah: {$code}\n\nKode ini berlaku selama 10 menit. Jangan berikan kode ini kepada siapa pun.", function ($message) use ($user) {
-                $message->to($user->email)->subject('Kode Reset Sandi MOGOKIN');
-            });
+            Mail::send(new OtpVerificationMail(
+                $code,
+                $user->name,
+                $user->email,
+                'password_reset',
+                10
+            ));
         } catch (\Throwable $e) {
             Log::warning("Gagal mengirim email OTP reset password: " . $e->getMessage());
         }

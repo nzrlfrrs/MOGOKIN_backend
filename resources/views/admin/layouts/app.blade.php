@@ -65,14 +65,16 @@
             bottom: 0;
             left: 0;
             z-index: 40;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .sidebar-brand {
             height: 64px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
-            padding: 0 24px;
+            padding: 0 20px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
 
@@ -134,6 +136,7 @@
             flex-direction: column;
             background-color: var(--color-neutral-50);
             width: calc(100% - 240px);
+            transition: margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1), width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .admin-topbar {
@@ -487,6 +490,132 @@
             vertical-align: middle !important;
         }
 
+        /* Drawer Backdrop */
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(11, 27, 51, 0.45);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            z-index: 45;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .sidebar-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Hamburger Button & Drawer Close Button */
+        .sidebar-toggle-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            border: 1px solid var(--color-neutral-200);
+            background-color: var(--color-neutral-0);
+            color: var(--color-navy);
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+        }
+
+        .sidebar-toggle-btn:hover {
+            background-color: var(--color-neutral-100);
+            border-color: var(--color-neutral-300);
+        }
+
+        .sidebar-toggle-btn:active {
+            transform: translateY(1px);
+        }
+
+        .sidebar-toggle-btn:focus-visible {
+            outline: 2px solid var(--color-navy);
+            outline-offset: 2px;
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--color-neutral-300);
+            cursor: pointer;
+            padding: 0;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .sidebar-close-btn:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+        }
+
+        .sidebar-close-btn:focus-visible {
+            outline: 2px solid #FFFFFF;
+            outline-offset: -2px;
+        }
+
+        /* Metrics Grid Responsiveness */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        /* Responsive Drawer Layout (<= 1024px) */
+        @media (max-width: 1024px) {
+            .admin-sidebar {
+                transform: translateX(-100%);
+                box-shadow: 0 0 24px rgba(0, 0, 0, 0.3);
+                z-index: 50;
+            }
+
+            .admin-sidebar.open {
+                transform: translateX(0);
+            }
+
+            .admin-main {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .admin-topbar {
+                padding: 0 16px;
+            }
+
+            .admin-content {
+                padding: 16px;
+            }
+
+            .sidebar-toggle-btn {
+                display: inline-flex;
+            }
+
+            .sidebar-close-btn {
+                display: inline-flex;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .topbar-user-info {
+                display: none;
+            }
+        }
+
         /* Aksesibilitas: Matikan animasi & transisi saat user memilih preferensi reduced motion */
         @media (prefers-reduced-motion: reduce) {
             *,
@@ -496,6 +625,12 @@
                 animation-iteration-count: 1 !important;
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
+            }
+
+            .admin-sidebar,
+            .admin-main,
+            .sidebar-backdrop {
+                transition: none !important;
             }
 
             .admin-content,
@@ -515,13 +650,24 @@
     </style>
 </head>
 <body>
+    <!-- Backdrop untuk Drawer di Layar <= 1024px -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
     <!-- Sidebar (240px) -->
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navigasi Utama">
         <!-- Brand -->
         <div class="sidebar-brand">
-            <img src="{{ asset('images/logo.png') }}" alt="MOGOKIN Logo" style="width: 28px; height: 28px; object-fit: contain;">
-            <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">MOGOKIN</span>
-            <span style="background-color: var(--color-brand-red); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">ADMIN</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="{{ asset('images/logo.png') }}" alt="MOGOKIN Logo" style="width: 28px; height: 28px; object-fit: contain;">
+                <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">MOGOKIN</span>
+                <span style="background-color: var(--color-brand-red); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">ADMIN</span>
+            </div>
+            <button type="button" id="sidebar-close" class="sidebar-close-btn" aria-label="Tutup Menu Navigasi">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
         </div>
 
         <!-- Navigation Menu -->
@@ -590,17 +736,24 @@
     <div class="admin-main">
         <!-- Topbar 64px -->
         <header class="admin-topbar">
-            <div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Buka Menu Navigasi" aria-expanded="false" aria-controls="admin-sidebar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
                 <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy); margin: 0;">@yield('page_title', 'Dashboard')</h2>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 20px;">
+            <div style="display: flex; align-items: center; gap: 16px;">
                 <!-- Identitas Admin -->
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--color-neutral-200); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--color-navy); font-size: 14px;">
                         A
                     </div>
-                    <div>
+                    <div class="topbar-user-info">
                         <div style="font-weight: 600; font-size: 13px; color: var(--color-navy);">{{ Auth::user()->name }}</div>
                         <div style="font-size: 11px; color: var(--color-neutral-500);">Administrator</div>
                     </div>
@@ -646,6 +799,62 @@
         </main>
     </div>
 
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('admin-sidebar');
+            const toggleBtn = document.getElementById('sidebar-toggle');
+            const closeBtn = document.getElementById('sidebar-close');
+            const backdrop = document.getElementById('sidebar-backdrop');
+
+            function openSidebar() {
+                if (sidebar) sidebar.classList.add('open');
+                if (backdrop) backdrop.classList.add('active');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeSidebar() {
+                if (sidebar) sidebar.classList.remove('open');
+                if (backdrop) backdrop.classList.remove('active');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (sidebar && sidebar.classList.contains('open')) {
+                        closeSidebar();
+                    } else {
+                        openSidebar();
+                    }
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    closeSidebar();
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', closeSidebar);
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+                    closeSidebar();
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                if (window.innerWidth > 1024 && sidebar && sidebar.classList.contains('open')) {
+                    closeSidebar();
+                }
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

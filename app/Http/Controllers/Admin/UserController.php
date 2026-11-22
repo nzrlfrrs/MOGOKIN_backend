@@ -96,38 +96,6 @@ class UserController extends Controller
     }
 
     /**
-     * Suspend / aktifkan pengguna dengan alasan wajib (form detail pengguna).
-     */
-    public function toggleActive(Request $request, $id)
-    {
-        $user = User::findOrFail($id);
-
-        abort_if($user->role === 'admin', 404);
-
-        $validated = $request->validate([
-            'is_active' => ['required', 'boolean'],
-            'suspend_reason' => ['required_if:is_active,0', 'nullable', 'string', 'max:500'],
-        ], [
-            'suspend_reason.required_if' => 'Alasan suspend wajib diisi saat menonaktifkan akun.',
-            'suspend_reason.max' => 'Alasan suspend maksimal 500 karakter.',
-        ]);
-
-        $isActive = (bool) $validated['is_active'];
-
-        $user->update([
-            'is_active' => $isActive,
-            'suspend_reason' => $isActive ? null : $validated['suspend_reason'],
-            'suspended_by' => $isActive ? null : Auth::user()->name,
-            'suspended_at' => $isActive ? null : now(),
-        ]);
-
-        Log::info("Admin [ID: " . Auth::id() . "] " . ($isActive ? 'mengaktifkan' : 'mensuspend') . " user [ID: {$user->id}]" . ($isActive ? '.' : " alasan: {$user->suspend_reason}"));
-
-        return redirect()->route('admin.users.show', $user->id)
-            ->with('success', $isActive ? "Akun {$user->name} berhasil diaktifkan kembali." : "Akun {$user->name} berhasil dinonaktifkan (suspend).");
-    }
-
-    /**
      * Ubah status keaktifan pengguna (Aktifkan / Nonaktifkan).
      * Saat menonaktifkan, admin wajib mengisi alasan suspend.
      */
@@ -135,19 +103,33 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        abort_if($user->role === 'admin', 404);
+
         // Mencegah admin menonaktifkan akunnya sendiri saat sedang login
         if (Auth::id() === $user->id) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun admin Anda sendiri.');
         }
 
-        $newState = $request->input('is_active');
-        $isActive = ($newState === '1' || $newState === true || $newState === 'true');
+        if ($request->has('is_active')) {
+            $newState = $request->input('is_active');
+            $isActive = is_scalar($newState)
+                ? filter_var($newState, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
+
+            if ($isActive === null) {
+                return back()->withErrors(['is_active' => 'Status akun tidak valid.']);
+            }
+        } else {
+            $isActive = !(bool) $user->is_active;
+        }
 
         if (!$isActive) {
             // Suspend: wajib isi alasan
             $suspendReason = trim((string) $request->input('suspend_reason', ''));
             if ($suspendReason === '') {
-                return back()->with('error', 'Alasan suspend wajib diisi saat menonaktifkan akun.');
+                return back()->withErrors([
+                    'suspend_reason' => 'Alasan suspend wajib diisi saat menonaktifkan akun.',
+                ]);
             }
 
             $user->is_active = false;
@@ -158,7 +140,8 @@ class UserController extends Controller
 
             Log::info("Admin [ID: " . Auth::id() . "] mensuspend user [ID: {$user->id}] alasan: {$suspendReason}");
 
-            return back()->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
+            return redirect()->back(fallback: route('admin.users.show', $user->id))
+                ->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
         }
 
         // Aktifkan kembali
@@ -170,7 +153,8 @@ class UserController extends Controller
 
         Log::info("Admin [ID: " . Auth::id() . "] mengaktifkan kembali user [ID: {$user->id}].");
 
-        return back()->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
+        return redirect()->back(fallback: route('admin.users.show', $user->id))
+            ->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
     }
 
     /**

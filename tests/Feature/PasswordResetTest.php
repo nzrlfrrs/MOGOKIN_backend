@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OtpVerificationMail;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
@@ -48,6 +49,9 @@ class PasswordResetTest extends TestCase
      */
     public function test_forgot_password_generates_otp_for_registered_user()
     {
+        Mail::fake();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+
         $response = $this->postJson('/api/auth/forgot-password', [
             'email' => 'user@mogokin.id',
         ]);
@@ -66,6 +70,11 @@ class PasswordResetTest extends TestCase
         $this->assertNotNull($tokenRecord);
         $this->assertEquals(6, strlen($tokenRecord->token));
         $this->assertEquals('reset_password', $tokenRecord->purpose);
+        Mail::assertSent(OtpVerificationMail::class, function (OtpVerificationMail $mail) use ($user) {
+            return $mail->userEmail === $user->email
+                && $mail->purpose === 'password_reset'
+                && $mail->ttlMinutes === 10;
+        });
     }
 
     /**

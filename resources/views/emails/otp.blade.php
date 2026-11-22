@@ -8,7 +8,7 @@
     <meta name="supported-color-schemes" content="light dark">
     <title>Kode Verifikasi Masuk MOGOKIN</title>
 </head>
-<body style="margin:0; padding:0; width:100%; background-color:#F5F7FA; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<body style="margin:0; padding:0; width:100%; background-color:#F5F7FA; font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <div role="presentation" style="margin:0; padding:0; background-color:#F5F7FA;">
 
         {{-- ===== OUTER WRAPPER: max-width 480, centered ===== --}}
