@@ -32,10 +32,10 @@ Route::post('/otp/request', [AuthController::class, 'requestOtp']);
 Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
 
 // Password Reset Routes (Lupa Sandi via OTP Email)
-Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+Route::prefix('auth')->group(function () {
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+});
 
 // Master Data: Problem Types (termasuk 'lainnya' sesuai revisi PBL)
 Route::get('/problem-types', function () {
@@ -62,10 +62,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Manajemen Rekening & Operasional Mitra
-    Route::put('/mitra/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
-    Route::put('/mitra/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
-
     // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
     Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
@@ -79,19 +75,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'indexByOrder']);
     Route::post('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'store']);
 
-    // Alur Pesanan Mitra / Montir (Pencarian, Penerimaan, Status, Inspeksi, Pendapatan)
-    Route::prefix('mitra/orders')->group(function () {
-        Route::get('nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
-        Route::post('{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
-        Route::post('{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
-        Route::patch('{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
-        Route::post('{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
-    });
-    Route::get('/mitra/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
+    // Modul Mitra (Profil, Rekening, Operasional, Dokumen, Status Siaga, Pesanan, Pendapatan)
+    Route::prefix('mitra')->group(function () {
+        Route::put('/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
+        Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
+        Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
+        Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
+        Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
 
-    // Mitra Document Upload & Status Siaga
-    Route::post('/mitra/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
-    Route::patch('/mitra/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
+        Route::prefix('orders')->group(function () {
+            Route::get('/nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
+            Route::post('/{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
+            Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
+            Route::patch('/{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
+            Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
+        });
+    });
 
     // Admin Sebaran Montir (Polling JSON 30 Detik)
     Route::get('/admin/montir-sebaran', [\App\Http\Controllers\Admin\OverviewController::class, 'montirSebaran'])->middleware('admin');
