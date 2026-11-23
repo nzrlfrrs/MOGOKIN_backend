@@ -17,6 +17,19 @@ class AdminUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_mitra_detail_displays_average_rating_from_received_reviews(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+
+        $response = $this->actingAs($admin, 'web')
+            ->get(route('admin.users.show', $mitra->id));
+
+        $response->assertOk()
+            ->assertSee('Rata-rata Rating Mitra', false)
+            ->assertSee('4.8 / 5', false);
+    }
+
     public function test_non_admin_cannot_access_user_management(): void
     {
         $customer = User::where('role', 'user')->first();
@@ -68,12 +81,16 @@ class AdminUserManagementTest extends TestCase
 
         // Sejak revisi UTS, menonaktifkan akun wajib menyertakan alasan suspend.
         $response = $this->actingAs($admin, 'web')->patch(route('admin.users.toggle-status', $targetUser->id), [
-            'suspend_reason' => 'Akun dinonaktifkan untuk pengujian.',
+            'suspend_reason' => 'Ulasan buruk dari pelanggan',
+            'suspend_note' => 'Ulasan pengujian.',
         ]);
 
         $response->assertRedirect();
         $this->assertFalse($targetUser->fresh()->is_active);
-        $this->assertSame('Akun dinonaktifkan untuk pengujian.', $targetUser->fresh()->suspend_reason);
+        $this->assertSame(
+            'Ulasan buruk dari pelanggan: Ulasan pengujian.',
+            $targetUser->fresh()->suspend_reason
+        );
     }
 
     public function test_admin_cannot_deactivate_self(): void

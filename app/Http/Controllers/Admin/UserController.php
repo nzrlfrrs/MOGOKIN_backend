@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -90,8 +91,16 @@ class UserController extends Controller
         // Akun admin dikelola terpisah; jangan buka lewat manajemen pengguna.
         abort_if($user->role === 'admin', 404);
 
+        $averageRating = $user->role === 'mitra'
+            ? DB::table('service_requests')
+                ->join('reviews', 'reviews.service_request_id', '=', 'service_requests.id')
+                ->where('service_requests.mitra_id', $user->id)
+                ->avg('reviews.rating')
+            : null;
+
         return view('admin.users.show', [
             'user' => $user,
+            'averageRating' => $averageRating,
         ]);
     }
 
@@ -124,13 +133,28 @@ class UserController extends Controller
         }
 
         if (!$isActive) {
-            // Suspend: wajib isi alasan
-            $suspendReason = trim((string) $request->input('suspend_reason', ''));
-            if ($suspendReason === '') {
-                return back()->withErrors([
-                    'suspend_reason' => 'Alasan suspend wajib diisi saat menonaktifkan akun.',
-                ]);
-            }
+            $validated = $request->validate([
+                'suspend_reason' => [
+                    'required',
+                    'string',
+                    Rule::in(config('suspend.reasons')),
+                ],
+                'suspend_note' => [
+                    Rule::requiredIf($request->input('suspend_reason') === 'Lainnya'),
+                    'nullable',
+                    'string',
+                    'max:500',
+                ],
+            ], [
+                'suspend_reason.required' => 'Pilih alasan suspend.',
+                'suspend_reason.in' => 'Pilih alasan suspend yang tersedia.',
+                'suspend_note.required' => 'Catatan wajib diisi untuk alasan Lainnya.',
+                'suspend_note.max' => 'Catatan suspend maksimal 500 karakter.',
+            ]);
+
+            $reasonLabel = $validated['suspend_reason'];
+            $note = trim($validated['suspend_note'] ?? '');
+            $suspendReason = $reasonLabel . ($note === '' ? '' : ': ' . $note);
 
             $user->is_active = false;
             $user->suspend_reason = $suspendReason;
