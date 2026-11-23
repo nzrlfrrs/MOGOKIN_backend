@@ -80,7 +80,7 @@
                     @method('PATCH')
                     <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
                     @if($user->is_active)
-                        <select name="suspend_reason" aria-label="Alasan suspend" required style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_reason') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; font-family: inherit; background: var(--color-neutral-0);">
+                        <select name="suspend_reason" aria-label="Alasan Suspend" required style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_reason') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; font-family: inherit; background: var(--color-neutral-0);">
                             <option value="">Pilih alasan suspend</option>
                             @foreach(config('suspend.reasons') as $reason)
                                 <option value="{{ $reason }}" {{ old('suspend_reason') === $reason ? 'selected' : '' }}>{{ $reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : $reason }}</option>
