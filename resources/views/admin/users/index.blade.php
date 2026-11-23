@@ -19,6 +19,11 @@
             <span>{{ session('error') }}</span>
         </div>
     @endif
+    @if($errors->any())
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 14px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     <!-- 1. Statistik / Metrik Pengguna -->
     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;">
@@ -191,7 +196,7 @@
                                             <select name="suspend_reason" aria-label="Alasan suspend" required style="max-width: 190px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
                                                 <option value="">Pilih alasan suspend</option>
                                                 @foreach(config('suspend.reasons') as $reason)
-                                                    <option value="{{ $reason }}">{{ $reason }}</option>
+                                                    <option value="{{ $reason }}">{{ $reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : $reason }}</option>
                                                 @endforeach
                                             </select>
                                             <input type="text" name="suspend_note" placeholder="Catatan (wajib untuk Lainnya)" aria-label="Catatan suspend" maxlength="500" style="width: 160px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">

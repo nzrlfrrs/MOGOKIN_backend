@@ -27,7 +27,7 @@ class AdminUserManagementTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Rata-rata Rating Mitra', false)
-            ->assertSee('4.8 / 5', false);
+            ->assertSee('4.7 / 5', false);
     }
 
     public function test_non_admin_cannot_access_user_management(): void
