@@ -27,7 +27,7 @@ const primaryNav = [
         href: '/admin/overview',
         routePrefix: 'admin.overview',
         icon: 'overview',
-        spa: false,
+        spa: true,
     },
     {
         label: 'Data Bengkel',
@@ -71,6 +71,9 @@ const accountNav = [
 
 function isActive(prefix) {
     if (!currentRoute.value) return false;
+    if (prefix === 'admin.transaksi.' && currentRoute.value.startsWith('admin.orders.')) {
+        return true;
+    }
     return prefix.endsWith('.')
         ? currentRoute.value.startsWith(prefix)
         : currentRoute.value === prefix;

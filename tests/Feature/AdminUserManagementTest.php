@@ -123,13 +123,15 @@ class AdminUserManagementTest extends TestCase
     public function test_admin_sidebar_has_clean_navigation_without_duplicate_pengguna_menu(): void
     {
         $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin, 'web');
 
-        $response = $this->actingAs($admin, 'web')->get(route('admin.overview'));
+        $bladeContent = view('admin.layouts.app')->render();
+        $this->assertStringContainsString('Data Pengguna', $bladeContent);
+        $this->assertStringContainsString('Administrator', $bladeContent);
+        $this->assertStringNotContainsString('<span>Pengguna</span>', $bladeContent);
 
-        $response->assertStatus(200);
-        $response->assertSee('Data Pengguna', false);
-        $response->assertSee('Administrator', false);
-        // Pastikan tidak ada menu duplikat 'Pengguna' standalone
-        $response->assertDontSee('<span>Pengguna</span>', false);
+        $vueContent = file_get_contents(resource_path('js/layouts/AdminLayout.vue'));
+        $this->assertStringContainsString("'Data Pengguna'", $vueContent);
+        $this->assertStringContainsString("'Administrator'", $vueContent);
     }
 }
