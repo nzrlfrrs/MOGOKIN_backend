@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ServiceStatusLog;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class NotificationController extends Controller
 {
@@ -16,7 +18,7 @@ class NotificationController extends Controller
      * dikirim ke pemilik order lewat FcmService. Halaman ini memberi
      * admin cara memverifikasi alur notifikasi M4 dari sisi backend.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $status = $request->query('status');
         $limit = min((int) $request->query('limit', 100), 500);
@@ -29,7 +31,16 @@ class NotificationController extends Controller
             $query->where('status', $status);
         }
 
-        $logs = $query->take($limit)->get();
+        $logs = $query->take($limit)->get()->map(fn (ServiceStatusLog $log) => [
+            'id' => $log->id,
+            'status' => $log->status,
+            'status_at_formatted' => $log->status_at?->format('d M H:i') ?? '-',
+            'is_active' => (bool) $log->is_active,
+            'service_code' => $log->serviceRequest?->service_code,
+            'user_name' => $log->serviceRequest?->user?->name,
+            'mitra_name' => $log->serviceRequest?->mitra?->workshop_name
+                ?? $log->serviceRequest?->mitra?->name,
+        ]);
 
         // Rekap per status biar admin bisa cek mana yang sudah sampai mana.
         $rekap = ServiceStatusLog::query()
@@ -39,10 +50,14 @@ class NotificationController extends Controller
             ->get()
             ->pluck('total', 'status');
 
-        return view('admin.notifications.index', [
+        return Inertia::render('Admin/Notifications/Index', [
             'logs' => $logs,
-            'rekap' => $rekap,
-            'status' => $status,
+            'rekap' => $rekap->map(fn ($total, $key) => [
+                'status' => $key,
+                'total' => (int) $total,
+            ])->values(),
+            'status' => $status ?? '',
+            'limit' => $limit,
         ]);
     }
 }

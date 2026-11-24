@@ -6,6 +6,7 @@ use App\Models\ServiceStatusLog;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminNotificationTest extends TestCase
@@ -33,9 +34,14 @@ class AdminNotificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/notifikasi');
 
-        $response->assertStatus(200);
-        $response->assertSee('Pusat Notifikasi', false);
-        $response->assertSee('Rekap Notifikasi', false);
+        $response->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Notifications/Index')
+                ->where('status', '')
+                ->where('limit', 100)
+                ->has('logs')
+                ->has('rekap')
+            );
 
         // Ada riwayat dari seeder, jadi tabel tidak kosong.
         $this->assertGreaterThan(0, ServiceStatusLog::count());

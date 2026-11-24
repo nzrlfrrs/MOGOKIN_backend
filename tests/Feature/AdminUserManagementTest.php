@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminUserManagementTest extends TestCase
@@ -26,8 +27,11 @@ class AdminUserManagementTest extends TestCase
             ->get(route('admin.users.show', $mitra->id));
 
         $response->assertOk()
-            ->assertSee('Rata-rata Rating Mitra', false)
-            ->assertSee('4.7 / 5', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Show')
+                ->where('user.role', 'mitra')
+                ->where('user.average_rating', 14 / 3)
+            );
     }
 
     public function test_non_admin_cannot_access_user_management(): void
@@ -45,10 +49,14 @@ class AdminUserManagementTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.users.index'));
 
-        $response->assertStatus(200);
-        $response->assertSee('Manajemen Data Pengguna', false);
-        $response->assertSee('Total Pengguna', false);
-        $response->assertSee('Pengendara (User)', false);
+        $response->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->where('counts.all', User::whereIn('role', ['user', 'mitra'])->count())
+                ->where('filters.role', '')
+                ->has('users.data')
+                ->where('suspendReasons', config('suspend.reasons'))
+            );
     }
 
     public function test_admin_can_filter_users_by_role(): void
@@ -57,8 +65,12 @@ class AdminUserManagementTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.users.index', ['role' => 'mitra']));
 
-        $response->assertStatus(200);
-        $response->assertSee('Mitra Bengkel', false);
+        $response->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->where('filters.role', 'mitra')
+                ->has('users.data')
+            );
     }
 
     public function test_admin_can_view_user_detail(): void
@@ -68,9 +80,14 @@ class AdminUserManagementTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get(route('admin.users.show', $targetUser->id));
 
-        $response->assertStatus(200);
-        $response->assertSee($targetUser->name, false);
-        $response->assertSee($targetUser->email, false);
+        $response->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Show')
+                ->where('user.id', $targetUser->id)
+                ->where('user.name', $targetUser->name)
+                ->where('user.email', $targetUser->email)
+                ->has('user.vehicles')
+            );
     }
 
     public function test_admin_can_toggle_user_active_status(): void

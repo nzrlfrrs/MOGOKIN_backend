@@ -43,6 +43,13 @@ const primaryNav = [
         icon: 'transaksi',
         spa: false,
     },
+    {
+        label: 'Notifikasi',
+        href: '/admin/notifikasi',
+        routePrefix: 'admin.notifikasi.',
+        icon: 'notifications',
+        spa: true,
+    },
 ];
 
 const accountNav = [
@@ -51,7 +58,7 @@ const accountNav = [
         href: '/admin/users',
         routePrefix: 'admin.users.',
         icon: 'users',
-        spa: false,
+        spa: true,
     },
     {
         label: 'Administrator',
@@ -180,9 +187,13 @@ onUnmounted(() => {
                             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                             <polyline points="9 22 9 12 15 12 15 22" />
                         </svg>
-                        <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg v-else-if="item.icon === 'transaksi'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="2" y="5" width="20" height="14" rx="2" />
                             <line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
+                        <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                            <path d="M10 21h4" />
                         </svg>
                         <span>{{ item.label }}</span>
                     </component>
