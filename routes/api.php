@@ -67,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Alur Pesanan Servis Darurat
     Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class)->only(['index', 'store', 'show']);
+    Route::post('/service-requests/{id}/cancel', [\App\Http\Controllers\Api\ServiceRequestController::class, 'cancel']);
     Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
     Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
 

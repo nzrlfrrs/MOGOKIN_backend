@@ -78,8 +78,32 @@ class ServiceRequestController extends Controller
             $photoPath = $request->problem_photo;
         }
 
-        // 3. Database Transaction: Generate sequence aman race condition + Insert order + Log status pertama
+        // 3. Database Transaction: Batalkan pencarian lama milik user + Generate sequence + Insert order
         $serviceRequest = DB::transaction(function () use ($user, $vehicle, $request, $photoPath) {
+            // Cegah order mencari_montir menumpuk di radar mitra saat user memesan ulang
+            $staleSearchingOrders = ServiceRequest::where('user_id', $user->id)
+                ->whereNull('mitra_id')
+                ->whereHas('activeStatusLog', fn ($q) => $q->where('status', 'mencari_montir'))
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($staleSearchingOrders as $staleOrder) {
+                $staleReason = 'Digantikan oleh pesanan darurat terbaru.';
+                ServiceStatusLog::where('service_request_id', $staleOrder->id)
+                    ->where('is_active', true)
+                    ->update(['is_active' => false]);
+
+                ServiceStatusLog::create([
+                    'service_request_id' => $staleOrder->id,
+                    'status' => 'dibatalkan',
+                    'is_active' => true,
+                    'status_at' => now(),
+                    'notes' => $staleReason,
+                ]);
+
+                $staleOrder->update(['cancellation_reason' => $staleReason]);
+            }
+
             $todayStr = now()->format('Ymd');
             $prefix = "MGN-{$todayStr}-";
 
@@ -165,6 +189,82 @@ class ServiceRequestController extends Controller
             'message' => 'Detail pesanan berhasil dimuat.',
             'data' => $order,
         ], 200);
+    }
+
+    /**
+     * Pengendara membatalkan pesanan darurat sebelum tahap inspeksi/pembayaran.
+     */
+    public function cancel(Request $request, $id)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = trim((string) ($validated['reason'] ?? ''));
+        if ($reason === '') {
+            $reason = 'Dibatalkan oleh pengendara.';
+        }
+
+        $result = DB::transaction(function () use ($id, $user, $reason) {
+            $order = ServiceRequest::with(['activeStatusLog'])
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($order->user_id !== $user->id) {
+                return [
+                    'status' => 403,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Anda tidak memiliki hak akses untuk membatalkan pesanan ini.',
+                    ],
+                ];
+            }
+
+            $currentStatus = $order->activeStatusLog?->status;
+            $cancellable = ['mencari_montir', 'diterima', 'menuju_lokasi', 'tiba'];
+
+            if (!in_array($currentStatus, $cancellable, true)) {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Pesanan pada tahap ini tidak dapat dibatalkan oleh pengendara.',
+                    ],
+                ];
+            }
+
+            ServiceStatusLog::where('service_request_id', $order->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            ServiceStatusLog::create([
+                'service_request_id' => $order->id,
+                'status' => 'dibatalkan',
+                'is_active' => true,
+                'status_at' => now(),
+                'notes' => $reason,
+            ]);
+
+            $order->update(['cancellation_reason' => $reason]);
+            $order->load([
+                'vehicle',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'activeStatusLog',
+            ]);
+
+            return [
+                'status' => 200,
+                'response' => [
+                    'success' => true,
+                    'message' => 'Pesanan darurat berhasil dibatalkan.',
+                    'data' => $order,
+                ],
+            ];
+        });
+
+        return response()->json($result['response'], $result['status']);
     }
 
     /**

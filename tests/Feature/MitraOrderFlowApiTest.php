@@ -561,4 +561,69 @@ class MitraOrderFlowApiTest extends TestCase
                 'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
             ]);
     }
+
+    public function test_mitra_declined_order_is_hidden_from_same_mitra_but_visible_to_other_mitra()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra1 = User::where('email', 'mitra@mogokin.id')->first();
+        $mitra2 = User::where('email', 'mitra2@mogokin.id')->first();
+
+        $token1 = $mitra1->createToken('mitra1_token')->plainTextToken;
+        $token2 = $mitra2->createToken('mitra2_token')->plainTextToken;
+
+        $order = $this->createEmergencyOrder($user, [
+            'service_code' => 'MGN-20261124-9001',
+            'pickup_latitude' => -6.990200,
+            'pickup_longitude' => 110.422800,
+        ]);
+
+        // Mitra 1 menolak order
+        $this->withHeader('Authorization', 'Bearer ' . $token1)
+            ->postJson("/api/mitra/orders/{$order->id}/decline", ['reason' => 'Sedang penuh'])
+            ->assertStatus(200);
+
+        // Tidak muncul lagi di radar Mitra 1
+        $nearby1 = $this->withHeader('Authorization', 'Bearer ' . $token1)
+            ->getJson('/api/mitra/orders/nearby?latitude=-6.990200&longitude=110.422800&radius=15')
+            ->assertStatus(200)
+            ->json('data');
+        $this->assertFalse(collect($nearby1)->contains('id', $order->id));
+
+        // Reset guard & cek Mitra 2 masih bisa melihat order tersebut
+        $this->app['auth']->forgetGuards();
+        $nearby2 = $this->withHeader('Authorization', 'Bearer ' . $token2)
+            ->getJson('/api/mitra/orders/nearby?latitude=-6.990200&longitude=110.422800&radius=15')
+            ->assertStatus(200)
+            ->json('data');
+        $this->assertTrue(collect($nearby2)->contains('id', $order->id));
+    }
+
+    public function test_mitra_nearby_ignores_stale_orders_older_than_60_minutes()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $mitra->createToken('mitra_token')->plainTextToken;
+
+        $staleOrder = $this->createEmergencyOrder($user, [
+            'service_code' => 'MGN-20261124-9002',
+            'pickup_latitude' => -6.990200,
+            'pickup_longitude' => 110.422800,
+        ]);
+        ServiceStatusLog::where('service_request_id', $staleOrder->id)
+            ->update(['status_at' => now()->subMinutes(90)]);
+
+        $freshOrder = $this->createEmergencyOrder($user, [
+            'service_code' => 'MGN-20261124-9003',
+            'pickup_latitude' => -6.990200,
+            'pickup_longitude' => 110.422800,
+        ]);
+
+        $nearby = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/mitra/orders/nearby?latitude=-6.990200&longitude=110.422800&radius=15')
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertFalse(collect($nearby)->contains('id', $staleOrder->id));
+        $this->assertTrue(collect($nearby)->contains('id', $freshOrder->id));
+    }
 }

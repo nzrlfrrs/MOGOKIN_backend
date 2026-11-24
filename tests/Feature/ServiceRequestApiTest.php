@@ -558,4 +558,114 @@ class ServiceRequestApiTest extends TestCase
                 'message' => 'Format payload JSON tidak valid atau rusak.',
             ]);
     }
+
+    public function test_user_can_cancel_own_searching_order()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $vehicle = $user->vehicles()->first();
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        $createRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $vehicle->id,
+                'problem_type' => 'mesin_mogok',
+                'pickup_address' => 'Jl. Prof. Soedarto, Tembalang',
+                'pickup_latitude' => -7.054000,
+                'pickup_longitude' => 110.434400,
+            ])->assertStatus(201);
+
+        $orderId = $createRes->json('data.id');
+
+        $cancelRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$orderId}/cancel", [
+                'reason' => 'Motor sudah bisa hidup sendiri',
+            ]);
+
+        $cancelRes->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Pesanan darurat berhasil dibatalkan.',
+                'data' => [
+                    'id' => $orderId,
+                    'cancellation_reason' => 'Motor sudah bisa hidup sendiri',
+                    'active_status_log' => [
+                        'status' => 'dibatalkan',
+                        'is_active' => true,
+                    ],
+                ],
+            ]);
+
+        $this->assertDatabaseHas('service_status_logs', [
+            'service_request_id' => $orderId,
+            'status' => 'mencari_montir',
+            'is_active' => false,
+        ]);
+        $this->assertDatabaseHas('service_status_logs', [
+            'service_request_id' => $orderId,
+            'status' => 'dibatalkan',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_user_cannot_cancel_another_users_order_or_non_cancellable_stage()
+    {
+        $user1 = User::where('email', 'user@mogokin.id')->first();
+        $user2 = User::where('email', 'user2@mogokin.id')->first();
+        $orderUser2 = ServiceRequest::where('user_id', $user2->id)->first();
+
+        $token1 = $user1->createToken('token1')->plainTextToken;
+
+        // Bukan pemilik order -> 403
+        $this->withHeader('Authorization', 'Bearer ' . $token1)
+            ->postJson("/api/service-requests/{$orderUser2->id}/cancel")
+            ->assertStatus(403);
+
+        // Order milik user1 yang sudah selesai -> 422
+        $finishedOrder = ServiceRequest::where('user_id', $user1->id)
+            ->whereHas('activeStatusLog', fn ($q) => $q->where('status', 'selesai'))
+            ->first();
+
+        $this->withHeader('Authorization', 'Bearer ' . $token1)
+            ->postJson("/api/service-requests/{$finishedOrder->id}/cancel")
+            ->assertStatus(422);
+    }
+
+    public function test_creating_new_order_auto_cancels_previous_searching_order()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $vehicle = $user->vehicles()->first();
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        $firstId = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $vehicle->id,
+                'problem_type' => 'ban_bocor',
+                'pickup_address' => 'Jl. Tembalang 1',
+                'pickup_latitude' => -7.054000,
+                'pickup_longitude' => 110.434400,
+            ])->assertStatus(201)->json('data.id');
+
+        $secondId = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $vehicle->id,
+                'problem_type' => 'mesin_mogok',
+                'pickup_address' => 'Jl. Tembalang 2',
+                'pickup_latitude' => -7.054000,
+                'pickup_longitude' => 110.434400,
+            ])->assertStatus(201)->json('data.id');
+
+        $this->assertNotEquals($firstId, $secondId);
+
+        // Order pertama otomatis dibatalkan, hanya order kedua yang masih mencari_montir
+        $this->assertDatabaseHas('service_status_logs', [
+            'service_request_id' => $firstId,
+            'status' => 'dibatalkan',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('service_status_logs', [
+            'service_request_id' => $secondId,
+            'status' => 'mencari_montir',
+            'is_active' => true,
+        ]);
+    }
 }

@@ -8,6 +8,7 @@ use App\Http\Requests\Api\UpdateStatusRequest;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -48,17 +49,23 @@ class MitraOrderController extends Controller
         $longitude = (float) $longitude;
         $radius = (float) $request->query('radius', 15); // default 15 km
 
-        // Ambil order yang belum diambil montir dan masih berstatus 'mencari_montir'
+        // Ambil order belum diambil montir yang masih aktif mencari_montir dalam 60 menit terakhir
+        $cutoff = now()->subMinutes(60);
         $orders = ServiceRequest::whereNull('mitra_id')
-            ->whereHas('activeStatusLog', function ($q) {
-                $q->where('status', 'mencari_montir');
+            ->whereHas('activeStatusLog', function ($q) use ($cutoff) {
+                $q->where('status', 'mencari_montir')
+                    ->where('status_at', '>=', $cutoff);
             })
             ->with([
                 'user:id,name,phone',
                 'vehicle',
                 'activeStatusLog',
             ])
-            ->get();
+            ->get()
+            ->reject(function ($order) use ($user) {
+                $declinedIds = Cache::get("order_declined_mitras_{$order->id}", []);
+                return in_array($user->id, $declinedIds, true);
+            });
 
         $earthRadius = 6371; // Radius bumi dalam kilometer
 
@@ -81,7 +88,9 @@ class MitraOrderController extends Controller
             return $order;
         })->filter(function ($order) use ($radius) {
             return $order->distance <= $radius;
-        })->sortBy('distance')->values();
+        })->sort(function ($a, $b) {
+            return ($a->distance <=> $b->distance) ?: ($b->id <=> $a->id);
+        })->values();
 
         return response()->json([
             'success' => true,
@@ -197,6 +206,14 @@ class MitraOrderController extends Controller
             $note .= ": {$reason}";
         }
         $order->activeStatusLog->update(['notes' => $note]);
+
+        // ponytail: daftar penolak disimpan di cache 24 jam (pindah ke tabel order_declines jika perlu multi-node non-shared cache)
+        $cacheKey = "order_declined_mitras_{$order->id}";
+        $declinedIds = Cache::get($cacheKey, []);
+        if (!in_array($user->id, $declinedIds, true)) {
+            $declinedIds[] = $user->id;
+            Cache::put($cacheKey, $declinedIds, now()->addHours(24));
+        }
 
         Log::info("Mitra [{$user->id}] {$user->name} menolak pesanan [{$order->id}] {$order->service_code}.");
 
