@@ -14,17 +14,24 @@ chmod -R ug+rwX storage bootstrap/cache
 
 artisan() { su-exec www-data php artisan "$@"; }
 
+# Pastikan symlink public/storage terpasang ke storage/app/public
 if [ -L public/storage ]; then
     rm -f public/storage
 fi
 php artisan storage:link --force || true
 
+# Jalankan migrasi database otomatis jika RUN_MIGRATIONS bernilai true
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+    echo "Menjalankan migrasi database (migrate --force)..."
     artisan migrate --force
 fi
 
-# Optional speed-ups. Only enable if your code never calls env() outside config/*.php
-# and has no closure routes:
-# artisan config:cache && artisan route:cache && artisan view:cache
+# Optimasi cache konfigurasi dan rute jika di lingkungan production
+if [ "$APP_ENV" = "production" ] && [ "${OPTIMIZE_ON_START:-true}" = "true" ]; then
+    echo "Mengoptimalkan cache konfigurasi dan rute production..."
+    artisan config:cache || true
+    artisan route:cache || true
+    artisan view:cache || true
+fi
 
 exec "$@"
