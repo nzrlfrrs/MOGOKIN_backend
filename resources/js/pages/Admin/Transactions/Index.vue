@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
@@ -238,12 +238,12 @@ function statusMeta(status) {
                                 :style="p.is_anomaly ? 'background-color: #FEF2F2;' : ''"
                             >
                                 <td style="white-space: nowrap;">
-                                    <a
+                                    <Link
                                         :href="`/admin/orders/${p.service_request_id}`"
                                         style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-navy); text-decoration: none;"
                                     >
                                         {{ p.service_code }}
-                                    </a>
+                                    </Link>
                                 </td>
                                 <td style="white-space: nowrap;">
                                     <div style="font-weight: 500; color: var(--color-neutral-700);">{{ p.created_at_date }}</div>
@@ -281,14 +281,14 @@ function statusMeta(status) {
                                     </div>
                                 </td>
                                 <td style="white-space: nowrap; text-align: right;">
-                                    <a
+                                    <Link
                                         :href="`/admin/orders/${p.service_request_id}`"
                                         class="btn btn-outline"
                                         style="padding: 5px 10px; font-size: 11px;"
                                         title="Lihat Rincian Order"
                                     >
                                         Detail
-                                    </a>
+                                    </Link>
                                 </td>
                             </tr>
                             <tr v-if="payments.data.length === 0">

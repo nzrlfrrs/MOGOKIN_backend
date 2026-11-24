@@ -519,9 +519,9 @@ onUnmounted(() => {
                                         <span v-else style="font-size: 11px; color: var(--color-neutral-400);">Belum ada</span>
                                     </td>
                                     <td style="text-align: right;">
-                                        <a :href="`/admin/orders/${order.id}`" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">
+                                        <Link :href="`/admin/orders/${order.id}`" class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;">
                                             Buka
-                                        </a>
+                                        </Link>
                                     </td>
                                 </tr>
                                 <tr v-if="orders.length === 0">
