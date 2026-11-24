@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminUserSuspensionTest extends TestCase
@@ -25,12 +26,21 @@ class AdminUserSuspensionTest extends TestCase
         $this->actingAs($admin, 'web')
             ->get('/admin/users')
             ->assertOk()
-            ->assertSee($user->name);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->where('suspendReasons', config('suspend.reasons'))
+                ->has('users.data')
+            );
 
         $this->actingAs($admin, 'web')
             ->get("/admin/users/{$user->id}")
             ->assertOk()
-            ->assertSee('Alasan Suspend');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Show')
+                ->where('user.id', $user->id)
+                ->where('user.name', $user->name)
+                ->where('suspendReasons', config('suspend.reasons'))
+            );
     }
 
     public function test_suspended_user_is_shown_with_reason_tooltip_in_the_list(): void
@@ -44,10 +54,17 @@ class AdminUserSuspensionTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'web')
-            ->get('/admin/users')
+            ->get(route('admin.users.index', [
+                'status' => 'suspended',
+                'search' => $user->email,
+            ]))
             ->assertOk()
-            ->assertSee('Suspended')
-            ->assertSee('title="'.$reason.'"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->where('filters.status', 'suspended')
+                ->where('filters.search', $user->email)
+                ->where('users.data.0.suspend_reason', $reason)
+            );
     }
 
     public function test_suspending_user_requires_a_reason(): void

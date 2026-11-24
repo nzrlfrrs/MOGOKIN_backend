@@ -1,0 +1,193 @@
+<script setup>
+import { ref } from 'vue';
+import { router } from '@inertiajs/vue3';
+import AdminLayout from '../../../layouts/AdminLayout.vue';
+import StatusPill from '../../../components/admin/StatusPill.vue';
+
+const props = defineProps({
+    logs: { type: Array, required: true },
+    rekap: { type: Array, required: true },
+    status: { type: String, default: '' },
+    limit: { type: Number, default: 100 },
+});
+
+const selectedStatus = ref(props.status ?? '');
+const selectedLimit = ref(props.limit ?? 100);
+
+const statusOptions = [
+    { value: 'mencari_montir', label: 'Mencari Montir' },
+    { value: 'diterima', label: 'Pesanan Diterima' },
+    { value: 'menuju_lokasi', label: 'Montir Menuju Lokasi' },
+    { value: 'tiba', label: 'Montir Tiba' },
+    { value: 'inspeksi', label: 'Pemeriksaan' },
+    { value: 'menunggu_pembayaran', label: 'Menunggu Pembayaran' },
+    { value: 'selesai', label: 'Selesai' },
+    { value: 'dibatalkan', label: 'Dibatalkan' },
+];
+
+const statusLabels = Object.fromEntries(statusOptions.map((item) => [item.value, item.label]));
+
+function labelFor(statusValue) {
+    return statusLabels[statusValue] ?? statusValue;
+}
+
+function submitFilter() {
+    const query = { limit: selectedLimit.value };
+    if (selectedStatus.value) query.status = selectedStatus.value;
+    router.get('/admin/notifikasi', query, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function resetFilter() {
+    selectedStatus.value = '';
+    selectedLimit.value = 100;
+    router.get('/admin/notifikasi', {}, { preserveState: true, replace: true });
+}
+</script>
+
+<template>
+    <AdminLayout title="Pusat Notifikasi" page-title="Pusat Notifikasi — Alur M4">
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+            <div class="admin-card" style="padding: 20px;">
+                <form
+                    style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;"
+                    @submit.prevent="submitFilter"
+                >
+                    <div>
+                        <label for="notification-status" class="form-label">Status Notifikasi</label>
+                        <select id="notification-status" v-model="selectedStatus" class="admin-input">
+                            <option value="">Semua Status</option>
+                            <option
+                                v-for="item in statusOptions"
+                                :key="item.value"
+                                :value="item.value"
+                            >
+                                {{ item.label }}
+                            </option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="notification-limit" class="form-label">Jumlah Riwayat</label>
+                        <select id="notification-limit" v-model.number="selectedLimit" class="admin-input">
+                            <option :value="50">50</option>
+                            <option :value="100">100</option>
+                            <option :value="250">250</option>
+                            <option :value="500">500</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="submit" class="btn btn-outline">Terapkan</button>
+                        <button
+                            v-if="status || limit !== 100"
+                            type="button"
+                            class="btn btn-subtle"
+                            @click="resetFilter"
+                        >
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <section class="admin-card" style="padding: 20px;">
+                <h3 class="section-title">Rekap Notifikasi per Status</h3>
+                <p v-if="rekap.length === 0" class="empty-message">
+                    Belum ada notifikasi tercatat.
+                </p>
+                <div v-else style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span
+                        v-for="item in rekap"
+                        :key="item.status"
+                        class="summary-pill"
+                    >
+                        {{ labelFor(item.status) }}
+                        <strong>{{ Number(item.total).toLocaleString('id-ID') }}</strong>
+                    </span>
+                </div>
+            </section>
+
+            <section class="admin-card" style="padding: 20px;">
+                <h3 class="section-title">Riwayat Notifikasi</h3>
+                <p v-if="logs.length === 0" class="empty-message">
+                    Tidak ada notifikasi untuk filter ini.
+                </p>
+                <div v-else class="admin-table-scroll">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Kode Order</th>
+                                <th>Status</th>
+                                <th>Kepada</th>
+                                <th>Bengkel</th>
+                                <th>Aktif</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="log in logs" :key="log.id">
+                                <td style="white-space: nowrap; color: var(--color-neutral-600);">
+                                    {{ log.status_at_formatted }}
+                                </td>
+                                <td style="font-weight: 700; font-family: monospace;">
+                                    {{ log.service_code || '-' }}
+                                </td>
+                                <td>
+                                    <StatusPill :label="labelFor(log.status)" variant="info" />
+                                </td>
+                                <td style="color: var(--color-neutral-600);">{{ log.user_name || '-' }}</td>
+                                <td style="color: var(--color-neutral-600);">{{ log.mitra_name || '-' }}</td>
+                                <td>
+                                    <StatusPill
+                                        :label="log.is_active ? 'Ya' : 'Sejarah'"
+                                        :variant="log.is_active ? 'success' : 'neutral'"
+                                    />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </AdminLayout>
+</template>
+
+<style scoped>
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--color-neutral-500);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.section-title {
+    margin: 0 0 14px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.empty-message {
+    margin: 0;
+    color: var(--color-neutral-500);
+    font-size: 13px;
+}
+
+.summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--color-neutral-100);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.summary-pill strong {
+    color: var(--color-neutral-500);
+}
+</style>

@@ -9,13 +9,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserController extends Controller
 {
     /**
      * Tampilkan daftar seluruh pengguna aplikasi (Layar Manajemen Pengguna Admin).
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $role = $request->query('role');
         $status = $request->query('status');
@@ -52,7 +54,17 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->paginate(10)->withQueryString();
+        $users = $query->paginate(10)->withQueryString()->through(fn (User $user) => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'workshop_name' => $user->workshop_name,
+            'is_active' => (bool) $user->is_active,
+            'suspend_reason' => $user->suspend_reason,
+            'created_at_formatted' => $user->created_at?->format('d M Y, H:i') ?? '-',
+        ]);
 
         // Metrik statistik pengguna (khusus user reguler & mitra bengkel)
         $counts = [
@@ -63,19 +75,22 @@ class UserController extends Controller
             'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count(),
         ];
 
-        return view('admin.users.index', [
+        return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'counts' => $counts,
-            'currentRole' => $role,
-            'currentStatus' => $status,
-            'search' => $search,
+            'filters' => [
+                'role' => $role ?? '',
+                'status' => $status ?? '',
+                'search' => $search ?? '',
+            ],
+            'suspendReasons' => config('suspend.reasons'),
         ]);
     }
 
     /**
      * Tampilkan detail spesifik dari seorang pengguna.
      */
-    public function show($id)
+    public function show($id): Response
     {
         $user = User::with([
             'vehicles',
@@ -98,9 +113,40 @@ class UserController extends Controller
                 ->avg('reviews.rating')
             : null;
 
-        return view('admin.users.show', [
-            'user' => $user,
-            'averageRating' => $averageRating,
+        return Inertia::render('Admin/Users/Show', [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => $user->role,
+                'is_active' => (bool) $user->is_active,
+                'is_online' => (bool) $user->is_online,
+                'suspend_reason' => $user->suspend_reason,
+                'suspended_by' => $user->suspended_by,
+                'suspended_at_formatted' => $user->suspended_at?->format('d F Y, H:i'),
+                'created_at_formatted' => $user->created_at?->format('d F Y, H:i') ?? '-',
+                'workshop_name' => $user->workshop_name,
+                'workshop_address' => $user->workshop_address,
+                'emergency_24h' => (bool) $user->emergency_24h,
+                'operational_hours' => $user->operational_hours,
+                'bank_name' => $user->bank_name,
+                'bank_account_number' => $user->bank_account_number,
+                'bank_account_holder' => $user->bank_account_holder,
+                'latest_verification_id' => $user->latestVerification?->id,
+                'vehicles' => $user->vehicles->map(fn ($vehicle) => [
+                    'id' => $vehicle->id,
+                    'name' => $vehicle->name,
+                    'plate' => $vehicle->plate,
+                    'color' => $vehicle->color,
+                    'is_primary' => (bool) $vehicle->is_primary,
+                ])->values(),
+                'service_requests_as_user_count' => $user->service_requests_as_user_count,
+                'service_requests_as_mitra_count' => $user->service_requests_as_mitra_count,
+                'reviews_count' => $user->reviews_count,
+                'average_rating' => $averageRating === null ? null : (float) $averageRating,
+            ],
+            'suspendReasons' => config('suspend.reasons'),
         ]);
     }
 
