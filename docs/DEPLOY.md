@@ -1,10 +1,25 @@
 # Panduan Deployment Produksi (Production Guide) — MOGOKIN Backend
 
-Dokumen ini memuat panduan lengkap penerapan (*deployment*) aplikasi backend MOGOKIN berbasis kontainer Docker dan orkestrasinya dengan Docker Compose untuk lingkungan *staging* dan *production*.
+Dokumen ini memuat panduan lengkap penerapan (*deployment*) aplikasi backend MOGOKIN berbasis kontainer Docker dan orkestrasinya dengan Dokploy di VPS Azure Jakarta maupun Docker Compose mandiri.
 
 ---
 
-## 1. Arsitektur Layanan Kontainer
+## 1. Informasi Lingkungan Produksi Aktif (Live Environment)
+
+Backend MOGOKIN saat ini telah aktif dan berjalan 24 jam dengan sertifikat SSL/HTTPS permanen:
+
+* **Infrastruktur Cloud**: VPS Microsoft Azure (Region: Indonesia Central / Jakarta)
+* **Platform Orkestrasi**: Dokploy (PaaS berbasis Docker & Traefik Reverse Proxy)
+* **Domain Utama**: `https://mogokin-api.indonesiacentral.cloudapp.azure.com`
+* **Web Admin Dashboard**: `https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login`
+  - *Akun Admin*: `admin@mogokin.id`
+  - *Kata Sandi*: `password123`
+* **Base URL API**: `https://mogokin-api.indonesiacentral.cloudapp.azure.com/api`
+* **Endpoint Pemeriksaan Kesehatan (Healthcheck)**: `https://mogokin-api.indonesiacentral.cloudapp.azure.com/up`
+
+---
+
+## 2. Arsitektur Layanan Kontainer
 
 Sistem backend MOGOKIN dijalankan secara terisolasi menggunakan dua kontainer utama:
 1. **`app`**:
@@ -20,96 +35,61 @@ Sistem backend MOGOKIN dijalankan secara terisolasi menggunakan dua kontainer ut
 
 ---
 
-## 2. Kebutuhan Server (Prerequisites)
+## 3. Deployment via Dokploy (PaaS di Azure Jakarta)
 
-- **Sistem Operasi**: Linux (Ubuntu 22.04 LTS / Debian 12 / sejenisnya).
-- **Spesifikasi Minimum**:
-  - 1 vCPU, 2 GB RAM (disarankan 2 vCPU, 4 GB RAM untuk performa optimal).
-  - 20 GB SSD Storage.
-- **Perangkat Lunak Terinstal**:
-  - Docker Engine ($\ge 24.0$) & Docker Compose Plugin ($\ge 2.20$).
-  - Git.
-  - Reverse Proxy eksternal / SSL termination (misal: Nginx, Traefik, atau Caddy) untuk sertifikat HTTPS Let's Encrypt.
+Aplikasi diatur untuk deployment otomatis (*auto-deploy*) melalui Dokploy setiap kali ada push/merge ke branch `develop` atau `main`:
+
+### Langkah Konfigurasi Layanan di Dashboard Dokploy:
+1. **Buat Application**:
+   - Pilih *Source*: Git (repositori Gitea Polines `http://git.informatikapolines.id/kai/mogokin-web-laravel.git`).
+   - Pilih *Branch*: `develop` atau `main`.
+   - Pilih *Build Type*: **Dockerfile** (menggunakan berkas `Dockerfile` dan `docker/entrypoint.sh` di root).
+2. **Environment Variables**:
+   - Salin seluruh variabel dari berkas `.env.production.example`.
+   - Pastikan `APP_URL=https://mogokin-api.indonesiacentral.cloudapp.azure.com`.
+   - Pastikan `APP_KEY` dan kredensial database terisi dengan aman.
+3. **Konfigurasi Routing & Domain**:
+   - Tambahkan domain: `mogokin-api.indonesiacentral.cloudapp.azure.com`.
+   - Container Port: `80`.
+   - Aktifkan fitur HTTPS / Certificate (Let's Encrypt ditangani otomatis oleh Traefik Dokploy).
+4. **Health Check**:
+   - Path: `/up`.
+   - Port: `80`.
+5. **Persistent Volumes**:
+   - Mount Volume untuk storage berkas upload: `/var/www/html/storage` dipetakan ke Docker volume persisten.
+6. **Deploy**:
+   - Tekan tombol **Deploy**. Dokploy akan otomatis membangun image, menjalankan aset Vite, memicu `entrypoint.sh` untuk `migrate --force` dan `storage:link`, lalu mengaktifkan kontainer dengan zero-downtime.
 
 ---
 
-## 3. Langkah-Langkah Deployment
+## 4. Deployment Alternatif Mandiri (Docker Compose)
+
+Jika ingin menjalankan aplikasi secara mandiri di server VPS tanpa Dokploy:
 
 ### Langkah 1: Kloning Repositori
 ```bash
 git clone http://git.informatikapolines.id/kai/mogokin-web-laravel.git /var/www/mogokin-backend
 cd /var/www/mogokin-backend
-git checkout develop # atau main untuk rilis stabil
+git checkout develop
 ```
 
 ### Langkah 2: Konfigurasi Environment Produksi
-Salin template konfigurasi produksi:
 ```bash
 cp .env.production.example .env
-```
-Sunting file `.env` dan lengkapi nilai variabel penting:
-- `APP_KEY`: Kunci enkripsi aplikasi Laravel.
-- `APP_URL`: Alamat domain resmi (contoh: `https://api.mogokin.id`).
-- `DB_PASSWORD`: Kata sandi kuat untuk pengguna PostgreSQL.
-- `MAIL_USERNAME` & `MAIL_PASSWORD`: Kredensial SMTP pengiriman email OTP reset sandi.
-- `FIREBASE_CREDENTIALS`: Path berkas JSON kredensial FCM di `storage/app/firebase-credentials.json`.
-
-Jika belum memiliki `APP_KEY`, Anda dapat membuatnya sementara menggunakan Docker:
-```bash
-docker run --rm -v $(pwd):/app -w /app composer:2 composer install --no-scripts
-docker run --rm -v $(pwd):/app -w /app php:8.4-cli-alpine php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
+nano .env # Sesuaikan APP_KEY, DB_PASSWORD, SMTP, dsb.
 ```
 
 ### Langkah 3: Menjalankan Kontainer
-Bangun (*build*) dan jalankan seluruh kontainer di latar belakang:
 ```bash
 docker compose up -d --build
 ```
 
 ### Langkah 4: Verifikasi Status Kontainer & Healthcheck
-Periksa status kontainer:
 ```bash
 docker compose ps
-```
-Pastikan kedua kontainer berstatus `Up (healthy)`.
-
-Anda juga dapat menguji endpoint pemeriksaan kesehatan secara langsung:
-```bash
+# Pastikan kedua kontainer berstatus Up (healthy)
 curl -I http://127.0.0.1:8000/up
-# Respon yang diharapkan: HTTP/1.1 200 OK
-```
-
-Untuk melihat log aktivitas kontainer:
-```bash
-docker compose logs -f app
-```
-
----
-
-## 4. Konfigurasi Reverse Proxy Host (Nginx & SSL Let's Encrypt)
-
-Untuk mengarahkan domain produksi (`https://api.mogokin.id`) ke kontainer Docker di port `8000`, pasang blok konfigurasi Nginx pada host server:
-
-```nginx
-server {
-    server_name api.mogokin.id;
-
-    client_max_body_size 20M;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-Aktifkan sertifikat SSL gratis via Certbot:
-```bash
-sudo certbot --nginx -d api.mogokin.id
+# Respon: HTTP/1.1 200 OK
 ```
 
 ---
@@ -146,12 +126,14 @@ gunzip < ./backups/mogokin_backup_20261124_020000.sql.gz | docker exec -i mogoki
 
 ---
 
-## 7. Prosedur Pembaruan Aplikasi (Zero-Downtime Rolling Update)
+## 7. Prosedur Pembaruan Aplikasi (Rolling Update)
 
 Saat ada pembaruan kode baru dari branch `develop` / `main`:
-```bash
-cd /var/www/mogokin-backend
-git pull origin develop
-docker compose up -d --build
-```
-Skrip `docker/entrypoint.sh` akan secara otomatis menjalankan `php artisan migrate --force` dan memperbarui cache rute serta konfigurasi tanpa perlu intervensi manual.
+- **Di Dokploy**: Cukup lakukan push ke branch `develop`, webhook akan otomatis memicu build dan deploy ulang.
+- **Di Docker Compose Manual**:
+  ```bash
+  cd /var/www/mogokin-backend
+  git pull origin develop
+  docker compose up -d --build
+  ```
+Skrip `docker/entrypoint.sh` secara otomatis mengeksekusi `php artisan migrate --force` dan memperbarui cache rute/konfigurasi.
