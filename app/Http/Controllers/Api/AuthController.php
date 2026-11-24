@@ -275,7 +275,7 @@ class AuthController extends Controller
 
         $validator = Validator::make($request->all(), [
             'name' => ['sometimes', 'string', 'max:100'],
-            'phone' => ['sometimes', 'string', 'max:20'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
             'workshop_name' => ['sometimes', 'string', 'max:150'],
             'workshop_address' => ['sometimes', 'string'],
             'description' => ['sometimes', 'nullable', 'string', 'max:1000'],

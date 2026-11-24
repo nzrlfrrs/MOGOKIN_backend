@@ -302,6 +302,62 @@ class AuthApiTest extends TestCase
         $this->assertEquals('user2@mogokin.id', $res2->json('data.email'));
     }
 
+    public function test_user_can_update_profile_with_nullable_phone()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        // Set nomor telepon valid terlebih dahulu
+        $res1 = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->putJson('/api/profile', [
+                'name' => 'Pengendara Updated',
+                'phone' => '081234567890',
+            ]);
+
+        $res1->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'name' => 'Pengendara Updated',
+                    'phone' => '081234567890',
+                ],
+            ]);
+
+        $user->refresh();
+        $this->assertEquals('081234567890', $user->phone);
+
+        // Perbarui profil dengan phone bernilai null (memverifikasi aturan nullable)
+        $res2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->putJson('/api/profile', [
+                'phone' => null,
+            ]);
+
+        $res2->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'phone' => null,
+                ],
+            ]);
+
+        $user->refresh();
+        $this->assertNull($user->phone);
+    }
+
+    public function test_update_profile_phone_max_length_validation()
+    {
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $token = $user->createToken('test_token')->plainTextToken;
+
+        $res = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->putJson('/api/profile', [
+                'phone' => str_repeat('9', 25), // melebihi batas max:20
+            ]);
+
+        $res->assertStatus(422)
+            ->assertJsonValidationErrors(['phone']);
+    }
+
     // =========================================================================
     // 4. ENDPOINT LOGOUT & REVOCATION (POST /api/logout)
     // =========================================================================
