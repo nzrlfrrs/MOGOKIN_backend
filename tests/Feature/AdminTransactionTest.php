@@ -7,6 +7,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminTransactionTest extends TestCase
@@ -34,19 +35,19 @@ class AdminTransactionTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/transaksi');
 
-        $response->assertStatus(200);
-
-        // Hitung manual di database
-        $expectedTotalAmount = Payment::sum('amount');
-        $expectedPlatformFee = Payment::sum('platform_fee');
-        $expectedMitraEarnings = Payment::sum('mitra_earnings');
+        $expectedTotalAmount = (float) Payment::sum('amount');
+        $expectedPlatformFee = (float) Payment::sum('platform_fee');
+        $expectedMitraEarnings = (float) Payment::sum('mitra_earnings');
         $expectedCount = Payment::count();
 
-        // Verifikasi angka di view
-        $response->assertSee(number_format($expectedTotalAmount, 0, ',', '.'));
-        $response->assertSee(number_format($expectedPlatformFee, 0, ',', '.'));
-        $response->assertSee(number_format($expectedMitraEarnings, 0, ',', '.'));
-        $response->assertSee((string) $expectedCount);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('summary.totalNominal', fn ($val) => abs((float) $val - $expectedTotalAmount) < 0.01)
+                ->where('summary.totalPlatformFee', fn ($val) => abs((float) $val - $expectedPlatformFee) < 0.01)
+                ->where('summary.totalMitraEarnings', fn ($val) => abs((float) $val - $expectedMitraEarnings) < 0.01)
+                ->where('summary.totalTransaksi', $expectedCount)
+            );
     }
 
     public function test_date_filter_is_inclusive_at_both_ends()
@@ -55,26 +56,39 @@ class AdminTransactionTest extends TestCase
 
         $todayStr = Carbon::today()->toDateString();
 
-        // Filter dari hari ini sampai hari ini (inklusif)
         $response = $this->actingAs($admin, 'web')->get("/admin/transaksi?start_date={$todayStr}&end_date={$todayStr}");
-
-        $response->assertStatus(200);
 
         $todayPayments = Payment::whereDate('created_at', Carbon::today())->get();
 
-        foreach ($todayPayments as $payment) {
-            $response->assertSee($payment->serviceRequest->service_code);
-        }
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('filters.start_date', $todayStr)
+                ->where('filters.end_date', $todayStr)
+                ->where('payments.data', function ($rows) use ($todayPayments) {
+                    $codes = collect($rows)->pluck('service_code')->all();
+                    foreach ($todayPayments as $payment) {
+                        if (! in_array($payment->serviceRequest->service_code, $codes, true)) {
+                            return false;
+                        }
+                    }
 
-        // Transaksi kemarin (MGN-20261018-0001) tidak boleh muncul bila filter hanya hari ini
-        $response->assertDontSee('MGN-20261018-0001');
+                    return ! in_array('MGN-20261018-0001', $codes, true);
+                })
+            );
 
-        // Jika rentang diperluas dari kemarin sampai hari ini, keduanya harus muncul
         $yesterdayStr = Carbon::yesterday()->toDateString();
         $inclusiveResponse = $this->actingAs($admin, 'web')->get("/admin/transaksi?start_date={$yesterdayStr}&end_date={$todayStr}");
-        $inclusiveResponse->assertStatus(200);
-        $inclusiveResponse->assertSee('MGN-20261018-0001');
-        $inclusiveResponse->assertSee('MGN-20261019-0001');
+        $inclusiveResponse->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('payments.data', function ($rows) {
+                    $codes = collect($rows)->pluck('service_code')->all();
+
+                    return in_array('MGN-20261018-0001', $codes, true)
+                        && in_array('MGN-20261019-0001', $codes, true);
+                })
+            );
     }
 
     public function test_filter_by_status_and_method()
@@ -83,52 +97,69 @@ class AdminTransactionTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?status=paid&method=qris');
 
-        $response->assertStatus(200);
-
-        // Hanya transaksi paid ber-metode QRIS yang tampil
         $qrisPaidPayments = Payment::where('payment_status', 'paid')->where('payment_method', 'qris')->get();
-        foreach ($qrisPaidPayments as $p) {
-            $response->assertSee($p->serviceRequest->service_code);
-        }
-
-        // Transaksi metode transfer_bank tidak boleh muncul
         $transferPayment = Payment::where('payment_method', 'transfer_bank')->first();
-        if ($transferPayment) {
-            $response->assertDontSee($transferPayment->serviceRequest->service_code);
-        }
+
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('filters.status', 'paid')
+                ->where('filters.method', 'qris')
+                ->where('payments.data', function ($rows) use ($qrisPaidPayments, $transferPayment) {
+                    $codes = collect($rows)->pluck('service_code')->all();
+                    foreach ($qrisPaidPayments as $p) {
+                        if (! in_array($p->serviceRequest->service_code, $codes, true)) {
+                            return false;
+                        }
+                    }
+                    if ($transferPayment && in_array($transferPayment->serviceRequest->service_code, $codes, true)) {
+                        return false;
+                    }
+
+                    return true;
+                })
+            );
     }
 
     public function test_admin_can_search_transactions_by_code_or_user_name()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        // Cari kode spesifik
         $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=MGN-20261019-0001');
-        $response->assertStatus(200);
-        $response->assertSee('MGN-20261019-0001');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('filters.search', 'MGN-20261019-0001')
+                ->where('payments.data', fn ($rows) => collect($rows)->pluck('service_code')->contains('MGN-20261019-0001'))
+            );
 
-        // Cari query yang tidak ada
         $responseNotFound = $this->actingAs($admin, 'web')->get('/admin/transaksi?search=NONEXISTENTCODE999');
-        $responseNotFound->assertStatus(200);
-        $responseNotFound->assertDontSee('MGN-20261019-0001');
+        $responseNotFound->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->has('payments.data', 0)
+            );
     }
 
     public function test_anomaly_detection_flags_inconsistent_transactions()
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        // Buat anomali buatan: ubah platform_fee dari pembayaran pertama menjadi 0 padahal amount > 0
         $payment = Payment::first();
         $payment->platform_fee = 0;
         $payment->save();
 
         $response = $this->actingAs($admin, 'web')->get('/admin/transaksi');
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('summary.anomalyCount', fn ($count) => $count >= 1)
+                ->where('payments.data', function ($rows) use ($payment) {
+                    $row = collect($rows)->firstWhere('id', $payment->id);
 
-        // Harus melihat banner peringatan anomali formula
-        $response->assertSee('Peringatan Rekonsiliasi:');
-        $response->assertSee('transaksi dengan anomali formula');
-        $response->assertSee('Anomali Formula');
+                    return $row && $row['is_anomaly'] === true;
+                })
+            );
     }
 
     public function test_filter_by_mitra_bengkel()
@@ -137,26 +168,32 @@ class AdminTransactionTest extends TestCase
         $mitra = User::where('role', 'mitra')->first();
 
         $response = $this->actingAs($admin, 'web')->get('/admin/transaksi?mitra_id=' . $mitra->id);
-        $response->assertStatus(200);
 
-        // Hanya transaksi yang terkait mitra ini yang dihitung & ditampilkan
         $mitraPayments = Payment::whereHas('serviceRequest', function ($q) use ($mitra) {
             $q->where('mitra_id', $mitra->id);
         })->get();
 
-        foreach ($mitraPayments as $p) {
-            $response->assertSee($p->serviceRequest->service_code);
-        }
-
-        // Transaksi mitra lain (jika ada) tidak boleh ditampilkan
         $otherPayment = Payment::whereHas('serviceRequest', function ($q) use ($mitra) {
             $q->where('mitra_id', '!=', $mitra->id);
         })->first();
 
-        if ($otherPayment) {
-            $response->assertDontSee($otherPayment->serviceRequest->service_code);
-        }
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Transactions/Index')
+                ->where('filters.mitra_id', (string) $mitra->id)
+                ->where('payments.data', function ($rows) use ($mitraPayments, $otherPayment) {
+                    $codes = collect($rows)->pluck('service_code')->all();
+                    foreach ($mitraPayments as $p) {
+                        if (! in_array($p->serviceRequest->service_code, $codes, true)) {
+                            return false;
+                        }
+                    }
+                    if ($otherPayment && in_array($otherPayment->serviceRequest->service_code, $codes, true)) {
+                        return false;
+                    }
+
+                    return true;
+                })
+            );
     }
 }
-
-

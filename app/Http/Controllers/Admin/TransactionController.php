@@ -4,16 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\FinancialService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TransactionController extends Controller
 {
-    /**
-     * Tampilkan tabel transaksi & rekonsiliasi finansial (Layar A04).
-     */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $status = $request->query('status');
         $method = $request->query('method');
@@ -24,41 +26,69 @@ class TransactionController extends Controller
 
         $query = $this->buildFilteredQuery($request);
 
-        // Hitung baris ringkasan rekonsiliasi finansial berdasarkan query filter yang aktif
         $summaryQuery = clone $query;
         $totalNominal = (float) $summaryQuery->sum('amount');
         $totalPlatformFee = (float) $summaryQuery->sum('platform_fee');
         $totalMitraEarnings = (float) $summaryQuery->sum('mitra_earnings');
         $totalTransaksi = $summaryQuery->count();
 
-        // Deteksi anomali formula: baris dengan selisih pembagian hasil terikat pada FinancialService
-        $anomaly = \App\Services\FinancialService::getAnomalyRawSql();
+        $anomaly = FinancialService::getAnomalyRawSql();
         $anomalyCount = (clone $query)->whereRaw($anomaly['sql'], $anomaly['bindings'])->count();
 
-        // Daftar seluruh bengkel mitra untuk dropdown filter
-        $mitras = \App\Models\User::where('role', 'mitra')
+        $mitras = User::where('role', 'mitra')
             ->orderBy('workshop_name')
             ->orderBy('name')
-            ->get(['id', 'name', 'workshop_name']);
+            ->get(['id', 'name', 'workshop_name'])
+            ->map(fn (User $m) => [
+                'id' => $m->id,
+                'label' => $m->workshop_name ?: $m->name,
+            ])
+            ->values()
+            ->all();
 
-        // Paginasi 10 transaksi per halaman
-        $payments = $query->paginate(10)->withQueryString();
+        $payments = $query->paginate(10)->withQueryString()->through(function (Payment $p) {
+            $expectedFee = round($p->amount * 0.10, 2);
+            $expectedEarnings = round($p->amount - $expectedFee, 2);
+            $isAnomaly = (abs($p->platform_fee - $expectedFee) > 0.01) || (abs($p->mitra_earnings - $expectedEarnings) > 0.01);
 
-        return view('admin.transactions.index', compact(
-            'payments',
-            'status',
-            'method',
-            'mitraId',
-            'mitras',
-            'startDate',
-            'endDate',
-            'search',
-            'totalNominal',
-            'totalPlatformFee',
-            'totalMitraEarnings',
-            'totalTransaksi',
-            'anomalyCount'
-        ));
+            return [
+                'id' => $p->id,
+                'service_request_id' => $p->service_request_id,
+                'service_code' => $p->serviceRequest?->service_code ?? '-',
+                'created_at_date' => $p->created_at ? $p->created_at->format('d/m/Y') : '-',
+                'created_at_time' => $p->created_at ? $p->created_at->format('H:i') : '-',
+                'rider_name' => $p->serviceRequest?->user?->name ?? '-',
+                'rider_phone' => $p->serviceRequest?->user?->phone ?? '-',
+                'mitra_workshop_name' => $p->serviceRequest?->mitra?->workshop_name ?? ($p->serviceRequest?->mitra?->name ?? '-'),
+                'mitra_owner_name' => $p->serviceRequest?->mitra?->name ?? '-',
+                'amount' => (float) $p->amount,
+                'platform_fee' => (float) $p->platform_fee,
+                'mitra_earnings' => (float) $p->mitra_earnings,
+                'payment_method' => $p->payment_method,
+                'payment_status' => $p->payment_status,
+                'is_anomaly' => $isAnomaly,
+            ];
+        });
+
+        return Inertia::render('Admin/Transactions/Index', [
+            'payments' => $payments,
+            'mitras' => $mitras,
+            'filters' => [
+                'status' => $status ?? '',
+                'method' => $method ?? '',
+                'mitra_id' => $mitraId ? (string) $mitraId : '',
+                'start_date' => $startDate ?? '',
+                'end_date' => $endDate ?? '',
+                'search' => $search ?? '',
+            ],
+            'summary' => [
+                'totalNominal' => $totalNominal,
+                'totalPlatformFee' => $totalPlatformFee,
+                'totalMitraEarnings' => $totalMitraEarnings,
+                'totalTransaksi' => $totalTransaksi,
+                'anomalyCount' => $anomalyCount,
+            ],
+        ]);
     }
 
     public function exportCsv(Request $request)
@@ -160,7 +190,7 @@ class TransactionController extends Controller
         }
 
         if ($search) {
-            $like = \Illuminate\Support\Facades\DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->whereHas('serviceRequest', function ($q) use ($search, $like) {
                 $q->where('service_code', $like, "%{$search}%")
                     ->orWhereHas('user', function ($uq) use ($search, $like) {
