@@ -19,6 +19,11 @@
             <span>{{ session('error') }}</span>
         </div>
     @endif
+    @if($errors->any())
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 14px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     <!-- 1. Statistik / Metrik Pengguna -->
     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;">
@@ -188,7 +193,13 @@
                                         @method('PATCH')
                                         <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
                                         @if($user->is_active)
-                                            <input type="text" name="suspend_reason" placeholder="Alasan suspend…" required style="width: 150px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
+                                            <select name="suspend_reason" aria-label="Alasan suspend" required style="max-width: 190px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
+                                                <option value="">Pilih alasan suspend</option>
+                                                @foreach(config('suspend.reasons') as $reason)
+                                                    <option value="{{ $reason }}">{{ $reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : $reason }}</option>
+                                                @endforeach
+                                            </select>
+                                            <input type="text" name="suspend_note" placeholder="Catatan (wajib untuk Lainnya)" aria-label="Catatan suspend" maxlength="500" style="width: 160px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-200); font-size: 11px; outline: none;">
                                         @endif
                                         <button type="submit" style="padding: 6px 10px; border-radius: 8px; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }}; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;" title="{{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}">
                                             {{ $user->is_active ? 'Suspend' : 'Aktifkan' }}

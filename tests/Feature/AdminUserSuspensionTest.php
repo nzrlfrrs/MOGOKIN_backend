@@ -76,14 +76,15 @@ class AdminUserSuspensionTest extends TestCase
         $this->actingAs($admin, 'web')
             ->patch("/admin/users/{$user->id}/toggle-status", [
                 'is_active' => 0,
-                'suspend_reason' => $reason,
+                'suspend_reason' => 'Lainnya',
+                'suspend_note' => $reason,
             ])
             ->assertRedirect("/admin/users/{$user->id}")
             ->assertSessionHas('success');
 
         $user->refresh();
         $this->assertFalse($user->is_active);
-        $this->assertSame($reason, $user->suspend_reason);
+        $this->assertSame("Lainnya: {$reason}", $user->suspend_reason);
         $this->assertSame($admin->name, $user->suspended_by);
         $this->assertNotNull($user->suspended_at);
     }
@@ -131,6 +132,30 @@ class AdminUserSuspensionTest extends TestCase
 
             $this->assertTrue($user->fresh()->is_active);
         }
+    }
+
+    public function test_suspend_reason_must_be_a_preset_and_other_requires_a_note(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+
+        $this->actingAs($admin, 'web')
+            ->from("/admin/users/{$user->id}")
+            ->patch("/admin/users/{$user->id}/toggle-status", [
+                'is_active' => 0,
+                'suspend_reason' => 'Alasan tidak terdaftar',
+            ])
+            ->assertSessionHasErrors('suspend_reason');
+
+        $this->actingAs($admin, 'web')
+            ->from("/admin/users/{$user->id}")
+            ->patch("/admin/users/{$user->id}/toggle-status", [
+                'is_active' => 0,
+                'suspend_reason' => 'Lainnya',
+            ])
+            ->assertSessionHasErrors('suspend_note');
+
+        $this->assertTrue($user->fresh()->is_active);
     }
 
     public function test_admin_accounts_cannot_be_suspended_through_user_management(): void

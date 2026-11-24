@@ -80,14 +80,23 @@
                     @method('PATCH')
                     <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
                     @if($user->is_active)
-                        <input type="text" name="suspend_reason" placeholder="Alasan Suspend" aria-label="Alasan Suspend" value="{{ old('suspend_reason') }}"
-                            style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_reason') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; width: 220px; font-family: inherit;">
+                        <select name="suspend_reason" aria-label="Alasan Suspend" required style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_reason') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; font-family: inherit; background: var(--color-neutral-0);">
+                            <option value="">Pilih alasan suspend</option>
+                            @foreach(config('suspend.reasons') as $reason)
+                                <option value="{{ $reason }}" {{ old('suspend_reason') === $reason ? 'selected' : '' }}>{{ $reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : $reason }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" name="suspend_note" placeholder="Catatan (wajib untuk Lainnya)" aria-label="Catatan suspend" value="{{ old('suspend_note') }}" maxlength="500"
+                            style="padding: 9px 12px; border-radius: 10px; border: 1px solid {{ $errors->has('suspend_note') ? '#FCA5A5' : 'var(--color-neutral-200)' }}; font-size: 13px; width: 220px; font-family: inherit;">
                     @endif
                     <button type="submit" style="padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid {{ $user->is_active ? '#FECACA' : '#BBF7D0' }}; background: {{ $user->is_active ? '#FFF5F5' : '#F0FDF4' }}; color: {{ $user->is_active ? '#B91C1C' : '#15803D' }};">
                         {{ $user->is_active ? 'Suspend Akun' : 'Aktifkan Akun' }}
                     </button>
                 </form>
                 @error('suspend_reason')
+                    <div style="width: 100%; text-align: right; font-size: 12px; font-weight: 600; color: #B91C1C;">{{ $message }}</div>
+                @enderror
+                @error('suspend_note')
                     <div style="width: 100%; text-align: right; font-size: 12px; font-weight: 600; color: #B91C1C;">{{ $message }}</div>
                 @enderror
 
@@ -208,6 +217,12 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
                             <span style="color: var(--color-neutral-500);">Order Diterima (Mitra):</span>
                             <span style="font-weight: 800; color: #C2410C;">{{ number_format($user->service_requests_as_mitra_count) }} order</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+                            <span style="color: var(--color-neutral-500);">Rata-rata Rating Mitra:</span>
+                            <span style="font-weight: 800; color: #C2410C;">
+                                {{ $averageRating === null ? 'Belum ada ulasan' : number_format((float) $averageRating, 1) . ' / 5' }}
+                            </span>
                         </div>
                     @endif
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
