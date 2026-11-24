@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminOverviewTest extends TestCase
@@ -30,22 +31,6 @@ class AdminOverviewTest extends TestCase
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        $response = $this->actingAs($admin, 'web')->get('/admin/overview');
-
-        $response->assertStatus(200);
-
-        // Verifikasi 6 Kartu Metrik
-        $response->assertSee('Montir Siaga');
-        $response->assertSee('Montir Terdaftar');
-        $response->assertSee('Montir Menunggu Acc');
-        $response->assertSee('Order (Hari Ini)');
-        $response->assertSee('Volume (Hari Ini)');
-        $response->assertSee('Komisi Platform 10%');
-
-        // Nilai metrik dari seeder
-        // Montir Siaga online = 2 (Budi Santoso & Agus Setiawan)
-        $response->assertSee('2');
-
         $expectedMontirTerdaftar = User::where('role', 'mitra')->count();
         $expectedMontirMenungguAcc = User::where('role', 'mitra')
             ->whereHas('verifications', fn($q) => $q->where('verification_status', 'pending'))
@@ -54,13 +39,20 @@ class AdminOverviewTest extends TestCase
         $this->assertEquals(5, $expectedMontirTerdaftar);
         $this->assertEquals(2, $expectedMontirMenungguAcc);
 
-        $response->assertSee((string) $expectedMontirTerdaftar);
-        $response->assertSee((string) $expectedMontirMenungguAcc);
+        $response = $this->actingAs($admin, 'web')->get('/admin/overview');
 
-        // Volume Transaksi Paid Hari ini = Rp 320.000 (Order 1: 40rb + Order 2: 280rb)
-        $response->assertSee('320.000');
-        // Fee Platform 10% = Rp 32.000 (Order 1: 4rb + Order 2: 28rb)
-        $response->assertSee('32.000');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Overview')
+                ->where('montirAktifCount', 2)
+                ->where('montirTerdaftarCount', $expectedMontirTerdaftar)
+                ->where('montirMenungguAccCount', $expectedMontirMenungguAcc)
+                ->where('volumeTransaksi', 320000)
+                ->where('feePlatform', 32000)
+                ->where('period', 'today')
+                ->where('periodLabel', 'Hari Ini')
+                ->has('montirList')
+            );
     }
 
     public function test_period_filter_works_on_overview()
@@ -69,13 +61,21 @@ class AdminOverviewTest extends TestCase
 
         // Uji filter periode 7 hari
         $weekResponse = $this->actingAs($admin, 'web')->get('/admin/overview?period=week');
-        $weekResponse->assertStatus(200);
-        $weekResponse->assertSee('Order (7 Hari Terakhir)');
+        $weekResponse->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Overview')
+                ->where('period', 'week')
+                ->where('periodLabel', '7 Hari Terakhir')
+            );
 
         // Uji filter periode bulan ini
         $monthResponse = $this->actingAs($admin, 'web')->get('/admin/overview?period=month');
-        $monthResponse->assertStatus(200);
-        $monthResponse->assertSee('Order (Bulan Ini)');
+        $monthResponse->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Overview')
+                ->where('period', 'month')
+                ->where('periodLabel', 'Bulan Ini')
+            );
     }
 
     public function test_web_montir_sebaran_polling_endpoint_returns_json()

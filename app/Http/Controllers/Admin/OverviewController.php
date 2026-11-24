@@ -8,13 +8,15 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class OverviewController extends Controller
 {
     /**
      * Tampilkan Layar A02 Overview Admin.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $period = $request->query('period', 'today'); // default: Hari ini
 
@@ -65,19 +67,19 @@ class OverviewController extends Controller
         $orderDelta = $orderCount - $prevOrderCount;
 
         // 3. Volume Transaksi
-        $volumeTransaksi = Payment::where('payment_status', 'paid')
+        $volumeTransaksi = (float) Payment::where('payment_status', 'paid')
             ->where('paid_at', '>=', $startDate)
             ->sum('amount');
-        $prevVolumeTransaksi = Payment::where('payment_status', 'paid')
+        $prevVolumeTransaksi = (float) Payment::where('payment_status', 'paid')
             ->whereBetween('paid_at', [$prevStartDate, $prevEndDate])
             ->sum('amount');
         $volumeDelta = $volumeTransaksi - $prevVolumeTransaksi;
 
         // 4. Fee Platform (10%)
-        $feePlatform = Payment::where('payment_status', 'paid')
+        $feePlatform = (float) Payment::where('payment_status', 'paid')
             ->where('paid_at', '>=', $startDate)
             ->sum('platform_fee');
-        $prevFeePlatform = Payment::where('payment_status', 'paid')
+        $prevFeePlatform = (float) Payment::where('payment_status', 'paid')
             ->whereBetween('paid_at', [$prevStartDate, $prevEndDate])
             ->sum('platform_fee');
         $feeDelta = $feePlatform - $prevFeePlatform;
@@ -85,20 +87,20 @@ class OverviewController extends Controller
         // Data Sebaran Montir untuk Peta
         $montirList = $this->getMontirData();
 
-        return view('admin.overview', compact(
-            'period',
-            'periodLabel',
-            'montirAktifCount',
-            'montirTerdaftarCount',
-            'montirMenungguAccCount',
-            'orderCount',
-            'orderDelta',
-            'volumeTransaksi',
-            'volumeDelta',
-            'feePlatform',
-            'feeDelta',
-            'montirList'
-        ));
+        return Inertia::render('Admin/Overview', [
+            'period' => $period,
+            'periodLabel' => $periodLabel,
+            'montirAktifCount' => $montirAktifCount,
+            'montirTerdaftarCount' => $montirTerdaftarCount,
+            'montirMenungguAccCount' => $montirMenungguAccCount,
+            'orderCount' => $orderCount,
+            'orderDelta' => $orderDelta,
+            'volumeTransaksi' => $volumeTransaksi,
+            'volumeDelta' => $volumeDelta,
+            'feePlatform' => $feePlatform,
+            'feeDelta' => $feeDelta,
+            'montirList' => $montirList,
+        ]);
     }
 
     /**
