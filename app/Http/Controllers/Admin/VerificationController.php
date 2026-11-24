@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Review;
+use App\Models\ServiceRequest;
+use App\Models\User;
 use App\Models\Verification;
 use App\Services\FcmService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class VerificationController extends Controller
 {
@@ -18,12 +22,9 @@ class VerificationController extends Controller
     {
         $this->fcmService = $fcmService ?? app(FcmService::class);
     }
-    /**
-     * Tampilkan daftar pengajuan verifikasi bengkel mitra (Layar A03).
-     */
-    public function index(Request $request)
+
+    public function index(Request $request): Response
     {
-        // Auto-reject berkas verifikasi yang melebihi batas SLA 7 hari
         Verification::autoRejectExpired();
 
         $status = $request->query('status');
@@ -44,9 +45,27 @@ class VerificationController extends Controller
             });
         }
 
-        $verifications = $query->paginate(10)->withQueryString();
+        $verifications = $query->paginate(10)->withQueryString()->through(fn (Verification $v) => [
+            'id' => $v->id,
+            'id_card_number' => $v->id_card_number,
+            'verification_status' => $v->verification_status,
+            'created_at_date' => $v->created_at ? $v->created_at->format('d M Y') : '-',
+            'created_at_time' => $v->created_at ? $v->created_at->format('H:i') : '-',
+            'user' => [
+                'id' => $v->user?->id,
+                'name' => $v->user?->name ?? '-',
+                'email' => $v->user?->email ?? '-',
+                'phone' => $v->user?->phone,
+                'workshop_name' => $v->user?->workshop_name,
+                'workshop_address' => $v->user?->workshop_address,
+            ],
+            'documents' => [
+                'id_card' => $this->formatDocumentMeta($v->id, 'id_card', $v->id_card_photo),
+                'workshop_photo' => $this->formatDocumentMeta($v->id, 'workshop_photo', $v->workshop_photo),
+            ],
+        ]);
 
-        $totalMitraUsers = \App\Models\User::where('role', 'mitra')->count();
+        $totalMitraUsers = User::where('role', 'mitra')->count();
         $counts = [
             'all' => $totalMitraUsers,
             'pending' => Verification::where('verification_status', 'pending')->count(),
@@ -54,20 +73,21 @@ class VerificationController extends Controller
             'rejected' => Verification::where('verification_status', 'rejected')->count(),
         ];
 
-        $viewName = view()->exists('admin.bengkel.index') ? 'admin.bengkel.index' : 'admin.verifications.index';
-
-        return view($viewName, compact('verifications', 'status', 'search', 'counts', 'totalMitraUsers'));
+        return Inertia::render('Admin/Verifications/Index', [
+            'verifications' => $verifications,
+            'filters' => [
+                'status' => $status ?? '',
+                'search' => $search ?? '',
+            ],
+            'counts' => $counts,
+            'totalMitraUsers' => $totalMitraUsers,
+        ]);
     }
 
-    /**
-     * Detail komprehensif bengkel: identitas, berkas verifikasi, dan riwayat transaksi (Layar A03).
-     */
-    public function show($id)
+    public function show($id): Response
     {
-        // Auto-reject berkas verifikasi yang melebihi batas SLA 7 hari
         Verification::autoRejectExpired();
 
-        // Cari berdasarkan Verification ID atau User ID mitra
         $verification = Verification::with('user')->find($id);
         if (! $verification) {
             $verification = Verification::with('user')->where('user_id', $id)->latest()->firstOrFail();
@@ -75,30 +95,74 @@ class VerificationController extends Controller
 
         $mitra = $verification->user;
 
-        // Riwayat transaksi dan order darurat yang dikerjakan oleh bengkel ini
-        $orders = \App\Models\ServiceRequest::where('mitra_id', $mitra->id)
+        $orders = ServiceRequest::where('mitra_id', $mitra->id)
             ->with(['user', 'vehicle', 'payment', 'review'])
             ->latest('created_at')
             ->get();
 
         $totalOrders = $orders->count();
-        $totalEarnings = (float) $orders->sum(fn($o) => $o->payment?->mitra_earnings ?? 0);
-        $avgRating = \App\Models\Review::whereHas('serviceRequest', function ($q) use ($mitra) {
+        $totalEarnings = (float) $orders->sum(fn ($o) => $o->payment?->mitra_earnings ?? 0);
+        $avgRating = Review::whereHas('serviceRequest', function ($q) use ($mitra) {
             $q->where('mitra_id', $mitra->id);
         })->avg('rating');
         $avgRating = $avgRating ? round($avgRating, 1) : 0;
 
-        return view('admin.verifications.show', compact('verification', 'orders', 'totalOrders', 'totalEarnings', 'avgRating'));
+        $mappedOrders = $orders->map(fn (ServiceRequest $order) => [
+            'id' => $order->id,
+            'service_code' => $order->service_code,
+            'problem_type' => $order->problem_type,
+            'created_at_formatted' => $order->created_at ? $order->created_at->format('d/m/Y H:i') : '-',
+            'user_name' => $order->user?->name ?? 'User #' . $order->user_id,
+            'user_phone' => $order->user?->phone ?? '-',
+            'vehicle_plate' => $order->vehicle?->plate ?? '-',
+            'payment' => $order->payment ? [
+                'amount' => (float) $order->payment->amount,
+                'mitra_earnings' => (float) $order->payment->mitra_earnings,
+                'payment_method' => $order->payment->payment_method,
+                'payment_status' => $order->payment->payment_status,
+            ] : null,
+            'review_rating' => $order->review?->rating,
+        ])->values()->all();
+
+        return Inertia::render('Admin/Verifications/Show', [
+            'verification' => [
+                'id' => $verification->id,
+                'id_card_number' => $verification->id_card_number,
+                'verification_status' => $verification->verification_status,
+                'rejection_reason' => $verification->rejection_reason,
+                'created_at_formatted' => $verification->created_at ? $verification->created_at->format('d F Y, H:i') : '-',
+                'created_at_timestamp_ms' => $verification->created_at ? $verification->created_at->timestamp * 1000 : null,
+                'verified_at_formatted' => $verification->verified_at ? $verification->verified_at->format('d M Y, H:i') : '-',
+                'user' => [
+                    'id' => $mitra->id,
+                    'name' => $mitra->name,
+                    'email' => $mitra->email,
+                    'phone' => $mitra->phone,
+                    'workshop_name' => $mitra->workshop_name,
+                    'workshop_address' => $mitra->workshop_address,
+                    'latitude' => $mitra->latitude,
+                    'longitude' => $mitra->longitude,
+                ],
+                'documents' => [
+                    'id_card' => $this->formatDocumentMeta($verification->id, 'id_card', $verification->id_card_photo),
+                    'workshop_photo' => $this->formatDocumentMeta($verification->id, 'workshop_photo', $verification->workshop_photo),
+                    'business_permit' => $this->formatDocumentMeta($verification->id, 'business_permit', $verification->business_permit),
+                    'mechanic_certificate' => $this->formatDocumentMeta($verification->id, 'mechanic_certificate', $verification->mechanic_certificate),
+                ],
+            ],
+            'orders' => $mappedOrders,
+            'summary' => [
+                'totalOrders' => $totalOrders,
+                'totalEarnings' => $totalEarnings,
+                'avgRating' => $avgRating,
+            ],
+        ]);
     }
 
-    /**
-     * Setujui pengajuan verifikasi bengkel mitra.
-     */
     public function approve($id)
     {
         $verification = Verification::with('user')->findOrFail($id);
 
-        // Penjaga: Tolak approve jika berkas wajib (KTP atau Foto Fisik Bengkel) kosong/NULL
         if (empty($verification->id_card_photo) || empty($verification->workshop_photo)) {
             return redirect()->route('admin.bengkel.show', $verification->id)
                 ->with('error', 'Pengajuan tidak dapat disetujui karena berkas wajib (KTP Pemilik atau Foto Fisik Bengkel) belum lengkap.');
@@ -111,13 +175,11 @@ class VerificationController extends Controller
                 'verified_at' => now(),
             ]);
 
-            // Pastikan akun mitra aktif
             $verification->user->update([
                 'is_active' => true,
             ]);
         });
 
-        // Kirim notifikasi FCM hasil verifikasi disetujui
         $this->fcmService->sendToUser(
             $verification->user,
             'Verifikasi Bengkel Disetujui',
@@ -133,9 +195,6 @@ class VerificationController extends Controller
             ->with('success', 'Pengajuan verifikasi bengkel berhasil disetujui.');
     }
 
-    /**
-     * Tolak pengajuan verifikasi bengkel mitra dengan alasan wajib.
-     */
     public function reject(Request $request, $id)
     {
         $request->validate([
@@ -155,7 +214,6 @@ class VerificationController extends Controller
             ]);
         });
 
-        // Kirim notifikasi FCM hasil verifikasi ditolak
         $this->fcmService->sendToUser(
             $verification->user,
             'Verifikasi Bengkel Ditolak',
@@ -172,9 +230,6 @@ class VerificationController extends Controller
             ->with('success', 'Pengajuan verifikasi bengkel telah ditolak beserta alasan penolakan.');
     }
 
-    /**
-     * Tampilkan pratinjau dokumen verifikasi secara aman (terproteksi sesi auth).
-     */
     public function showDocument($id, $type)
     {
         $allowedTypes = ['id_card', 'workshop_photo', 'business_permit', 'mechanic_certificate'];
@@ -197,12 +252,10 @@ class VerificationController extends Controller
             abort(404, 'Dokumen belum diunggah.');
         }
 
-        // Jika file ada di disk storage lokal
         if (Storage::disk('local')->exists($path)) {
             return Storage::disk('local')->response($path);
         }
 
-        // Tampilkan placeholder SVG aman bila file fisik gambar belum tersedia (contoh data seeder)
         $label = match ($type) {
             'id_card' => 'KTP Pemilik Bengkel',
             'workshop_photo' => 'Foto Fisik Bengkel',
@@ -221,5 +274,17 @@ class VerificationController extends Controller
         </svg>";
 
         return response($svg, 200)->header('Content-Type', 'image/svg+xml');
+    }
+
+    private function formatDocumentMeta(int $verificationId, string $type, ?string $path): array
+    {
+        $uploaded = ! empty($path) && $path !== 'pending';
+        $isImage = $uploaded && (bool) preg_match('/\.(jpg|jpeg|png|webp|gif|svg)$/i', $path);
+
+        return [
+            'uploaded' => $uploaded,
+            'is_image' => $isImage,
+            'url' => $uploaded ? route('admin.bengkel.document', ['id' => $verificationId, 'type' => $type], false) : null,
+        ];
     }
 }

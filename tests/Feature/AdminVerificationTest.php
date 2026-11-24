@@ -8,6 +8,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminVerificationTest extends TestCase
@@ -35,10 +36,17 @@ class AdminVerificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
 
-        $response->assertStatus(200);
-        $response->assertSee('Bengkel Sinar Jaya');
-        $response->assertSee('Bengkel Berkah Abadi');
-        $response->assertSee('Bengkel Hendro Jaya');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('verifications.data', function ($rows) {
+                    $names = collect($rows)->pluck('user.workshop_name')->all();
+
+                    return in_array('Bengkel Sinar Jaya', $names, true)
+                        && in_array('Bengkel Berkah Abadi', $names, true)
+                        && in_array('Bengkel Hendro Jaya', $names, true);
+                })
+            );
     }
 
     public function test_admin_can_filter_verifications_by_status()
@@ -47,9 +55,17 @@ class AdminVerificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel?status=pending');
 
-        $response->assertStatus(200);
-        $response->assertSee('Bengkel Berkah Abadi');
-        $response->assertDontSee('Bengkel Sinar Jaya');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('filters.status', 'pending')
+                ->where('verifications.data', function ($rows) {
+                    $names = collect($rows)->pluck('user.workshop_name')->all();
+
+                    return in_array('Bengkel Berkah Abadi', $names, true)
+                        && ! in_array('Bengkel Sinar Jaya', $names, true);
+                })
+            );
     }
 
     public function test_admin_can_approve_verification()
@@ -78,7 +94,6 @@ class AdminVerificationTest extends TestCase
         $mitra = User::where('email', 'mitra2@mogokin.id')->first();
         $verification = $mitra->latestVerification;
 
-        // Kosongkan foto fisik bengkel (NULL)
         $verification->update([
             'workshop_photo' => null,
         ]);
@@ -105,10 +120,8 @@ class AdminVerificationTest extends TestCase
                 'rejection_reason' => '',
             ]);
 
-        // Validasi form server menolak input kosong dengan 302 back dengan error session
         $response->assertSessionHasErrors('rejection_reason');
 
-        // Jika request via JSON harus 422
         $jsonResponse = $this->actingAs($admin, 'web')
             ->postJson("/admin/bengkel/{$verification->id}/reject", [
                 'rejection_reason' => '',
@@ -143,7 +156,6 @@ class AdminVerificationTest extends TestCase
         Storage::fake('local');
 
         $mitra = User::where('email', 'mitra@mogokin.id')->first();
-        // Hapus verification lama agar NIK unik tidak tabrakan
         $mitra->verifications()->delete();
 
         $token = $mitra->createToken('test_token')->plainTextToken;
@@ -201,15 +213,20 @@ class AdminVerificationTest extends TestCase
     {
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
-        // Cari berdasarkan nama bengkel 'Jaya'
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel?search=Jaya');
-        $response->assertStatus(200);
-        $response->assertSee('Bengkel Sinar Jaya');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('filters.search', 'Jaya')
+                ->where('verifications.data', fn ($rows) => collect($rows)->pluck('user.workshop_name')->contains('Bengkel Sinar Jaya'))
+            );
 
-        // Cari string yang tidak ada
         $responseEmpty = $this->actingAs($admin, 'web')->get('/admin/bengkel?search=BengkelTidakAdaXYZ');
-        $responseEmpty->assertStatus(200);
-        $responseEmpty->assertDontSee('Bengkel Sinar Jaya');
+        $responseEmpty->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->has('verifications.data', 0)
+            );
     }
 
     public function test_admin_can_access_data_bengkel_and_view_workshop_transactions()
@@ -217,20 +234,32 @@ class AdminVerificationTest extends TestCase
         $admin = User::where('email', 'admin@mogokin.id')->first();
         $mitra = User::where('email', 'mitra@mogokin.id')->first();
 
-        // 1. Akses halaman index Data Bengkel
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
-        $response->assertStatus(200);
-        $response->assertSee('Data Bengkel Mitra');
-        $response->assertSee('Total Bengkel Terdaftar');
-        $response->assertSee('Bengkel Sinar Jaya');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('totalMitraUsers', User::where('role', 'mitra')->count())
+                ->has('counts.all')
+                ->has('counts.pending')
+                ->has('counts.approved')
+                ->has('counts.rejected')
+                ->where('verifications.data', fn ($rows) => collect($rows)->pluck('user.workshop_name')->contains('Bengkel Sinar Jaya'))
+            );
 
-        // 2. Akses halaman detail Data Bengkel
-        $responseShow = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitra->id}");
-        $responseShow->assertStatus(200);
-        $responseShow->assertSee('Profil & Berkas Legalitas', false);
-        $responseShow->assertSee('Riwayat Transaksi & Order', false);
-        $responseShow->assertSee('Ketentuan Verifikasi:');
-        $responseShow->assertSee('Opsional');
+        $responseShow = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitra->latestVerification->id}");
+        $responseShow->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Show')
+                ->where('verification.user.id', $mitra->id)
+                ->has('verification.documents.id_card')
+                ->has('verification.documents.workshop_photo')
+                ->has('verification.documents.business_permit')
+                ->has('verification.documents.mechanic_certificate')
+                ->has('orders')
+                ->has('summary.totalOrders')
+                ->has('summary.totalEarnings')
+                ->has('summary.avgRating')
+            );
     }
 
     public function test_pending_verification_displays_7_days_sla_countdown_timer()
@@ -240,11 +269,12 @@ class AdminVerificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$mitraPending->id}");
 
-        $response->assertStatus(200);
-        $response->assertSee('Target SLA Peninjauan Berkas:');
-        $response->assertSee('Hari');
-        $response->assertSee('Reset 7 Hari');
-        $response->assertSee('id="sla-progress-bar"', false);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Show')
+                ->where('verification.verification_status', 'pending')
+                ->where('verification.created_at_timestamp_ms', fn ($ts) => is_int($ts) && $ts > 0)
+            );
     }
 
     public function test_auto_reject_expired_verifications_after_7_days()
@@ -252,14 +282,12 @@ class AdminVerificationTest extends TestCase
         $mitra = User::where('email', 'mitra2@mogokin.id')->first();
         $verification = $mitra->latestVerification;
 
-        // Set created_at ke 8 hari yang lalu (melebihi SLA 7 hari)
         $verification->created_at = now()->subDays(8);
         $verification->verification_status = 'pending';
         $verification->save();
 
         $this->assertEquals('pending', $verification->fresh()->verification_status);
 
-        // Jalankan auto-reject
         $count = Verification::autoRejectExpired();
         $this->assertGreaterThanOrEqual(1, $count);
 
@@ -275,14 +303,16 @@ class AdminVerificationTest extends TestCase
         $mitra = User::where('email', 'mitra2@mogokin.id')->first();
         $verification = $mitra->latestVerification;
 
-        // Set created_at ke 8 hari yang lalu
         $verification->created_at = now()->subDays(8);
         $verification->verification_status = 'pending';
         $verification->save();
 
-        // Kunjungi halaman verifikasi bengkel
         $response = $this->actingAs($admin, 'web')->get("/admin/bengkel/{$verification->id}");
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Show')
+                ->where('verification.verification_status', 'rejected')
+            );
 
         $verification->refresh();
         $this->assertEquals('rejected', $verification->verification_status);
@@ -311,12 +341,12 @@ class AdminVerificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
 
-        $response->assertStatus(200);
-        // Tombol Periksa Berkas diganti pratinjau inline
-        $response->assertDontSee('Periksa Berkas');
-        $response->assertSee('Pratinjau Berkas');
-        // Tiap berkas tampil sebagai thumbnail 120px di dalam modal
-        $response->assertSee('120px');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->has('verifications.data.0.documents.id_card')
+                ->has('verifications.data.0.documents.workshop_photo')
+            );
     }
 
     public function test_bengkel_index_displays_belum_diunggah_when_files_empty_and_never_renders_pending()
@@ -325,7 +355,6 @@ class AdminVerificationTest extends TestCase
         $mitra = User::where('email', 'mitra2@mogokin.id')->first();
         $verification = $mitra->latestVerification;
 
-        // Set berkas menjadi empty dan 'pending' untuk verifikasi penanganan
         $verification->update([
             'id_card_photo' => null,
             'workshop_photo' => 'pending',
@@ -333,13 +362,21 @@ class AdminVerificationTest extends TestCase
 
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
 
-        $response->assertStatus(200);
-        // Tampilkan teks 'Belum diunggah'
-        $response->assertSee('Belum diunggah');
-        // Jangan pernah menampilkan path 'pending'
-        $response->assertDontSee('src="pending"');
-        $response->assertDontSee("src='pending'");
-        $response->assertDontSee('pending.jpg');
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('verifications.data', function ($rows) use ($verification) {
+                    $row = collect($rows)->firstWhere('id', $verification->id);
+                    if (! $row) {
+                        return false;
+                    }
+
+                    return $row['documents']['id_card']['uploaded'] === false
+                        && $row['documents']['id_card']['url'] === null
+                        && $row['documents']['workshop_photo']['uploaded'] === false
+                        && $row['documents']['workshop_photo']['url'] === null;
+                })
+            );
     }
 
     public function test_bengkel_index_provides_new_tab_link_for_non_image_files()
@@ -348,16 +385,25 @@ class AdminVerificationTest extends TestCase
         $mitra = User::where('email', 'mitra@mogokin.id')->first();
         $verification = $mitra->latestVerification;
 
-        // Set KTP menjadi file non-gambar (PDF)
         $verification->update([
             'id_card_photo' => 'verifications/dokumen_ktp.pdf',
         ]);
 
         $response = $this->actingAs($admin, 'web')->get('/admin/bengkel');
 
-        $response->assertStatus(200);
-        // Menyediakan tautan buka tab baru
-        $response->assertSee('Buka tab baru');
-        $response->assertSee('target="_blank"', false);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Verifications/Index')
+                ->where('verifications.data', function ($rows) use ($verification) {
+                    $row = collect($rows)->firstWhere('id', $verification->id);
+                    if (! $row) {
+                        return false;
+                    }
+
+                    return $row['documents']['id_card']['uploaded'] === true
+                        && $row['documents']['id_card']['is_image'] === false
+                        && $row['documents']['id_card']['url'] === "/admin/bengkel/{$verification->id}/document/id_card";
+                })
+            );
     }
 }

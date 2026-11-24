@@ -34,14 +34,14 @@ const primaryNav = [
         href: '/admin/bengkel',
         routePrefix: 'admin.bengkel.',
         icon: 'bengkel',
-        spa: false,
+        spa: true,
     },
     {
         label: 'Transaksi',
         href: '/admin/transaksi',
         routePrefix: 'admin.transaksi.',
         icon: 'transaksi',
-        spa: false,
+        spa: true,
     },
     {
         label: 'Notifikasi',
