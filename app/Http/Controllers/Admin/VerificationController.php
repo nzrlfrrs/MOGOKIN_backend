@@ -263,13 +263,16 @@ class VerificationController extends Controller
             'mechanic_certificate' => 'Sertifikat Keahlian Mekanik',
         };
 
+        $escapedLabel = htmlspecialchars($label, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $escapedPath = htmlspecialchars((string) $path, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+
         $svg = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'>
             <rect width='100%' height='100%' fill='#F8FAFC'/>
             <rect x='40' y='40' width='720' height='420' rx='16' fill='#FFFFFF' stroke='#CBD5E1' stroke-width='2'/>
             <rect x='60' y='60' width='680' height='40' rx='8' fill='#FEF3C7'/>
             <text x='50%' y='85' font-family='sans-serif' font-size='13' font-weight='600' fill='#D97706' text-anchor='middle'>[Pratinjau Data Sampel Demo — Dokumen Fisik Asli Belum Diunggah]</text>
-            <text x='50%' y='230' font-family='sans-serif' font-size='24' font-weight='bold' fill='#0B1B33' text-anchor='middle'>{$label}</text>
-            <text x='50%' y='270' font-family='sans-serif' font-size='14' fill='#64748B' text-anchor='middle'>Path Tercatat: {$path}</text>
+            <text x='50%' y='230' font-family='sans-serif' font-size='24' font-weight='bold' fill='#0B1B33' text-anchor='middle'>{$escapedLabel}</text>
+            <text x='50%' y='270' font-family='sans-serif' font-size='14' fill='#64748B' text-anchor='middle'>Path Tercatat: {$escapedPath}</text>
             <text x='50%' y='320' font-family='sans-serif' font-size='12' fill='#475569' text-anchor='middle'>Unggah dokumen nyata melalui aplikasi mobile mitra atau endpoint POST /api/mitra/documents</text>
         </svg>";
 

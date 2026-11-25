@@ -55,6 +55,63 @@ const offlineIcon = L.divIcon({
     iconAnchor: [10, 10],
 });
 
+function buildMontirPopup(m) {
+    const container = document.createElement('div');
+    container.style.minWidth = '180px';
+    container.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
+
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.style.marginBottom = '6px';
+    header.style.gap = '8px';
+
+    const workshopEl = document.createElement('strong');
+    workshopEl.style.fontSize = '13px';
+    workshopEl.style.color = '#0B1B33';
+    workshopEl.textContent = m.workshop_name || 'Bengkel Mitra';
+
+    const badgeEl = document.createElement('span');
+    badgeEl.style.fontSize = '10px';
+    badgeEl.style.fontWeight = '700';
+    badgeEl.style.padding = '2px 8px';
+    badgeEl.style.borderRadius = '9999px';
+    if (m.is_online) {
+        badgeEl.style.backgroundColor = '#F0FDF4';
+        badgeEl.style.color = '#16A34A';
+        badgeEl.style.border = '1px solid #BBF7D0';
+        badgeEl.textContent = 'ONLINE';
+    } else {
+        badgeEl.style.backgroundColor = '#F1F5F9';
+        badgeEl.style.color = '#64748B';
+        badgeEl.style.border = '1px solid #CBD5E1';
+        badgeEl.textContent = 'OFFLINE';
+    }
+
+    header.appendChild(workshopEl);
+    header.appendChild(badgeEl);
+    container.appendChild(header);
+
+    const montirRow = document.createElement('div');
+    montirRow.style.fontSize = '12px';
+    montirRow.style.color = '#475569';
+    montirRow.style.marginBottom = '2px';
+    montirRow.appendChild(document.createTextNode('Montir: '));
+    const montirNameEl = document.createElement('strong');
+    montirNameEl.textContent = m.name || '-';
+    montirRow.appendChild(montirNameEl);
+    container.appendChild(montirRow);
+
+    const phoneRow = document.createElement('div');
+    phoneRow.style.fontSize = '11px';
+    phoneRow.style.color = '#64748B';
+    phoneRow.textContent = `Kontak: ${m.phone || '-'}`;
+    container.appendChild(phoneRow);
+
+    return container;
+}
+
 function updateMarkers(data) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
@@ -64,22 +121,7 @@ function updateMarkers(data) {
     data.forEach((m) => {
         if (m.latitude && m.longitude) {
             const icon = m.is_online ? onlineIcon : offlineIcon;
-            const statusBadge = m.is_online
-                ? `<span style="background-color: #F0FDF4; color: #16A34A; border: 1px solid #BBF7D0; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">ONLINE</span>`
-                : `<span style="background-color: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">OFFLINE</span>`;
-
-            const popupContent = `
-                <div style="min-width: 180px; font-family: 'Plus Jakarta Sans', sans-serif;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <strong style="font-size: 13px; color: #0B1B33;">${m.workshop_name || 'Bengkel Mitra'}</strong>
-                        ${statusBadge}
-                    </div>
-                    <div style="font-size: 12px; color: #475569; margin-bottom: 2px;">Montir: <strong>${m.name || '-'}</strong></div>
-                    <div style="font-size: 11px; color: #64748B;">Kontak: ${m.phone || '-'}</div>
-                </div>
-            `;
-
-            const marker = L.marker([m.latitude, m.longitude], { icon }).bindPopup(popupContent);
+            const marker = L.marker([m.latitude, m.longitude], { icon }).bindPopup(buildMontirPopup(m));
             markersLayer.addLayer(marker);
         }
     });

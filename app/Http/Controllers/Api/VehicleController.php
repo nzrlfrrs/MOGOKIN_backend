@@ -52,14 +52,14 @@ class VehicleController extends Controller
                 'unique:vehicles,plate',
             ],
             'color' => ['nullable', 'string', 'max:50'],
-            'photo' => ['nullable'], // Bisa berupa file gambar (opsional) atau string path
+            'photo' => $this->photoValidationRules($request),
             'is_primary' => ['nullable', 'boolean'],
-        ], [
+        ], array_merge([
             'name.required' => 'Nama/tipe kendaraan wajib diisi.',
             'plate.required' => 'Nomor plat kendaraan wajib diisi.',
             'plate.unique' => 'Nomor plat kendaraan ini sudah terdaftar di sistem.',
             'plate.regex' => 'Format plat nomor tidak valid (Contoh format Indonesia: H 4821 TGH, B 1234 ABC).',
-        ]);
+        ], $this->photoValidationMessages()));
 
         if ($validator->fails()) {
             return response()->json([
@@ -71,9 +71,7 @@ class VehicleController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $file = $request->file('photo');
-            $fileName = "vehicle_{$request->user()->id}_" . time() . '.' . $file->getClientOriginalExtension();
-            $photoPath = $file->storeAs('vehicles', $fileName, 'public');
+            $photoPath = $this->storeUploadedVehiclePhoto($request);
         } elseif (is_string($request->photo)) {
             $photoPath = $request->photo;
         }
@@ -140,14 +138,14 @@ class VehicleController extends Controller
                 Rule::unique('vehicles', 'plate')->ignore($vehicle->id),
             ],
             'color' => ['nullable', 'string', 'max:50'],
-            'photo' => ['nullable'],
+            'photo' => $this->photoValidationRules($request),
             'is_primary' => ['nullable', 'boolean'],
-        ], [
+        ], array_merge([
             'name.required' => 'Nama/tipe kendaraan wajib diisi.',
             'plate.required' => 'Nomor plat kendaraan wajib diisi.',
             'plate.unique' => 'Nomor plat kendaraan ini sudah digunakan kendaraan lain.',
             'plate.regex' => 'Format plat nomor tidak valid (Contoh format Indonesia: H 4821 TGH, B 1234 ABC).',
-        ]);
+        ], $this->photoValidationMessages()));
 
         if ($validator->fails()) {
             return response()->json([
@@ -162,9 +160,7 @@ class VehicleController extends Controller
             if ($vehicle->photo && Storage::disk('public')->exists($vehicle->photo)) {
                 Storage::disk('public')->delete($vehicle->photo);
             }
-            $file = $request->file('photo');
-            $fileName = "vehicle_{$request->user()->id}_" . time() . '.' . $file->getClientOriginalExtension();
-            $vehicle->photo = $file->storeAs('vehicles', $fileName, 'public');
+            $vehicle->photo = $this->storeUploadedVehiclePhoto($request);
         } elseif ($request->filled('photo') && is_string($request->photo)) {
             $vehicle->photo = $request->photo;
         }
@@ -211,5 +207,39 @@ class VehicleController extends Controller
             'success' => true,
             'message' => 'Kendaraan berhasil dihapus.',
         ], 200);
+    }
+
+    /**
+     * Aturan validasi field photo (file gambar valid atau path string).
+     */
+    private function photoValidationRules(Request $request): array
+    {
+        return $request->hasFile('photo')
+            ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']
+            : ['nullable', 'string', 'max:255'];
+    }
+
+    /**
+     * Pesan error validasi foto kendaraan.
+     */
+    private function photoValidationMessages(): array
+    {
+        return [
+            'photo.image' => 'Foto kendaraan harus berupa gambar valid.',
+            'photo.mimes' => 'Format foto kendaraan harus jpg, jpeg, png, atau webp.',
+            'photo.max' => 'Ukuran foto kendaraan maksimal 5 MB.',
+        ];
+    }
+
+    /**
+     * Simpan file foto kendaraan dengan ekstensi aman berbasis MIME type.
+     */
+    private function storeUploadedVehiclePhoto(Request $request): string
+    {
+        $file = $request->file('photo');
+        $extension = $file->extension() ?: 'jpg';
+        $fileName = "vehicle_{$request->user()->id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+
+        return $file->storeAs('vehicles', $fileName, 'public');
     }
 }

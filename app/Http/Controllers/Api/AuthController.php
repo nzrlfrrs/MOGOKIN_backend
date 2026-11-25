@@ -632,8 +632,8 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->first();
 
-        // 200 selalu, walau email tidak terdaftar
-        if (! $user) {
+        // 200 selalu, walau email tidak terdaftar atau milik admin (jangan kirim OTP untuk admin)
+        if (! $user || $user->role === 'admin') {
             return response()->json([
                 'message' => 'Jika email terdaftar, kode dikirim.',
             ], 200);
@@ -641,6 +641,9 @@ class AuthController extends Controller
 
         // Generate 6 digit angka acak (infrastruktur yang sama dengan requestOtp)
         $code = sprintf('%06d', mt_rand(100000, 999999));
+
+        // Reset penghitung percobaan salah saat OTP baru diterbitkan
+        RateLimiter::clear('reset_password_attempts:' . $email);
 
         // Simpan OTP dengan purpose reset_password di database (terpisah dari OTP registrasi)
         DB::table('password_reset_tokens')->updateOrInsert(
@@ -715,13 +718,24 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->first();
 
-        if (! $user) {
+        if (! $user || $user->role === 'admin') {
             return response()->json([
                 'message' => 'Pengguna tidak ditemukan atau kode OTP tidak valid.',
                 'errors' => [
                     'email' => ['Pengguna tidak ditemukan atau kode OTP tidak valid.'],
                 ],
             ], 422);
+        }
+
+        // Batasi maksimal 5 percobaan OTP salah per email (anti brute-force 6 digit)
+        $attemptKey = 'reset_password_attempts:' . $email;
+        if (RateLimiter::tooManyAttempts($attemptKey, 5)) {
+            return response()->json([
+                'message' => 'Terlalu banyak percobaan OTP salah. Silakan minta kode OTP baru.',
+                'errors' => [
+                    'otp' => ['Terlalu banyak percobaan OTP salah. Silakan minta kode OTP baru.'],
+                ],
+            ], 429);
         }
 
         // Cari OTP khusus reset_password
@@ -731,6 +745,8 @@ class AuthController extends Controller
             ->first();
 
         if (! $resetRecord) {
+            RateLimiter::hit($attemptKey, 10 * 60);
+
             return response()->json([
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
                 'errors' => [
@@ -740,7 +756,15 @@ class AuthController extends Controller
         }
 
         // Cek kecocokan kode OTP
-        if ((string) $resetRecord->token !== trim((string) $request->otp)) {
+        if (! hash_equals((string) $resetRecord->token, trim((string) $request->otp))) {
+            RateLimiter::hit($attemptKey, 10 * 60);
+            if (RateLimiter::attempts($attemptKey) >= 5) {
+                DB::table('password_reset_tokens')
+                    ->where('email', $email)
+                    ->where('purpose', 'reset_password')
+                    ->delete();
+            }
+
             return response()->json([
                 'message' => 'Kode OTP salah atau sudah kadaluarsa.',
                 'errors' => [
@@ -772,11 +796,12 @@ class AuthController extends Controller
         // Cabut token Sanctum lama agar user login ulang secara bersih
         $user->tokens()->delete();
 
-        // Hanguskan OTP setelah berhasil dipakai (sekali pakai)
+        // Hanguskan OTP setelah berhasil dipakai (sekali pakai) & bersihkan rate limiter percobaan
         DB::table('password_reset_tokens')
             ->where('email', $email)
             ->where('purpose', 'reset_password')
             ->delete();
+        RateLimiter::clear($attemptKey);
 
         return response()->json([
             'message' => 'Sandi berhasil diubah.',

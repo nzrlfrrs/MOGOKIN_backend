@@ -40,9 +40,16 @@ onMounted(() => {
             iconAnchor: [12, 12],
         });
 
+        const popupContent = document.createElement('div');
+        const popupTitle = document.createElement('strong');
+        popupTitle.textContent = 'Lokasi Penjemputan';
+        popupContent.appendChild(popupTitle);
+        popupContent.appendChild(document.createElement('br'));
+        popupContent.appendChild(document.createTextNode(props.order.pickup_address || '-'));
+
         L.marker([lat, lng], { icon: markerIcon })
             .addTo(map)
-            .bindPopup(`<strong>Lokasi Penjemputan</strong><br>${props.order.pickup_address || '-'}`)
+            .bindPopup(popupContent)
             .openPopup();
     }
 });
