@@ -9,6 +9,8 @@ const props = defineProps({
 
 const page = usePage();
 const sidebarOpen = ref(false);
+const profileMenuOpen = ref(false);
+const profileMenuRef = ref(null);
 
 const user = computed(() => page.props.auth?.user ?? null);
 const flash = computed(() => page.props.flash ?? {});
@@ -60,13 +62,6 @@ const accountNav = [
         icon: 'users',
         spa: true,
     },
-    {
-        label: 'Administrator',
-        href: '/admin/administrators',
-        routePrefix: 'admin.administrators.',
-        icon: 'administrators',
-        spa: true,
-    },
 ];
 
 function isActive(prefix) {
@@ -91,15 +86,39 @@ function toggleSidebar() {
     sidebarOpen.value = !sidebarOpen.value;
 }
 
+function closeProfileMenu() {
+    profileMenuOpen.value = false;
+}
+
+function toggleProfileMenu() {
+    profileMenuOpen.value = !profileMenuOpen.value;
+}
+
+function onDocumentClick(e) {
+    if (profileMenuOpen.value && profileMenuRef.value && !profileMenuRef.value.contains(e.target)) {
+        closeProfileMenu();
+    }
+}
+
 watch(sidebarOpen, (open) => {
     if (typeof document !== 'undefined') {
         document.body.style.overflow = open ? 'hidden' : '';
     }
 });
 
+watch(currentRoute, () => {
+    closeSidebar();
+    closeProfileMenu();
+});
+
 function onKeydown(e) {
-    if (e.key === 'Escape' && sidebarOpen.value) {
-        closeSidebar();
+    if (e.key === 'Escape') {
+        if (sidebarOpen.value) {
+            closeSidebar();
+        }
+        if (profileMenuOpen.value) {
+            closeProfileMenu();
+        }
     }
 }
 
@@ -111,11 +130,13 @@ function onResize() {
 
 onMounted(() => {
     document.addEventListener('keydown', onKeydown);
+    document.addEventListener('click', onDocumentClick);
     window.addEventListener('resize', onResize);
 });
 
 onUnmounted(() => {
     document.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('click', onDocumentClick);
     window.removeEventListener('resize', onResize);
     if (typeof document !== 'undefined') {
         document.body.style.overflow = '';
@@ -227,7 +248,7 @@ onUnmounted(() => {
             </nav>
 
             <div style="padding: 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.2.0</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.3.0</div>
                 <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
             </div>
         </aside>
@@ -254,32 +275,87 @@ onUnmounted(() => {
                     </h2>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 16px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div
-                            style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--color-neutral-200); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--color-navy); font-size: 14px;"
-                        >
+                <div ref="profileMenuRef" class="profile-menu">
+                    <button
+                        type="button"
+                        class="profile-trigger"
+                        :aria-expanded="profileMenuOpen"
+                        aria-haspopup="menu"
+                        @click="toggleProfileMenu"
+                    >
+                        <div class="profile-avatar">
                             {{ userInitial }}
                         </div>
                         <div class="topbar-user-info">
-                            <div style="font-weight: 600; font-size: 13px; color: var(--color-navy);">
+                            <div style="font-weight: 600; font-size: 13px; color: var(--color-navy); text-align: left;">
                                 {{ user?.name ?? 'Admin MOGOKIN' }}
                             </div>
-                            <div style="font-size: 11px; color: var(--color-neutral-500);">Administrator</div>
+                            <div style="font-size: 11px; color: var(--color-neutral-500); text-align: left;">Administrator</div>
                         </div>
-                    </div>
+                        <svg
+                            class="profile-chevron"
+                            :class="{ 'profile-chevron--open': profileMenuOpen }"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                    </button>
 
-                    <form action="/admin/logout" method="POST">
-                        <input type="hidden" name="_token" :value="csrfToken">
-                        <button type="submit" class="btn btn-outline" style="padding: 7px 14px; font-size: 12px;">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <polyline points="16 17 21 12 16 7" />
-                                <line x1="21" y1="12" x2="9" y2="12" />
+                    <div v-if="profileMenuOpen" class="profile-dropdown" role="menu">
+                        <div class="profile-dropdown-header">
+                            <div class="profile-dropdown-name">{{ user?.name ?? 'Admin MOGOKIN' }}</div>
+                            <div class="profile-dropdown-email">{{ user?.email ?? 'admin@mogokin.id' }}</div>
+                        </div>
+
+                        <div class="profile-dropdown-divider" />
+
+                        <Link
+                            v-if="user?.id"
+                            :href="`/admin/administrators/${user.id}`"
+                            class="profile-dropdown-item"
+                            role="menuitem"
+                            @click="closeProfileMenu"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
                             </svg>
-                            <span>Keluar</span>
-                        </button>
-                    </form>
+                            <span>Lihat Detail Akun Admin</span>
+                        </Link>
+
+                        <Link
+                            href="/admin/administrators"
+                            class="profile-dropdown-item"
+                            role="menuitem"
+                            @click="closeProfileMenu"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            </svg>
+                            <span>Daftar Administrator</span>
+                        </Link>
+
+                        <div class="profile-dropdown-divider" />
+
+                        <form action="/admin/logout" method="POST">
+                            <input type="hidden" name="_token" :value="csrfToken">
+                            <button type="submit" class="profile-dropdown-item profile-dropdown-item--danger" role="menuitem">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                    <polyline points="16 17 21 12 16 7" />
+                                    <line x1="21" y1="12" x2="9" y2="12" />
+                                </svg>
+                                <span>Keluar</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </header>
 
@@ -303,3 +379,122 @@ onUnmounted(() => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.profile-menu {
+    position: relative;
+}
+
+.profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-trigger:hover,
+.profile-trigger[aria-expanded='true'] {
+    background-color: var(--color-neutral-100, #f3f4f6);
+    border-color: var(--color-neutral-200, #e5e7eb);
+}
+
+.profile-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--color-neutral-200, #e5e7eb);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--color-navy);
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.profile-chevron {
+    color: var(--color-neutral-500);
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+}
+
+.profile-chevron--open {
+    transform: rotate(180deg);
+}
+
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    background: #ffffff;
+    border: 1px solid var(--color-neutral-200, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    padding: 6px;
+    z-index: 60;
+}
+
+.profile-dropdown-header {
+    padding: 10px 12px;
+}
+
+.profile-dropdown-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-navy);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-dropdown-email {
+    font-size: 12px;
+    color: var(--color-neutral-500);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.profile-dropdown-divider {
+    height: 1px;
+    background-color: var(--color-neutral-200, #e5e7eb);
+    margin: 4px 0;
+}
+
+.profile-dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-navy);
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.12s ease;
+}
+
+.profile-dropdown-item:hover {
+    background-color: var(--color-neutral-100, #f3f4f6);
+}
+
+.profile-dropdown-item--danger {
+    color: #dc2626;
+}
+
+.profile-dropdown-item--danger:hover {
+    background-color: #fef2f2;
+}
+</style>
