@@ -12,6 +12,11 @@ mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessi
 chown -R www-data:www-data storage bootstrap/cache
 chmod -R ug+rwX storage bootstrap/cache
 
+# Pastikan direktori temp Nginx dapat ditulis oleh worker www-data untuk upload multipart (> 8 KB)
+mkdir -p /var/lib/nginx/tmp/client_body /var/lib/nginx/tmp/proxy /var/lib/nginx/tmp/fastcgi
+chown -R www-data:www-data /var/lib/nginx
+chmod -R ug+rwX /var/lib/nginx/tmp
+
 artisan() { su-exec www-data php artisan "$@"; }
 
 # Pastikan symlink public/storage terpasang ke storage/app/public

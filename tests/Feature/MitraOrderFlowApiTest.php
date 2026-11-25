@@ -629,4 +629,74 @@ class MitraOrderFlowApiTest extends TestCase
         $this->assertFalse(collect($nearby)->contains('id', $staleOrder->id));
         $this->assertTrue(collect($nearby)->contains('id', $freshOrder->id));
     }
+
+    public function test_mitra_can_upload_inspection_photo_up_to_5mb_and_non_image_is_rejected()
+    {
+        Storage::fake('public');
+
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $mitra->createToken('mitra_token')->plainTextToken;
+
+        $order = $this->createEmergencyOrder($user, [
+            'service_code' => 'MGN-20261125-5001',
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)->postJson("/api/mitra/orders/{$order->id}/accept")->assertStatus(200);
+        $this->withHeader('Authorization', 'Bearer ' . $token)->patchJson("/api/mitra/orders/{$order->id}/status", ['status' => 'menuju_lokasi'])->assertStatus(200);
+        $this->withHeader('Authorization', 'Bearer ' . $token)->patchJson("/api/mitra/orders/{$order->id}/status", ['status' => 'tiba'])->assertStatus(200);
+        $this->withHeader('Authorization', 'Bearer ' . $token)->patchJson("/api/mitra/orders/{$order->id}/status", ['status' => 'inspeksi'])->assertStatus(200);
+
+        // File non-gambar ditolak 422
+        $invalidFile = UploadedFile::fake()->create('payload.html', 50, 'text/html');
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post("/api/mitra/orders/{$order->id}/inspection", [
+                'diagnosis' => 'Cek busi',
+                'call_fee' => 5000,
+                'inspection_photo' => $invalidFile,
+                'service_items' => [
+                    ['item_name' => 'Busi NGK', 'item_price' => 25000, 'quantity' => 1],
+                ],
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['inspection_photo']);
+
+        // File > 5MB (5500 KB) ditolak 422
+        $tooBig = UploadedFile::fake()->create('besar.jpg', 5500, 'image/jpeg');
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post("/api/mitra/orders/{$order->id}/inspection", [
+                'diagnosis' => 'Cek busi',
+                'call_fee' => 5000,
+                'inspection_photo' => $tooBig,
+                'service_items' => [
+                    ['item_name' => 'Busi NGK', 'item_price' => 25000, 'quantity' => 1],
+                ],
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['inspection_photo']);
+
+        // Foto 3 MB (3072 KB, di atas batas lama 2 MB) diterima sukses dan disimpan dengan ekstensi MIME aman
+        $photo3Mb = UploadedFile::fake()->create('kamera_hp.jpg', 3072, 'image/jpeg');
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post("/api/mitra/orders/{$order->id}/inspection", [
+                'diagnosis' => 'Kabel busi putus',
+                'call_fee' => 5000,
+                'inspection_photo' => $photo3Mb,
+                'service_items' => [
+                    ['item_name' => 'Kabel Busi', 'item_price' => 30000, 'quantity' => 1],
+                ],
+            ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(200);
+        $storedPath = $response->json('data.inspection_photo');
+        $this->assertNotEmpty($storedPath);
+        $this->assertStringStartsWith('inspection_photos/', $storedPath);
+        $this->assertMatchesRegularExpression('/\.jpe?g$/', $storedPath);
+        Storage::disk('public')->assertExists($storedPath);
+
+        // Pastikan entrypoint Docker mengatur kepemilikan /var/lib/nginx/tmp ke www-data
+        $entrypoint = file_get_contents(base_path('docker/entrypoint.sh'));
+        $this->assertStringContainsString('/var/lib/nginx/tmp/client_body', $entrypoint);
+        $this->assertStringContainsString('chown -R www-data:www-data /var/lib/nginx', $entrypoint);
+    }
 }

@@ -25,7 +25,9 @@ class StoreInspectionRequest extends FormRequest
     {
         return [
             'diagnosis' => 'required|string|max:500',
-            'inspection_photo' => $this->hasFile('inspection_photo') ? 'nullable|image|max:2048' : 'nullable|string|max:255',
+            'inspection_photo' => $this->hasFile('inspection_photo')
+                ? 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120'
+                : 'nullable|string|max:255',
             'call_fee' => 'required|numeric|min:0',
             'service_items' => 'required|array|min:1',
             'service_items.*.item_name' => 'required|string|max:100',
@@ -43,7 +45,8 @@ class StoreInspectionRequest extends FormRequest
             'diagnosis.required' => 'Hasil diagnosis kendala wajib diisi.',
             'diagnosis.max' => 'Diagnosis maksimal 500 karakter.',
             'inspection_photo.image' => 'Foto inspeksi harus berupa berkas gambar.',
-            'inspection_photo.max' => 'Ukuran foto inspeksi maksimal 2MB.',
+            'inspection_photo.mimes' => 'Format foto inspeksi harus berupa jpg, jpeg, png, atau webp.',
+            'inspection_photo.max' => 'Ukuran foto inspeksi maksimal 5MB.',
             'call_fee.required' => 'Biaya panggilan wajib diisi.',
             'call_fee.numeric' => 'Biaya panggilan harus berupa angka.',
             'call_fee.min' => 'Biaya panggilan tidak boleh bernilai negatif.',

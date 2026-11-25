@@ -377,7 +377,8 @@ class MitraOrderController extends Controller
         $uploadedPhotoPath = null;
         if ($request->hasFile('inspection_photo')) {
             $file = $request->file('inspection_photo');
-            $fileName = "inspection_{$id}_" . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $fileName = "inspection_{$id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
             $uploadedPhotoPath = $file->storeAs('inspection_photos', $fileName, 'public');
         } elseif (is_string($request->inspection_photo)) {
             $uploadedPhotoPath = $request->inspection_photo;
