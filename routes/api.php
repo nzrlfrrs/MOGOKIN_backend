@@ -57,42 +57,45 @@ Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'i
 
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/profile', [AuthController::class, 'profile']);
-    Route::put('/profile', [AuthController::class, 'updateProfile']);
-    Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
-    Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
+    Route::middleware('active')->group(function () {
+        Route::get('/profile', [AuthController::class, 'profile']);
+        Route::put('/profile', [AuthController::class, 'updateProfile']);
+        Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
 
-    // Alur Pesanan Servis Darurat
-    Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class)->only(['index', 'store', 'show']);
-    Route::post('/service-requests/{id}/cancel', [\App\Http\Controllers\Api\ServiceRequestController::class, 'cancel']);
-    Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
-    Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
+        // Manajemen Kendaraan Pengguna (Revisi #3 & #4)
+        Route::apiResource('/vehicles', \App\Http\Controllers\Api\VehicleController::class);
 
-    // Chat 2 Arah Pengendara <-> Montir
-    Route::get('/messages', [\App\Http\Controllers\Api\MessageController::class, 'conversations']);
-    Route::get('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'indexByOrder']);
-    Route::post('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'store']);
+        // Alur Pesanan Servis Darurat
+        Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class)->only(['index', 'store', 'show']);
+        Route::post('/service-requests/{id}/cancel', [\App\Http\Controllers\Api\ServiceRequestController::class, 'cancel']);
+        Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
+        Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
 
-    // Modul Mitra (Profil, Rekening, Operasional, Dokumen, Status Siaga, Pesanan, Pendapatan)
-    Route::prefix('mitra')->group(function () {
-        Route::put('/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
-        Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
-        Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
-        Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
-        Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
+        // Chat 2 Arah Pengendara <-> Montir
+        Route::get('/messages', [\App\Http\Controllers\Api\MessageController::class, 'conversations']);
+        Route::get('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'indexByOrder']);
+        Route::post('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'store']);
 
-        Route::prefix('orders')->group(function () {
-            Route::get('/nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
-            Route::post('/{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
-            Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
-            Route::patch('/{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
-            Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
+        // Modul Mitra (Profil, Rekening, Operasional, Dokumen, Status Siaga, Pesanan, Pendapatan)
+        Route::prefix('mitra')->group(function () {
+            Route::put('/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
+            Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
+            Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
+            Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
+            Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
+
+            Route::prefix('orders')->group(function () {
+                Route::get('/nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
+                Route::post('/{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
+                Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
+                Route::patch('/{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
+                Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
+            });
         });
-    });
 
-    // Admin Sebaran Montir (Polling JSON 30 Detik)
-    Route::get('/admin/montir-sebaran', [\App\Http\Controllers\Admin\OverviewController::class, 'montirSebaran'])->middleware('admin');
+        // Admin Sebaran Montir (Polling JSON 30 Detik)
+        Route::get('/admin/montir-sebaran', [\App\Http\Controllers\Admin\OverviewController::class, 'montirSebaran'])->middleware('admin');
+    });
 });

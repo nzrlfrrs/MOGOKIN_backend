@@ -203,10 +203,14 @@ class UserController extends Controller
             $suspendReason = $reasonLabel . ($note === '' ? '' : ': ' . $note);
 
             $user->is_active = false;
+            $user->is_online = false;
             $user->suspend_reason = $suspendReason;
             $user->suspended_by = Auth::user()->name;
             $user->suspended_at = now();
             $user->save();
+
+            // Cabut seluruh token Sanctum aktif agar sesi API langsung terhenti
+            $user->tokens()->delete();
 
             Log::info("Admin [ID: " . Auth::id() . "] mensuspend user [ID: {$user->id}] alasan: {$suspendReason}");
 
@@ -234,8 +238,15 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        abort_if($user->role === 'admin', 404);
+
         if (Auth::id() === $user->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        // Cegah penghapusan jika memiliki riwayat order/pembayaran agar tidak terhapus cascade
+        if ($user->serviceRequestsAsUser()->exists() || $user->serviceRequestsAsMitra()->exists()) {
+            return back()->with('error', 'Pengguna tidak dapat dihapus karena masih memiliki riwayat transaksi atau relasi data terkait.');
         }
 
         try {

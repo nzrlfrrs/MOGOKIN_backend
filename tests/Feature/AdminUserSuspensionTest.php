@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Payment;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -191,5 +194,138 @@ class AdminUserSuspensionTest extends TestCase
             ->assertNotFound();
 
         $this->assertTrue($admin->fresh()->is_active);
+    }
+
+    public function test_admin_cannot_delete_another_admin_via_user_management(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $otherAdmin = User::create([
+            'name' => 'Admin Kedua',
+            'email' => 'admin2@mogokin.id',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->delete("/admin/users/{$otherAdmin->id}")
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $otherAdmin->id,
+            'role' => 'admin',
+        ]);
+    }
+
+    public function test_admin_cannot_delete_user_or_mitra_with_service_request_history(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $customerWithOrder = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $mitraWithOrder = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+
+        $initialOrderCount = ServiceRequest::where('user_id', $customerWithOrder->id)->count();
+        $initialPaidCount = Payment::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $customerWithOrder->id))->count();
+        $this->assertGreaterThan(0, $initialOrderCount);
+        $this->assertGreaterThan(0, $initialPaidCount);
+
+        $this->actingAs($admin, 'web')
+            ->from("/admin/users/{$customerWithOrder->id}")
+            ->delete("/admin/users/{$customerWithOrder->id}")
+            ->assertRedirect("/admin/users/{$customerWithOrder->id}")
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('users', ['id' => $customerWithOrder->id]);
+        $this->assertSame($initialOrderCount, ServiceRequest::where('user_id', $customerWithOrder->id)->count());
+        $this->assertSame($initialPaidCount, Payment::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $customerWithOrder->id))->count());
+
+        $this->actingAs($admin, 'web')
+            ->from("/admin/users/{$mitraWithOrder->id}")
+            ->delete("/admin/users/{$mitraWithOrder->id}")
+            ->assertRedirect("/admin/users/{$mitraWithOrder->id}")
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('users', ['id' => $mitraWithOrder->id]);
+    }
+
+    public function test_admin_can_delete_user_without_service_request_history(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $freshUser = User::create([
+            'name' => 'Akun Uji Hapus',
+            'email' => 'hapus@mogokin.id',
+            'password' => Hash::make('password123'),
+            'role' => 'user',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->delete("/admin/users/{$freshUser->id}")
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('users', ['id' => $freshUser->id]);
+    }
+
+    public function test_suspending_mitra_revokes_tokens_sets_offline_and_excludes_from_overview_map(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $mitra->update([
+            'is_online' => true,
+            'latitude' => -6.9897,
+            'longitude' => 110.4229,
+        ]);
+        $token = $mitra->createToken('mobile')->plainTextToken;
+        $this->assertSame(1, $mitra->tokens()->count());
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$mitra->id}/toggle-status", [
+                'is_active' => 0,
+                'suspend_reason' => 'Pelanggaran tarif atau perilaku',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $mitra->refresh();
+        $this->assertFalse($mitra->is_active);
+        $this->assertFalse((bool) $mitra->is_online);
+        $this->assertSame(0, $mitra->tokens()->count());
+
+        // Token lama tidak berlaku lagi (401) saat dipanggil sebagai klien API terpisah
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/mitra/earnings')
+            ->assertStatus(401);
+
+        // Tidak muncul pada sebaran montir Overview maupun API polling
+        $sebaran = $this->actingAs($admin, 'web')
+            ->getJson('/admin/montir-sebaran')
+            ->assertOk();
+
+        $this->assertNotContains(
+            $mitra->id,
+            collect($sebaran->json('data'))->pluck('id')->all()
+        );
+    }
+
+    public function test_inactive_user_and_inactive_admin_are_blocked_by_middleware(): void
+    {
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $token = $user->createToken('mobile')->plainTextToken;
+        $user->update(['is_active' => false]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/service-requests')
+            ->assertStatus(403);
+
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $admin->update(['is_active' => false]);
+
+        $this->actingAs($admin, 'web')
+            ->get('/admin/overview')
+            ->assertRedirect(route('admin.login'))
+            ->assertSessionHas('error');
+
+        $this->assertGuest('web');
     }
 }

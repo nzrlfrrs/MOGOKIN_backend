@@ -120,6 +120,7 @@ class OverviewController extends Controller
     private function getMontirData()
     {
         return User::where('role', 'mitra')
+            ->where('is_active', true)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->select('id', 'name', 'workshop_name', 'phone', 'latitude', 'longitude', 'is_online', 'is_active')
