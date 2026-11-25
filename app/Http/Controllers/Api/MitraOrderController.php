@@ -14,19 +14,39 @@ use Illuminate\Support\Facades\Log;
 
 class MitraOrderController extends Controller
 {
-    /**
-     * Tampilkan daftar pesanan darurat terdekat yang membutuhkan montir.
-     * Menggunakan perhitungan jarak Haversine berbasis koordinat real-time atau posisi bengkel.
-     */
-    public function nearby(Request $request)
+    private function authorizeVerifiedActiveMitra($user)
     {
-        $user = $request->user();
-
         if ($user->role !== 'mitra') {
             return response()->json([
                 'success' => false,
                 'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
             ], 403);
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun mitra Anda sedang nonaktif.',
+            ], 403);
+        }
+
+        $verification = $user->latestVerification;
+        if (! $verification || $verification->verification_status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun bengkel Anda belum terverifikasi (approved).',
+            ], 403);
+        }
+
+        return null;
+    }
+
+    public function nearby(Request $request)
+    {
+        $user = $request->user();
+
+        if ($denied = $this->authorizeVerifiedActiveMitra($user)) {
+            return $denied;
         }
 
         // Tentukan titik acuan lokasi mitra (query params atau fallback profil bengkel)
@@ -107,11 +127,8 @@ class MitraOrderController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role !== 'mitra') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
-            ], 403);
+        if ($denied = $this->authorizeVerifiedActiveMitra($user)) {
+            return $denied;
         }
 
         $order = ServiceRequest::findOrFail($id);
@@ -193,10 +210,14 @@ class MitraOrderController extends Controller
             'activeStatusLog',
         ])->findOrFail($id);
 
-        if (!$order->activeStatusLog) {
+        if (
+            $order->mitra_id !== null ||
+            ! $order->activeStatusLog ||
+            $order->activeStatusLog->status !== 'mencari_montir'
+        ) {
             return response()->json([
                 'success' => false,
-                'message' => 'Status aktif pesanan tidak ditemukan.',
+                'message' => 'Pesanan sudah diambil atau tidak lagi dalam status mencari montir.',
             ], 409);
         }
 
@@ -238,28 +259,8 @@ class MitraOrderController extends Controller
             ], 403);
         }
 
-        $order = ServiceRequest::with(['activeStatusLog'])->findOrFail($id);
-
-        // Otorisasi: hanya mitra penangan order yang berhak
-        if ($order->mitra_id !== $user->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak memiliki hak akses untuk mengubah status pesanan ini.',
-            ], 403);
-        }
-
-        $currentStatus = $order->activeStatusLog?->status;
         $newStatus = $request->status;
 
-        // Cegah perubahan jika order sudah selesai atau dibatalkan sebelumnya
-        if (in_array($currentStatus, ['selesai', 'dibatalkan'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan ini sudah berada pada status akhir dan tidak dapat diubah lagi.',
-            ], 422);
-        }
-
-        // Cegah lompatan status yang harus melewati endpoint khusus
         if ($newStatus === 'selesai') {
             return response()->json([
                 'success' => false,
@@ -274,31 +275,42 @@ class MitraOrderController extends Controller
             ], 422);
         }
 
-        // Validasi alur transisi maju satu langkah atau pembatalan
-        $validTransitions = [
-            'diterima' => 'menuju_lokasi',
-            'menuju_lokasi' => 'tiba',
-            'tiba' => 'inspeksi',
-        ];
+        $result = DB::transaction(function () use ($id, $user, $newStatus, $request) {
+            $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
 
-        if ($newStatus !== 'dibatalkan') {
-            if (!isset($validTransitions[$currentStatus]) || $validTransitions[$currentStatus] !== $newStatus) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Transisi status dari '{$currentStatus}' ke '{$newStatus}' tidak diizinkan. Alur harus bertahap.",
-                ], 422);
+            if ($lockedOrder->mitra_id !== $user->id) {
+                return ['error' => 'Anda tidak memiliki hak akses untuk mengubah status pesanan ini.', 'status' => 403];
             }
-        }
 
-        DB::transaction(function () use ($order, $newStatus, $request) {
-            // Nonaktifkan status log aktif sebelumnya
-            ServiceStatusLog::where('service_request_id', $order->id)
+            $activeLog = ServiceStatusLog::where('service_request_id', $lockedOrder->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            $currentStatus = $activeLog?->status;
+
+            if (in_array($currentStatus, ['selesai', 'dibatalkan'])) {
+                return ['error' => 'Pesanan ini sudah berada pada status akhir dan tidak dapat diubah lagi.', 'status' => 422];
+            }
+
+            $validTransitions = [
+                'diterima' => 'menuju_lokasi',
+                'menuju_lokasi' => 'tiba',
+                'tiba' => 'inspeksi',
+            ];
+
+            if ($newStatus !== 'dibatalkan') {
+                if (! isset($validTransitions[$currentStatus]) || $validTransitions[$currentStatus] !== $newStatus) {
+                    return ['error' => "Transisi status dari '{$currentStatus}' ke '{$newStatus}' tidak diizinkan. Alur harus bertahap.", 'status' => 422];
+                }
+            }
+
+            ServiceStatusLog::where('service_request_id', $lockedOrder->id)
                 ->where('is_active', true)
                 ->update(['is_active' => false]);
 
-            // Tambahkan status log baru
             ServiceStatusLog::create([
-                'service_request_id' => $order->id,
+                'service_request_id' => $lockedOrder->id,
                 'status' => $newStatus,
                 'is_active' => true,
                 'status_at' => now(),
@@ -306,16 +318,26 @@ class MitraOrderController extends Controller
             ]);
 
             if ($newStatus === 'dibatalkan' && $request->filled('notes')) {
-                $order->update(['cancellation_reason' => $request->notes]);
+                $lockedOrder->update(['cancellation_reason' => $request->notes]);
             }
+
+            return ['order' => $lockedOrder];
         });
 
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        $order = $result['order'];
         $order->load([
             'user:id,name,phone',
             'vehicle',
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
             'activeStatusLog',
-            'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
+            'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
 
         return response()->json([
@@ -325,10 +347,6 @@ class MitraOrderController extends Controller
         ], 200);
     }
 
-    /**
-     * Mitra menginput hasil diagnosis inspeksi, biaya panggilan, dan rincian item servis.
-     * Mengubah status otomatis menjadi 'menunggu_pembayaran'.
-     */
     public function storeInspection(StoreInspectionRequest $request, $id)
     {
         $user = $request->user();
@@ -340,26 +358,6 @@ class MitraOrderController extends Controller
             ], 403);
         }
 
-        $order = ServiceRequest::with(['activeStatusLog'])->findOrFail($id);
-
-        // Otorisasi: hanya mitra penangan order
-        if ($order->mitra_id !== $user->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda tidak memiliki hak akses untuk menginput inspeksi pesanan ini.',
-            ], 403);
-        }
-
-        // Validasi: Status pesanan harus dalam tahap 'inspeksi'
-        $currentStatus = $order->activeStatusLog?->status;
-        if ($currentStatus !== 'inspeksi') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.',
-            ], 422);
-        }
-
-        // Hitung biaya jasa dan sparepart
         $serviceFee = 0;
         $itemsData = [];
         foreach ($request->service_items as $item) {
@@ -376,47 +374,67 @@ class MitraOrderController extends Controller
         $callFee = (float) $request->call_fee;
         $totalAmount = $callFee + $serviceFee;
 
-        // Simpan foto inspeksi jika diunggah
-        $photoPath = $order->inspection_photo;
+        $uploadedPhotoPath = null;
         if ($request->hasFile('inspection_photo')) {
             $file = $request->file('inspection_photo');
-            $fileName = "inspection_{$order->id}_" . time() . '.' . $file->getClientOriginalExtension();
-            $photoPath = $file->storeAs('inspection_photos', $fileName, 'public');
+            $fileName = "inspection_{$id}_" . time() . '.' . $file->getClientOriginalExtension();
+            $uploadedPhotoPath = $file->storeAs('inspection_photos', $fileName, 'public');
         } elseif (is_string($request->inspection_photo)) {
-            $photoPath = $request->inspection_photo;
+            $uploadedPhotoPath = $request->inspection_photo;
         }
 
-        DB::transaction(function () use ($order, $request, $photoPath, $callFee, $serviceFee, $totalAmount, $itemsData) {
-            // Update pesanan dengan diagnosis & rincian total biaya
-            $order->update([
+        $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPath, $callFee, $serviceFee, $totalAmount, $itemsData) {
+            $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedOrder->mitra_id !== $user->id) {
+                return ['error' => 'Anda tidak memiliki hak akses untuk menginput inspeksi pesanan ini.', 'status' => 403];
+            }
+
+            $activeLog = ServiceStatusLog::where('service_request_id', $lockedOrder->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeLog?->status !== 'inspeksi') {
+                return ['error' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.', 'status' => 422];
+            }
+
+            $lockedOrder->update([
                 'diagnosis' => $request->diagnosis,
-                'inspection_photo' => $photoPath,
+                'inspection_photo' => $uploadedPhotoPath ?? $lockedOrder->inspection_photo,
                 'call_fee' => $callFee,
                 'service_fee' => $serviceFee,
                 'total_amount' => $totalAmount,
             ]);
 
-            // Hapus rincian servis lama jika ada, lalu masukkan rincian baru
-            $order->serviceItems()->delete();
+            $lockedOrder->serviceItems()->delete();
             foreach ($itemsData as $item) {
-                $order->serviceItems()->create($item);
+                $lockedOrder->serviceItems()->create($item);
             }
 
-            // Nonaktifkan log status aktif sebelumnya
-            ServiceStatusLog::where('service_request_id', $order->id)
+            ServiceStatusLog::where('service_request_id', $lockedOrder->id)
                 ->where('is_active', true)
                 ->update(['is_active' => false]);
 
-            // Buat log status baru 'menunggu_pembayaran'
             ServiceStatusLog::create([
-                'service_request_id' => $order->id,
+                'service_request_id' => $lockedOrder->id,
                 'status' => 'menunggu_pembayaran',
                 'is_active' => true,
                 'status_at' => now(),
                 'notes' => 'Inspeksi selesai dilakukan. Nota rincian biaya telah diterbitkan, menunggu pembayaran pelanggan.',
             ]);
+
+            return ['order' => $lockedOrder];
         });
 
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        $order = $result['order'];
         $order->load([
             'user:id,name,phone',
             'vehicle',
@@ -454,10 +472,27 @@ class MitraOrderController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
+        $nowWib = now('Asia/Jakarta');
         $transactionCount = $completedOrders->count();
         $totalEarnings = (float) $completedOrders->sum(function ($order) {
             return (float) ($order->payment->mitra_earnings ?? 0);
         });
+        $todayEarnings = (float) $completedOrders->filter(function ($order) use ($nowWib) {
+            $paidAt = $order->payment?->paid_at;
+            if (! $paidAt) {
+                return false;
+            }
+            return $paidAt->copy()->setTimezone('Asia/Jakarta')->isSameDay($nowWib);
+        })->sum(fn ($order) => (float) ($order->payment->mitra_earnings ?? 0));
+
+        $monthlyEarnings = (float) $completedOrders->filter(function ($order) use ($nowWib) {
+            $paidAt = $order->payment?->paid_at;
+            if (! $paidAt) {
+                return false;
+            }
+            $paidWib = $paidAt->copy()->setTimezone('Asia/Jakarta');
+            return $paidWib->year === $nowWib->year && $paidWib->month === $nowWib->month;
+        })->sum(fn ($order) => (float) ($order->payment->mitra_earnings ?? 0));
 
         $recentTransactions = $completedOrders->take(10)->map(function ($order) {
             return [
@@ -477,6 +512,8 @@ class MitraOrderController extends Controller
             'data' => [
                 'transaction_count' => $transactionCount,
                 'total_earnings' => $totalEarnings,
+                'today_earnings' => $todayEarnings,
+                'monthly_earnings' => $monthlyEarnings,
                 'recent_transactions' => $recentTransactions,
             ],
         ], 200);

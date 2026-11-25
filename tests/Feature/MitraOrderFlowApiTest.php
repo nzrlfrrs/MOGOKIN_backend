@@ -188,6 +188,7 @@ class MitraOrderFlowApiTest extends TestCase
         $user = User::where('email', 'user@mogokin.id')->first();
         $mitra1 = User::where('email', 'mitra@mogokin.id')->first();
         $mitra2 = User::where('email', 'mitra2@mogokin.id')->first();
+        $mitra2->latestVerification->update(['verification_status' => 'approved']);
 
         $token1 = $mitra1->createToken('mitra1_token')->plainTextToken;
         $token2 = $mitra2->createToken('mitra2_token')->plainTextToken;
@@ -367,6 +368,7 @@ class MitraOrderFlowApiTest extends TestCase
         $user = User::where('email', 'user@mogokin.id')->first();
         $mitra1 = User::where('email', 'mitra@mogokin.id')->first();
         $mitra2 = User::where('email', 'mitra2@mogokin.id')->first();
+        $mitra2->latestVerification->update(['verification_status' => 'approved']);
 
         $token1 = $mitra1->createToken('mitra1_token')->plainTextToken;
         $token2 = $mitra2->createToken('mitra2_token')->plainTextToken;
@@ -567,6 +569,7 @@ class MitraOrderFlowApiTest extends TestCase
         $user = User::where('email', 'user@mogokin.id')->first();
         $mitra1 = User::where('email', 'mitra@mogokin.id')->first();
         $mitra2 = User::where('email', 'mitra2@mogokin.id')->first();
+        $mitra2->latestVerification->update(['verification_status' => 'approved']);
 
         $token1 = $mitra1->createToken('mitra1_token')->plainTextToken;
         $token2 = $mitra2->createToken('mitra2_token')->plainTextToken;

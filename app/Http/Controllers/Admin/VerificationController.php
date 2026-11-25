@@ -169,9 +169,16 @@ class VerificationController extends Controller
 
     public function approve($id)
     {
+        Verification::autoRejectExpired();
+
         $verification = Verification::with('user')->findOrFail($id);
 
-        if (empty($verification->id_card_photo) || empty($verification->workshop_photo)) {
+        if (
+            empty($verification->id_card_photo) ||
+            $verification->id_card_photo === 'pending' ||
+            empty($verification->workshop_photo) ||
+            $verification->workshop_photo === 'pending'
+        ) {
             return redirect()->route('admin.bengkel.show', $verification->id)
                 ->with('error', 'Pengajuan tidak dapat disetujui karena berkas wajib (KTP Pemilik atau Foto Fisik Bengkel) belum lengkap.');
         }
@@ -215,11 +222,20 @@ class VerificationController extends Controller
         $verification = Verification::with('user')->findOrFail($id);
 
         DB::transaction(function () use ($verification, $request) {
+            $wasApproved = $verification->verification_status === 'approved';
+
             $verification->update([
                 'verification_status' => 'rejected',
                 'rejection_reason' => $request->rejection_reason,
                 'verified_at' => now(),
             ]);
+
+            if ($wasApproved) {
+                $verification->user->update([
+                    'is_active' => false,
+                    'is_online' => false,
+                ]);
+            }
         });
 
         $this->fcmService->sendToUser(

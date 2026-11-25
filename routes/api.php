@@ -62,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('active')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
         Route::put('/profile', [AuthController::class, 'updateProfile']);
+        Route::post('/profile', [AuthController::class, 'updateProfile']);
         Route::patch('/fcm-token', [AuthController::class, 'updateFcmToken']);
 
         // Manajemen Kendaraan Pengguna (Revisi #3 & #4)

@@ -94,10 +94,11 @@ class MitraDocumentController extends Controller
 
         $verification->$column = $path;
 
-        // Jika sebelumnya ditolak, kembalikan ke status pending saat dokumen baru diunggah
         if ($verification->verification_status === 'rejected') {
             $verification->verification_status = 'pending';
             $verification->rejection_reason = null;
+            $verification->verified_at = null;
+            $verification->created_at = now();
         }
 
         $verification->save();

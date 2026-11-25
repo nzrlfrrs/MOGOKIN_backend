@@ -32,6 +32,7 @@ class ServiceRequestController extends Controller
                 'activeStatusLog',
                 'serviceItems',
                 'payment',
+                'review',
             ])
             ->latest('created_at');
 
