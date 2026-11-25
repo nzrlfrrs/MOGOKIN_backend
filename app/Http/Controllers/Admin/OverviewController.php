@@ -85,8 +85,9 @@ class OverviewController extends Controller
             ->sum('platform_fee');
         $feeDelta = $feePlatform - $prevFeePlatform;
 
-        // Data Sebaran Montir untuk Peta
+        // Data Sebaran Montir & Order Darurat Aktif untuk Peta
         $montirList = $this->getMontirData();
+        $activeOrders = $this->getActiveEmergencyOrders();
 
         return Inertia::render('Admin/Overview', [
             'period' => $period,
@@ -101,18 +102,77 @@ class OverviewController extends Controller
             'feePlatform' => $feePlatform,
             'feeDelta' => $feeDelta,
             'montirList' => $montirList,
+            'activeOrders' => $activeOrders,
         ]);
     }
 
     /**
-     * Endpoint API JSON sebaran montir (polling 30 detik).
+     * Endpoint API JSON sebaran montir & order darurat aktif (polling 30 detik & refresh manual).
      */
     public function montirSebaran()
     {
         return response()->json([
             'success' => true,
             'data' => $this->getMontirData(),
+            'active_orders' => $this->getActiveEmergencyOrders(),
+            'updated_at' => Carbon::now()->format('H:i:s'),
         ]);
+    }
+
+    /**
+     * Ambil daftar order darurat aktif dengan koordinat TKP valid untuk pin SOS Leaflet.
+     */
+    private function getActiveEmergencyOrders()
+    {
+        $problemLabels = [
+            'ban_bocor' => 'Ban Bocor',
+            'aki_mati' => 'Aki Mati',
+            'mesin_mogok' => 'Mesin Mogok',
+            'overheat' => 'Overheat / Panas Berlebih',
+            'lainnya' => 'Kendala Lainnya',
+        ];
+
+        $statusLabels = [
+            'mencari_montir' => 'Mencari Montir',
+            'diterima' => 'Diterima Montir',
+            'menuju_lokasi' => 'Montir Menuju Lokasi',
+            'tiba' => 'Montir Tiba',
+            'inspeksi' => 'Sedang Inspeksi',
+        ];
+
+        return ServiceRequest::query()
+            ->whereNotNull('pickup_latitude')
+            ->whereNotNull('pickup_longitude')
+            ->whereHas('activeStatusLog', function ($q) use ($statusLabels) {
+                $q->whereIn('status', array_keys($statusLabels));
+            })
+            ->with([
+                'user:id,name,phone',
+                'mitra:id,name,workshop_name',
+                'activeStatusLog:id,service_request_id,status,status_at',
+            ])
+            ->latest('id')
+            ->get()
+            ->map(function (ServiceRequest $order) use ($problemLabels, $statusLabels) {
+                $status = $order->activeStatusLog?->status ?? 'mencari_montir';
+
+                return [
+                    'id' => $order->id,
+                    'service_code' => $order->service_code,
+                    'rider_name' => $order->user?->name ?? 'Pengendara',
+                    'rider_phone' => $order->user?->phone ?? '-',
+                    'problem_type' => $order->problem_type,
+                    'problem_label' => $problemLabels[$order->problem_type] ?? 'Kendala Kendaraan',
+                    'status' => $status,
+                    'status_label' => $statusLabels[$status] ?? $status,
+                    'pickup_address' => $order->pickup_address ?? 'Lokasi TKP',
+                    'mitra_name' => $order->mitra?->workshop_name ?: ($order->mitra?->name ?? 'Belum ditugaskan'),
+                    'latitude' => (float) $order->pickup_latitude,
+                    'longitude' => (float) $order->pickup_longitude,
+                    'detail_url' => "/admin/orders/{$order->id}",
+                ];
+            })
+            ->values();
     }
 
     /**

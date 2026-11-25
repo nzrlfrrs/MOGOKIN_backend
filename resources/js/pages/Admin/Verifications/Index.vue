@@ -2,9 +2,11 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import EmptyState from '../../../components/admin/EmptyState.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
+import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
 
 const props = defineProps({
     verifications: { type: Object, required: true },
@@ -15,12 +17,22 @@ const props = defineProps({
 
 const search = ref(props.filters?.search ?? '');
 const previewItem = ref(null);
+const isLoading = ref(false);
 
 function visitWithParams(params) {
     const clean = {};
     if (params.status) clean.status = params.status;
     if (params.search && params.search.trim()) clean.search = params.search.trim();
-    router.get('/admin/bengkel', clean, { preserveState: true, replace: true });
+    router.get('/admin/bengkel', clean, {
+        preserveState: true,
+        replace: true,
+        onStart: () => {
+            isLoading.value = true;
+        },
+        onFinish: () => {
+            isLoading.value = false;
+        },
+    });
 }
 
 function selectStatus(status) {
@@ -271,55 +283,59 @@ onUnmounted(() => {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="v in verifications.data" :key="v.id">
-                                <td>
-                                    <div style="font-weight: 700; color: var(--color-navy); font-size: 14px;">
-                                        {{ v.user.workshop_name || 'Bengkel Tanpa Nama' }}
-                                    </div>
-                                    <div style="font-size: 12px; color: var(--color-neutral-500); margin-top: 2px;">
-                                        {{ truncate(v.user.workshop_address) }}
-                                    </div>
-                                </td>
-                                <td>
-                                    <div style="font-weight: 600; color: var(--color-neutral-700);">{{ v.user.name }}</div>
-                                    <div style="font-size: 11px; color: var(--color-neutral-500); font-family: monospace;">
-                                        KTP: {{ v.id_card_number || '-' }}
-                                    </div>
-                                </td>
-                                <td>
-                                    <div style="color: var(--color-neutral-700);">{{ v.user.email }}</div>
-                                    <div style="font-size: 12px; color: var(--color-neutral-500);">{{ v.user.phone || '-' }}</div>
-                                </td>
-                                <td>
-                                    <div style="color: var(--color-neutral-700); font-weight: 500;">{{ v.created_at_date }}</div>
-                                    <div style="font-size: 11px; color: var(--color-neutral-500);">{{ v.created_at_time }} WIB</div>
-                                </td>
-                                <td>
-                                    <StatusPill
-                                        :label="statusBadge(v.verification_status).label"
-                                        :variant="statusBadge(v.verification_status).variant"
-                                        dot
+                            <TableSkeleton v-if="isLoading" :rows="5" :columns="6" label="Memuat data bengkel..." />
+                            <template v-else-if="verifications.data.length > 0">
+                                <tr v-for="v in verifications.data" :key="v.id">
+                                    <td>
+                                        <div style="font-weight: 700; color: var(--color-navy); font-size: 14px;">
+                                            {{ v.user.workshop_name || 'Bengkel Tanpa Nama' }}
+                                        </div>
+                                        <div style="font-size: 12px; color: var(--color-neutral-500); margin-top: 2px;">
+                                            {{ truncate(v.user.workshop_address) }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--color-neutral-700);">{{ v.user.name }}</div>
+                                        <div style="font-size: 11px; color: var(--color-neutral-500); font-family: monospace;">
+                                            KTP: {{ v.id_card_number || '-' }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="color: var(--color-neutral-700);">{{ v.user.email }}</div>
+                                        <div style="font-size: 12px; color: var(--color-neutral-500);">{{ v.user.phone || '-' }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="color: var(--color-neutral-700); font-weight: 500;">{{ v.created_at_date }}</div>
+                                        <div style="font-size: 11px; color: var(--color-neutral-500);">{{ v.created_at_time }} WIB</div>
+                                    </td>
+                                    <td>
+                                        <StatusPill
+                                            :label="statusBadge(v.verification_status).label"
+                                            :variant="statusBadge(v.verification_status).variant"
+                                            dot
+                                        />
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <button
+                                            type="button"
+                                            class="btn btn-navy"
+                                            style="padding: 7px 14px; font-size: 12px;"
+                                            @click="openPreview(v)"
+                                        >
+                                            Pratinjau Berkas
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr v-else>
+                                <td colspan="6" style="padding: 0;">
+                                    <EmptyState
+                                        icon="search"
+                                        title="Tidak ada pengajuan verifikasi ditemukan"
+                                        description="Gunakan filter status lain atau ubah kata kunci pencarian bengkel."
+                                        :action-label="filters.status || filters.search ? 'Tampilkan Semua Bengkel' : ''"
+                                        @action="visitWithParams({ status: '', search: '' })"
                                     />
-                                </td>
-                                <td style="text-align: right;">
-                                    <button
-                                        type="button"
-                                        class="btn btn-navy"
-                                        style="padding: 7px 14px; font-size: 12px;"
-                                        @click="openPreview(v)"
-                                    >
-                                        Pratinjau Berkas
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr v-if="verifications.data.length === 0">
-                                <td colspan="6" style="text-align: center; padding: 48px 20px; color: var(--color-neutral-500);">
-                                    <div style="font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--color-neutral-700);">
-                                        Tidak ada pengajuan verifikasi ditemukan
-                                    </div>
-                                    <div style="font-size: 13px;">
-                                        Gunakan filter status lain atau ubah kata kunci pencarian.
-                                    </div>
                                 </td>
                             </tr>
                         </tbody>

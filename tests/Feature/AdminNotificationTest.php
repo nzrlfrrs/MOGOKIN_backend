@@ -45,5 +45,11 @@ class AdminNotificationTest extends TestCase
 
         // Ada riwayat dari seeder, jadi tabel tidak kosong.
         $this->assertGreaterThan(0, ServiceStatusLog::count());
+
+        $notifVue = file_get_contents(resource_path('js/pages/Admin/Notifications/Index.vue'));
+        $this->assertStringContainsString('Status Log', $notifVue);
+        $this->assertStringContainsString('Terkini', $notifVue);
+        $this->assertStringContainsString('Riwayat', $notifVue);
+        $this->assertStringNotContainsString("'Sejarah'", $notifVue);
     }
 }

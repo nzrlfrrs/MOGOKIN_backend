@@ -51,7 +51,9 @@ class AdminOverviewTest extends TestCase
                 ->where('feePlatform', 32000)
                 ->where('period', 'today')
                 ->where('periodLabel', 'Hari Ini')
+                ->where('pendingVerificationsCount', $expectedMontirMenungguAcc)
                 ->has('montirList')
+                ->has('activeOrders')
             );
     }
 
@@ -92,7 +94,21 @@ class AdminOverviewTest extends TestCase
                 'data' => [
                     '*' => ['id', 'name', 'workshop_name', 'latitude', 'longitude', 'is_online'],
                 ],
+                'active_orders',
+                'updated_at',
             ]);
+
+        $activeOrders = $response->json('active_orders');
+        $this->assertIsArray($activeOrders);
+        $this->assertNotEmpty($activeOrders);
+        foreach ($activeOrders as $order) {
+            $this->assertArrayHasKey('service_code', $order);
+            $this->assertArrayHasKey('rider_name', $order);
+            $this->assertArrayHasKey('problem_label', $order);
+            $this->assertArrayHasKey('status_label', $order);
+            $this->assertArrayHasKey('detail_url', $order);
+            $this->assertNotContains($order['status'], ['selesai', 'dibatalkan', 'menunggu_pembayaran']);
+        }
     }
 
     public function test_api_montir_sebaran_endpoint_requires_admin_token()

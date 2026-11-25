@@ -1,10 +1,12 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import EmptyState from '../../../components/admin/EmptyState.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
+import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
 
 const props = defineProps({
     payments: { type: Object, required: true },
@@ -82,8 +84,19 @@ const exportQueryString = computed(() => {
     return qs ? `?${qs}` : '';
 });
 
+const isLoading = ref(false);
+
 function submitFilter() {
-    router.get('/admin/transaksi', buildQueryParams(), { preserveState: true, replace: true });
+    router.get('/admin/transaksi', buildQueryParams(), {
+        preserveState: true,
+        replace: true,
+        onStart: () => {
+            isLoading.value = true;
+        },
+        onFinish: () => {
+            isLoading.value = false;
+        },
+    });
 }
 
 function resetFilter() {
@@ -93,7 +106,16 @@ function resetFilter() {
     form.method = '';
     form.mitra_id = '';
     form.search = '';
-    router.get('/admin/transaksi', {}, { preserveState: true, replace: true });
+    router.get('/admin/transaksi', {}, {
+        preserveState: true,
+        replace: true,
+        onStart: () => {
+            isLoading.value = true;
+        },
+        onFinish: () => {
+            isLoading.value = false;
+        },
+    });
 }
 
 function formatRupiah(value) {
@@ -253,73 +275,77 @@ function statusMeta(status) {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr
-                                v-for="p in payments.data"
-                                :key="p.id"
-                                :style="p.is_anomaly ? 'background-color: #FEF2F2;' : ''"
-                            >
-                                <td style="white-space: nowrap;">
-                                    <Link
-                                        :href="`/admin/orders/${p.service_request_id}`"
-                                        style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-navy); text-decoration: none;"
-                                    >
-                                        {{ p.service_code }}
-                                    </Link>
-                                </td>
-                                <td style="white-space: nowrap;">
-                                    <div style="font-weight: 500; color: var(--color-neutral-700);">{{ p.created_at_date }}</div>
-                                    <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.created_at_time }} WIB</div>
-                                </td>
-                                <td>
-                                    <div style="font-weight: 600; color: var(--color-navy);">{{ p.rider_name }}</div>
-                                    <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.rider_phone }}</div>
-                                </td>
-                                <td>
-                                    <div style="font-weight: 600; color: var(--color-navy);">{{ p.mitra_workshop_name }}</div>
-                                    <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.mitra_owner_name }}</div>
-                                </td>
-                                <td style="white-space: nowrap; text-align: right; font-weight: 700; color: var(--color-navy);">
-                                    {{ formatRupiah(p.amount) }}
-                                </td>
-                                <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-brand-red);">
-                                    {{ formatRupiah(p.platform_fee) }}
-                                </td>
-                                <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-green);">
-                                    {{ formatRupiah(p.mitra_earnings) }}
-                                </td>
-                                <td style="white-space: nowrap;">
-                                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
-                                        {{ p.payment_method }}
-                                    </span>
-                                </td>
-                                <td style="white-space: nowrap;">
-                                    <StatusPill
-                                        :label="statusMeta(p.payment_status).label"
-                                        :variant="statusMeta(p.payment_status).variant"
+                            <TableSkeleton v-if="isLoading" :rows="6" :columns="10" label="Memuat data transaksi..." />
+                            <template v-else-if="payments.data.length > 0">
+                                <tr
+                                    v-for="p in payments.data"
+                                    :key="p.id"
+                                    :style="p.is_anomaly ? 'background-color: #FEF2F2;' : ''"
+                                >
+                                    <td style="white-space: nowrap;">
+                                        <Link
+                                            :href="`/admin/orders/${p.service_request_id}`"
+                                            style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-navy); text-decoration: none;"
+                                        >
+                                            {{ p.service_code }}
+                                        </Link>
+                                    </td>
+                                    <td style="white-space: nowrap;">
+                                        <div style="font-weight: 500; color: var(--color-neutral-700);">{{ p.created_at_date }}</div>
+                                        <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.created_at_time }} WIB</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--color-navy);">{{ p.rider_name }}</div>
+                                        <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.rider_phone }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 600; color: var(--color-navy);">{{ p.mitra_workshop_name }}</div>
+                                        <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.mitra_owner_name }}</div>
+                                    </td>
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 700; color: var(--color-navy);">
+                                        {{ formatRupiah(p.amount) }}
+                                    </td>
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-brand-red);">
+                                        {{ formatRupiah(p.platform_fee) }}
+                                    </td>
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-green);">
+                                        {{ formatRupiah(p.mitra_earnings) }}
+                                    </td>
+                                    <td style="white-space: nowrap;">
+                                        <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
+                                            {{ p.payment_method }}
+                                        </span>
+                                    </td>
+                                    <td style="white-space: nowrap;">
+                                        <StatusPill
+                                            :label="statusMeta(p.payment_status).label"
+                                            :variant="statusMeta(p.payment_status).variant"
+                                        />
+                                        <div v-if="p.is_anomaly" style="margin-top: 4px;">
+                                            <StatusPill label="Anomali Formula" variant="danger" />
+                                        </div>
+                                    </td>
+                                    <td style="white-space: nowrap; text-align: right;">
+                                        <Link
+                                            :href="`/admin/orders/${p.service_request_id}`"
+                                            class="btn btn-outline"
+                                            style="padding: 5px 10px; font-size: 11px;"
+                                            title="Lihat Rincian Order"
+                                        >
+                                            Detail
+                                        </Link>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr v-else>
+                                <td colspan="10" style="padding: 0;">
+                                    <EmptyState
+                                        icon="inbox"
+                                        title="Tidak ada transaksi yang cocok"
+                                        description="Coba ubah rentang tanggal, metode pembayaran, atau filter pencarian di atas."
+                                        :action-label="hasActiveFilter ? 'Reset Filter' : ''"
+                                        @action="resetFilter"
                                     />
-                                    <div v-if="p.is_anomaly" style="margin-top: 4px;">
-                                        <StatusPill label="Anomali Formula" variant="danger" />
-                                    </div>
-                                </td>
-                                <td style="white-space: nowrap; text-align: right;">
-                                    <Link
-                                        :href="`/admin/orders/${p.service_request_id}`"
-                                        class="btn btn-outline"
-                                        style="padding: 5px 10px; font-size: 11px;"
-                                        title="Lihat Rincian Order"
-                                    >
-                                        Detail
-                                    </Link>
-                                </td>
-                            </tr>
-                            <tr v-if="payments.data.length === 0">
-                                <td colspan="10" style="text-align: center; padding: 48px 20px; color: var(--color-neutral-500);">
-                                    <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--color-neutral-700);">
-                                        Tidak ada transaksi yang cocok
-                                    </div>
-                                    <div style="font-size: 12px;">
-                                        Coba ubah rentang tanggal atau status filter di atas.
-                                    </div>
                                 </td>
                             </tr>
                         </tbody>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import ToastStack from '../components/admin/ToastStack.vue';
 
 const props = defineProps({
     title: { type: String, default: 'Admin Dashboard' },
@@ -16,6 +17,7 @@ const user = computed(() => page.props.auth?.user ?? null);
 const flash = computed(() => page.props.flash ?? {});
 const csrfToken = computed(() => page.props.csrfToken ?? '');
 const currentRoute = computed(() => page.props.currentRoute ?? '');
+const pendingVerificationsCount = computed(() => Number(page.props.pendingVerificationsCount ?? 0));
 
 const userInitial = computed(() => {
     const name = user.value?.name?.trim();
@@ -219,7 +221,14 @@ onUnmounted(() => {
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                             <path d="M10 21h4" />
                         </svg>
-                        <span>{{ item.label }}</span>
+                        <span style="flex: 1;">{{ item.label }}</span>
+                        <span
+                            v-if="item.icon === 'bengkel' && pendingVerificationsCount > 0"
+                            class="sidebar-pending-badge"
+                            :aria-label="`${pendingVerificationsCount} bengkel menunggu verifikasi`"
+                        >
+                            {{ pendingVerificationsCount > 99 ? '99+' : pendingVerificationsCount }}
+                        </span>
                     </component>
                 </template>
 
@@ -330,18 +339,6 @@ onUnmounted(() => {
                             <span>Lihat Detail Akun Admin</span>
                         </Link>
 
-                        <Link
-                            href="/admin/administrators"
-                            class="profile-dropdown-item"
-                            role="menuitem"
-                            @click="closeProfileMenu"
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                            </svg>
-                            <span>Daftar Administrator</span>
-                        </Link>
-
                         <div class="profile-dropdown-divider" />
 
                         <form action="/admin/logout" method="POST">
@@ -360,6 +357,7 @@ onUnmounted(() => {
             </header>
 
             <main class="admin-content">
+                <ToastStack />
                 <div v-if="flash.success" class="flash-alert flash-alert-success" role="status">
                     <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
@@ -496,5 +494,21 @@ onUnmounted(() => {
 
 .profile-dropdown-item--danger:hover {
     background-color: #fef2f2;
+}
+
+.sidebar-pending-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    background-color: var(--color-brand-red, #e11d2e);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 </style>

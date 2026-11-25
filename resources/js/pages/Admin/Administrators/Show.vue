@@ -19,13 +19,13 @@ const initials = computed(() => String(props.admin?.name ?? 'AD').trim().slice(0
         <div style="display: flex; flex-direction: column; gap: 24px;">
             <div>
                 <Link
-                    href="/admin/administrators"
+                    href="/admin/overview"
                     style="display: inline-flex; align-items: center; gap: 6px; color: var(--color-neutral-500); text-decoration: none; font-size: 13px; font-weight: 600;"
                 >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="15 18 9 12 15 6" />
                     </svg>
-                    <span>Kembali ke Daftar Administrator</span>
+                    <span>Kembali ke Ringkasan Dashboard</span>
                 </Link>
             </div>
 

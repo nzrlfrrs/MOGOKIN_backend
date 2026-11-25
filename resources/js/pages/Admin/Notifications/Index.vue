@@ -2,7 +2,9 @@
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import EmptyState from '../../../components/admin/EmptyState.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
+import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
 
 const props = defineProps({
     logs: { type: Array, required: true },
@@ -13,6 +15,7 @@ const props = defineProps({
 
 const selectedStatus = ref(props.status ?? '');
 const selectedLimit = ref(props.limit ?? 100);
+const isLoading = ref(false);
 
 const statusOptions = [
     { value: 'mencari_montir', label: 'Mencari Montir' },
@@ -38,18 +41,33 @@ function submitFilter() {
         preserveState: true,
         preserveScroll: true,
         replace: true,
+        onStart: () => {
+            isLoading.value = true;
+        },
+        onFinish: () => {
+            isLoading.value = false;
+        },
     });
 }
 
 function resetFilter() {
     selectedStatus.value = '';
     selectedLimit.value = 100;
-    router.get('/admin/notifikasi', {}, { preserveState: true, replace: true });
+    router.get('/admin/notifikasi', {}, {
+        preserveState: true,
+        replace: true,
+        onStart: () => {
+            isLoading.value = true;
+        },
+        onFinish: () => {
+            isLoading.value = false;
+        },
+    });
 }
 </script>
 
 <template>
-    <AdminLayout title="Pusat Notifikasi" page-title="Pusat Notifikasi — Alur M4">
+    <AdminLayout title="Pusat Notifikasi" page-title="Pusat Notifikasi - Alur M4">
         <div style="display: flex; flex-direction: column; gap: 24px;">
             <div class="admin-card" style="padding: 20px;">
                 <form
@@ -111,10 +129,7 @@ function resetFilter() {
 
             <section class="admin-card" style="padding: 20px;">
                 <h3 class="section-title">Riwayat Notifikasi</h3>
-                <p v-if="logs.length === 0" class="empty-message">
-                    Tidak ada notifikasi untuk filter ini.
-                </p>
-                <div v-else class="admin-table-scroll">
+                <div class="admin-table-scroll">
                     <table class="admin-table">
                         <thead>
                             <tr>
@@ -123,26 +138,40 @@ function resetFilter() {
                                 <th>Status</th>
                                 <th>Kepada</th>
                                 <th>Bengkel</th>
-                                <th>Aktif</th>
+                                <th>Status Log</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="log in logs" :key="log.id">
-                                <td style="white-space: nowrap; color: var(--color-neutral-600);">
-                                    {{ log.status_at_formatted }}
-                                </td>
-                                <td style="font-weight: 700; font-family: monospace;">
-                                    {{ log.service_code || '-' }}
-                                </td>
-                                <td>
-                                    <StatusPill :label="labelFor(log.status)" variant="info" />
-                                </td>
-                                <td style="color: var(--color-neutral-600);">{{ log.user_name || '-' }}</td>
-                                <td style="color: var(--color-neutral-600);">{{ log.mitra_name || '-' }}</td>
-                                <td>
-                                    <StatusPill
-                                        :label="log.is_active ? 'Ya' : 'Sejarah'"
-                                        :variant="log.is_active ? 'success' : 'neutral'"
+                            <TableSkeleton v-if="isLoading" :rows="6" :columns="6" label="Memuat riwayat notifikasi..." />
+                            <template v-else-if="logs.length > 0">
+                                <tr v-for="log in logs" :key="log.id">
+                                    <td style="white-space: nowrap; color: var(--color-neutral-600);">
+                                        {{ log.status_at_formatted }}
+                                    </td>
+                                    <td style="font-weight: 700; font-family: monospace;">
+                                        {{ log.service_code || '-' }}
+                                    </td>
+                                    <td>
+                                        <StatusPill :label="labelFor(log.status)" variant="info" />
+                                    </td>
+                                    <td style="color: var(--color-neutral-600);">{{ log.user_name || '-' }}</td>
+                                    <td style="color: var(--color-neutral-600);">{{ log.mitra_name || '-' }}</td>
+                                    <td>
+                                        <StatusPill
+                                            :label="log.is_active ? 'Terkini' : 'Riwayat'"
+                                            :variant="log.is_active ? 'success' : 'neutral'"
+                                        />
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr v-else>
+                                <td colspan="6" style="padding: 0;">
+                                    <EmptyState
+                                        icon="bell"
+                                        title="Tidak ada notifikasi ditemukan"
+                                        description="Belum ada log perubahan status yang cocok dengan filter yang dipilih."
+                                        :action-label="status || limit !== 100 ? 'Reset Filter' : ''"
+                                        @action="resetFilter"
                                     />
                                 </td>
                             </tr>

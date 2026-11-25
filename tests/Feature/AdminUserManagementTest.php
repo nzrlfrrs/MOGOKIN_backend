@@ -133,8 +133,14 @@ class AdminUserManagementTest extends TestCase
         $vueContent = file_get_contents(resource_path('js/layouts/AdminLayout.vue'));
         $this->assertStringContainsString("'Data Pengguna'", $vueContent);
         $this->assertStringNotContainsString("routePrefix: 'admin.administrators.'", $vueContent);
-        $this->assertStringContainsString('/admin/administrators', $vueContent);
-        $this->assertStringContainsString('Daftar Administrator', $vueContent);
+        $this->assertStringNotContainsString('Daftar Administrator', $vueContent);
         $this->assertStringContainsString('Lihat Detail Akun Admin', $vueContent);
+        $this->assertStringContainsString('pendingVerificationsCount', $vueContent);
+        $this->assertStringContainsString('ToastStack', $vueContent);
+
+        $usersVue = file_get_contents(resource_path('js/pages/Admin/Users/Index.vue'));
+        $this->assertStringContainsString('status-modal-backdrop', $usersVue);
+        $this->assertStringContainsString('EmptyState', $usersVue);
+        $this->assertStringContainsString('TableSkeleton', $usersVue);
     }
 }

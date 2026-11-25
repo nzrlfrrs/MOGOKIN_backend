@@ -18,15 +18,35 @@ const props = defineProps({
     feePlatform: { type: Number, default: 0 },
     feeDelta: { type: Number, default: 0 },
     montirList: { type: Array, default: () => [] },
+    activeOrders: { type: Array, default: () => [] },
 });
 
 const mapContainer = ref(null);
+const isRefreshingMap = ref(false);
+const activeOrdersCount = ref(Array.isArray(props.activeOrders) ? props.activeOrders.length : 0);
+const lastUpdatedAt = ref(formatCurrentWibTime());
 let map = null;
 let markersLayer = null;
 let pollTimer = null;
 let pollController = null;
+let latestMontirData = Array.isArray(props.montirList) ? props.montirList : [];
+let latestOrdersData = Array.isArray(props.activeOrders) ? props.activeOrders : [];
 
 const semarangCenter = [-6.9897, 110.4229];
+
+function formatCurrentWibTime() {
+    try {
+        return new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta',
+        }).format(new Date()).replace(/\./g, ':');
+    } catch {
+        return new Date().toTimeString().slice(0, 8);
+    }
+}
 
 function formatRupiah(value) {
     return new Intl.NumberFormat('id-ID').format(Math.round(value || 0));
@@ -55,6 +75,98 @@ const offlineIcon = L.divIcon({
     iconSize: [20, 20],
     iconAnchor: [10, 10],
 });
+
+const sosIcon = L.divIcon({
+    className: 'custom-div-icon',
+    html: `<div class="sos-marker-wrap" aria-label="Order Darurat SOS">
+             <span class="sos-marker-ring"></span>
+             <span class="sos-marker-core">SOS</span>
+           </div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+});
+
+function buildOrderPopup(order) {
+    const container = document.createElement('div');
+    container.style.minWidth = '210px';
+    container.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
+
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.style.gap = '8px';
+    header.style.marginBottom = '6px';
+
+    const codeEl = document.createElement('strong');
+    codeEl.style.fontSize = '12px';
+    codeEl.style.fontFamily = "'JetBrains Mono', monospace";
+    codeEl.style.color = '#0B1B33';
+    codeEl.textContent = order.service_code || `ORDER #${order.id ?? ''}`;
+
+    const badgeEl = document.createElement('span');
+    badgeEl.style.fontSize = '10px';
+    badgeEl.style.fontWeight = '700';
+    badgeEl.style.padding = '2px 8px';
+    badgeEl.style.borderRadius = '9999px';
+    badgeEl.style.backgroundColor = '#FEF2F2';
+    badgeEl.style.color = '#DC2626';
+    badgeEl.style.border = '1px solid #FECACA';
+    badgeEl.textContent = 'SOS DARURAT';
+
+    header.appendChild(codeEl);
+    header.appendChild(badgeEl);
+    container.appendChild(header);
+
+    const makeRow = (label, value) => {
+        const row = document.createElement('div');
+        row.style.fontSize = '12px';
+        row.style.color = '#475569';
+        row.style.marginBottom = '3px';
+        row.appendChild(document.createTextNode(`${label}: `));
+        const valEl = document.createElement('strong');
+        valEl.style.color = '#0B1B33';
+        valEl.textContent = value || '-';
+        row.appendChild(valEl);
+        return row;
+    };
+
+    container.appendChild(makeRow('Pengendara', order.rider_name));
+    container.appendChild(makeRow('Kendala', order.problem_label || order.problem_type));
+    container.appendChild(makeRow('Status', order.status_label || order.status));
+
+    if (order.pickup_address) {
+        const addrRow = document.createElement('div');
+        addrRow.style.fontSize = '11px';
+        addrRow.style.color = '#64748B';
+        addrRow.style.marginTop = '4px';
+        addrRow.textContent = order.pickup_address;
+        container.appendChild(addrRow);
+    }
+
+    const detailUrl = typeof order.detail_url === 'string' && /^\/admin\/orders\/\d+$/.test(order.detail_url)
+        ? order.detail_url
+        : (Number.isInteger(Number(order.id)) ? `/admin/orders/${Number(order.id)}` : null);
+
+    if (detailUrl) {
+        const footer = document.createElement('div');
+        footer.style.marginTop = '8px';
+        footer.style.paddingTop = '8px';
+        footer.style.borderTop = '1px solid #E2E8F0';
+
+        const linkEl = document.createElement('a');
+        linkEl.href = detailUrl;
+        linkEl.textContent = 'Lihat Detail Order';
+        linkEl.style.fontSize = '12px';
+        linkEl.style.fontWeight = '700';
+        linkEl.style.color = '#E11D2E';
+        linkEl.style.textDecoration = 'none';
+        footer.appendChild(linkEl);
+        container.appendChild(footer);
+    }
+
+    return container;
+}
 
 function buildMontirPopup(m) {
     const container = document.createElement('div');
@@ -113,16 +225,28 @@ function buildMontirPopup(m) {
     return container;
 }
 
-function updateMarkers(data) {
+function updateMarkers(montirData, ordersData = latestOrdersData) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
 
-    if (!Array.isArray(data) || data.length === 0) return;
+    latestMontirData = Array.isArray(montirData) ? montirData : [];
+    latestOrdersData = Array.isArray(ordersData) ? ordersData : [];
+    activeOrdersCount.value = latestOrdersData.length;
 
-    data.forEach((m) => {
+    latestMontirData.forEach((m) => {
         if (m.latitude && m.longitude) {
             const icon = m.is_online ? onlineIcon : offlineIcon;
             const marker = L.marker([m.latitude, m.longitude], { icon }).bindPopup(buildMontirPopup(m));
+            markersLayer.addLayer(marker);
+        }
+    });
+
+    latestOrdersData.forEach((order) => {
+        if (order.latitude && order.longitude) {
+            const marker = L.marker([order.latitude, order.longitude], {
+                icon: sosIcon,
+                zIndexOffset: 500,
+            }).bindPopup(buildOrderPopup(order));
             markersLayer.addLayer(marker);
         }
     });
@@ -133,26 +257,35 @@ function fetchMontirSebaran() {
         pollController.abort();
     }
     pollController = new AbortController();
+    isRefreshingMap.value = true;
 
-    fetch('/admin/montir-sebaran', { signal: pollController.signal })
+    fetch('/admin/montir-sebaran', {
+        signal: pollController.signal,
+        headers: { Accept: 'application/json' },
+    })
         .then((res) => res.json())
         .then((res) => {
             if (markersLayer && map && res.success && res.data) {
-                updateMarkers(res.data);
+                updateMarkers(res.data, Array.isArray(res.active_orders) ? res.active_orders : latestOrdersData);
+                lastUpdatedAt.value = res.updated_at || formatCurrentWibTime();
             }
         })
         .catch((err) => {
             if (err?.name !== 'AbortError') {
                 console.error('Gagal memperbarui radar sebaran montir:', err);
             }
+        })
+        .finally(() => {
+            isRefreshingMap.value = false;
         });
 }
 
 watch(
-    () => props.montirList,
-    (nextList) => {
+    [() => props.montirList, () => props.activeOrders],
+    ([nextList, nextOrders]) => {
         if (markersLayer && map) {
-            updateMarkers(nextList);
+            updateMarkers(nextList, nextOrders);
+            lastUpdatedAt.value = formatCurrentWibTime();
         }
     },
     { deep: true }
@@ -169,7 +302,7 @@ onMounted(() => {
     }).addTo(map);
 
     markersLayer = L.layerGroup().addTo(map);
-    updateMarkers(props.montirList);
+    updateMarkers(props.montirList, props.activeOrders);
 
     // Polling setiap 30 detik
     pollTimer = setInterval(fetchMontirSebaran, 30000);
@@ -349,14 +482,14 @@ onUnmounted(() => {
             <div style="background: var(--color-neutral-0); border: 1px solid var(--color-neutral-200); border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
                     <div>
-                        <h2 style="font-size: 16px; font-weight: 700; color: var(--color-navy); margin: 0 0 4px 0;">Peta Sebaran Montir Siaga (Real-time)</h2>
+                        <h2 style="font-size: 16px; font-weight: 700; color: var(--color-navy); margin: 0 0 4px 0;">Peta Sebaran Montir &amp; Order Darurat (Real-time)</h2>
                         <div style="font-size: 12px; color: var(--color-neutral-500);">
-                            Diperbarui otomatis setiap 30 detik melalui koordinat GPS armada di Semarang.
+                            Diperbarui otomatis setiap 30 detik &bull; Terakhir diperbarui {{ lastUpdatedAt }} WIB
                         </div>
                     </div>
 
-                    <!-- Legenda Marker -->
-                    <div style="display: flex; align-items: center; gap: 16px; font-size: 12px; font-weight: 600; flex-wrap: wrap;">
+                    <!-- Legenda Marker & Tombol Refresh Manual -->
+                    <div style="display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 600; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 6px;">
                             <span style="width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-green); display: inline-block; border: 2px solid white; box-shadow: 0 0 0 1px var(--color-green);"></span>
                             <span>Online (Siaga)</span>
@@ -365,10 +498,34 @@ onUnmounted(() => {
                             <span style="width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-neutral-500); display: inline-block; border: 2px solid white; box-shadow: 0 0 0 1px var(--color-neutral-500);"></span>
                             <span>Offline</span>
                         </div>
-                        <div style="font-size: 11px; color: var(--color-green); display: flex; align-items: center; gap: 4px;">
-                            <span class="live-pulse"></span>
-                            <span>Live Tracking</span>
+                        <div style="display: flex; align-items: center; gap: 6px; color: var(--color-brand-red);">
+                            <span style="width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-brand-red); display: inline-block; border: 2px solid white; box-shadow: 0 0 0 1px var(--color-brand-red);"></span>
+                            <span>Order Darurat (SOS){{ activeOrdersCount > 0 ? ` (${activeOrdersCount})` : '' }}</span>
                         </div>
+                        <button
+                            type="button"
+                            class="btn btn-outline btn-sm map-refresh-btn"
+                            :disabled="isRefreshingMap"
+                            @click="fetchMontirSebaran"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                :class="{ 'spin-icon': isRefreshingMap }"
+                                aria-hidden="true"
+                            >
+                                <polyline points="23 4 23 10 17 10" />
+                                <polyline points="1 20 1 14 7 14" />
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                            </svg>
+                            <span>{{ isRefreshingMap ? 'Memperbarui...' : 'Refresh Peta' }}</span>
+                        </button>
                     </div>
                 </div>
 
@@ -437,6 +594,85 @@ onUnmounted(() => {
     50% {
         opacity: 0.4;
         transform: scale(1.3);
+    }
+}
+
+.sos-marker-wrap {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sos-marker-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: rgba(225, 29, 46, 0.35);
+    animation: sos-radar 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.sos-marker-core {
+    position: relative;
+    z-index: 2;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: #E11D2E;
+    border: 2.5px solid #FFFFFF;
+    color: #FFFFFF;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(225, 29, 46, 0.45);
+}
+
+.map-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.map-refresh-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.spin-icon {
+    animation: map-spin 0.8s linear infinite;
+}
+
+@keyframes sos-radar {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
+@keyframes map-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sos-marker-ring,
+    .live-pulse,
+    .spin-icon {
+        animation: none;
     }
 }
 </style>
