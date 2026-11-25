@@ -36,6 +36,7 @@ class User extends Authenticatable
         'suspended_at',
         'is_online',
         'fcm_token',
+        'notifications_read_at',
         'bank_name',
         'bank_account_number',
         'bank_account_holder',
@@ -64,6 +65,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'notifications_read_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'is_online' => 'boolean',

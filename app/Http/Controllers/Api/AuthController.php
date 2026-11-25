@@ -19,6 +19,72 @@ use Illuminate\Support\Facades\Validator;
 class AuthController extends Controller
 {
     /**
+     * Batas maksimal perangkat aktif bersamaan per akun (FIFO).
+     */
+    public const MAX_ACTIVE_DEVICES = 3;
+
+    /**
+     * Daftar status pesanan aktif yang sedang ditangani mitra.
+     */
+    public const MITRA_ACTIVE_ORDER_STATUSES = [
+        'diterima',
+        'menuju_lokasi',
+        'tiba',
+        'inspeksi',
+        'menunggu_pembayaran',
+    ];
+
+    /**
+     * Terbitkan token Sanctum baru dengan mempertahankan maksimal MAX_ACTIVE_DEVICES
+     * sesi aktif per akun. Jika kuota penuh, cabut token terlama (FIFO berdasarkan
+     * last_used_at ASC / id ASC) agar perangkat lama otomatis keluar (401).
+     */
+    protected function issueMultiDeviceToken(User $user, ?string $deviceName = null): string
+    {
+        $maxDevices = self::MAX_ACTIVE_DEVICES;
+        $tokenName = trim((string) ($deviceName ?: 'mogokin_auth_token'));
+        if ($tokenName === '') {
+            $tokenName = 'mogokin_auth_token';
+        }
+
+        return DB::transaction(function () use ($user, $maxDevices, $tokenName) {
+            $existingTokens = $user->tokens()
+                ->orderByRaw('COALESCE(last_used_at, created_at) ASC')
+                ->orderBy('id', 'asc')
+                ->get(['id']);
+
+            $excessCount = $existingTokens->count() - ($maxDevices - 1);
+            if ($excessCount > 0) {
+                $idsToRevoke = $existingTokens->take($excessCount)->pluck('id')->all();
+                $user->tokens()->whereIn('id', $idsToRevoke)->delete();
+            }
+
+            return $user->createToken($tokenName)->plainTextToken;
+        });
+    }
+
+    /**
+     * Ambil pesanan aktif yang sedang ditangani mitra (untuk sinkronisasi multi-device).
+     */
+    protected function resolveMitraActiveOrder(User $user): ?\App\Models\ServiceRequest
+    {
+        return \App\Models\ServiceRequest::where('mitra_id', $user->id)
+            ->whereHas('activeStatusLog', function ($q) {
+                $q->whereIn('status', self::MITRA_ACTIVE_ORDER_STATUSES);
+            })
+            ->with([
+                'user:id,name,phone',
+                'vehicle',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'serviceItems',
+                'activeStatusLog',
+                'statusLogs',
+                'payment',
+            ])
+            ->latest('id')
+            ->first();
+    }
+    /**
      * Registrasi pengguna baru (User atau Mitra).
      */
     public function register(Request $request)
@@ -81,7 +147,7 @@ class AuthController extends Controller
             'is_online' => false,
         ]);
 
-        $token = $user->createToken('mogokin_auth_token')->plainTextToken;
+        $token = $this->issueMultiDeviceToken($user, $request->input('device_name'));
 
         return response()->json([
             'success' => true,
@@ -152,7 +218,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken('mogokin_auth_token')->plainTextToken;
+        $token = $this->issueMultiDeviceToken($user, $request->input('device_name'));
 
         return response()->json([
             'success' => true,
@@ -217,6 +283,7 @@ class AuthController extends Controller
                 'bank_account_holder' => $user->bank_account_holder ?: null,
                 'operational_hours' => $user->operational_hours ?: null,
                 'emergency_24h' => (bool) $user->emergency_24h,
+                'active_order' => $this->resolveMitraActiveOrder($user),
             ]);
         }
 
@@ -385,15 +452,30 @@ class AuthController extends Controller
         }
 
         $user = $request->user();
-        $user->update([
-            'fcm_token' => $request->fcm_token,
-        ]);
+        $fcmToken = $request->fcm_token;
+
+        $currentToken = $user->currentAccessToken();
+        if ($currentToken instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $currentToken->forceFill(['fcm_token' => $fcmToken])->save();
+        }
+
+        if ($fcmToken !== null && $fcmToken !== '') {
+            $user->update(['fcm_token' => $fcmToken]);
+        } else {
+            // Jika perangkat saat ini menghapus token FCM, fallback ke token perangkat lain yang masih aktif (jika ada)
+            $fallbackToken = $user->tokens()
+                ->whereNotNull('fcm_token')
+                ->where('fcm_token', '!=', '')
+                ->latest('id')
+                ->value('fcm_token');
+            $user->update(['fcm_token' => $fallbackToken]);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'FCM token berhasil diperbarui.',
             'data' => [
-                'fcm_token' => $user->fcm_token,
+                'fcm_token' => $fcmToken,
             ],
         ], 200);
     }
@@ -572,7 +654,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken('mogokin_auth_token')->plainTextToken;
+        $token = $this->issueMultiDeviceToken($user, $request->input('device_name'));
 
         return response()->json([
             'success' => true,

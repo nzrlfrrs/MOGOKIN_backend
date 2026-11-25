@@ -1,0 +1,271 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\ServiceRequest;
+use App\Models\ServiceStatusLog;
+use App\Models\User;
+use App\Models\Verification;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+class MitraNotificationController extends Controller
+{
+    private const PROBLEM_LABELS = [
+        'ban_bocor' => 'Ban Bocor',
+        'aki_mati' => 'Aki Mati',
+        'mesin_mogok' => 'Mesin Mogok',
+        'overheat' => 'Panas Berlebih',
+        'lainnya' => 'Masalah Lainnya',
+    ];
+
+    /**
+     * GET /api/mitra/notifications
+     * Daftar notifikasi terbaru untuk mitra beserta jumlah yang belum dibaca.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ], 403);
+        }
+
+        $items = $this->buildNotifications($user);
+        $unreadCount = collect($items)->where('is_read', false)->count();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar notifikasi mitra berhasil dimuat.',
+            'data' => [
+                'unread_count' => $unreadCount,
+                'read_at' => $user->notifications_read_at?->toIso8601String(),
+                'notifications' => $items,
+            ],
+        ], 200);
+    }
+
+    /**
+     * PATCH /api/mitra/notifications/read
+     * Tandai notifikasi mitra sebagai sudah dibaca.
+     */
+    public function markRead(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ], 403);
+        }
+
+        $notificationId = $request->input('notification_id');
+        if (is_string($notificationId) && trim($notificationId) !== '') {
+            $cacheKey = $this->readIdsCacheKey($user->id);
+            $readIds = Cache::get($cacheKey, []);
+            if (! in_array($notificationId, $readIds, true)) {
+                $readIds[] = $notificationId;
+                Cache::put($cacheKey, $readIds, now()->addDays(30));
+            }
+        } else {
+            $readAt = now();
+            $user->forceFill(['notifications_read_at' => $readAt])->save();
+            Cache::forget($this->readIdsCacheKey($user->id));
+        }
+
+        $freshUser = $user->fresh();
+        $items = $this->buildNotifications($freshUser);
+        $unreadCount = collect($items)->where('is_read', false)->count();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Notifikasi mitra telah ditandai terbaca.',
+            'data' => [
+                'unread_count' => $unreadCount,
+                'read_at' => $freshUser->notifications_read_at?->toIso8601String(),
+            ],
+        ], 200);
+    }
+
+    private function readIdsCacheKey(int $userId): string
+    {
+        return "mitra_read_notification_ids_{$userId}";
+    }
+
+    /**
+     * Bangun feed notifikasi mitra dari data aktual (order masuk, pembayaran,
+     * perubahan status order mitra, dan status verifikasi bengkel).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildNotifications(User $user): array
+    {
+        $readAt = $user->notifications_read_at;
+        $readIds = Cache::get($this->readIdsCacheKey($user->id), []);
+        $entries = [];
+
+        $makeEntry = function (
+            string $id,
+            string $type,
+            string $title,
+            string $body,
+            ?Carbon $timestamp,
+            ?int $serviceRequestId = null,
+            ?string $serviceCode = null
+        ) use ($readAt, $readIds): array {
+            $at = $timestamp ?? now();
+            $isRead = in_array($id, $readIds, true)
+                || ($readAt !== null && $at->lte($readAt));
+
+            return [
+                'id' => $id,
+                'type' => $type,
+                'title' => $title,
+                'body' => $body,
+                'service_request_id' => $serviceRequestId !== null ? (string) $serviceRequestId : null,
+                'service_code' => $serviceCode,
+                'is_read' => $isRead,
+                'created_at' => $at->toIso8601String(),
+                '_sort_ts' => $at->getTimestamp(),
+            ];
+        };
+
+        // 1. Order masuk terbuka (mencari_montir dalam 60 menit terakhir & belum ditolak mitra)
+        $latestVerification = $user->latestVerification;
+        if ($latestVerification && $latestVerification->verification_status === 'approved') {
+            $incomingOrders = ServiceRequest::whereNull('mitra_id')
+                ->whereHas('activeStatusLog', function ($q) {
+                    $q->where('status', 'mencari_montir')
+                        ->where('status_at', '>=', now()->subMinutes(60));
+                })
+                ->with(['activeStatusLog', 'user:id,name'])
+                ->latest('id')
+                ->take(10)
+                ->get()
+                ->reject(function ($order) use ($user) {
+                    $declinedIds = Cache::get("order_declined_mitras_{$order->id}", []);
+
+                    return in_array($user->id, $declinedIds, true);
+                });
+
+            foreach ($incomingOrders as $order) {
+                $problemLabel = self::PROBLEM_LABELS[$order->problem_type] ?? 'Kendala Kendaraan';
+                $address = $order->pickup_address ?: 'Lokasi pengendara';
+                $at = $order->activeStatusLog?->status_at ?? $order->created_at;
+
+                $entries[] = $makeEntry(
+                    "order_incoming_{$order->id}",
+                    'order_incoming',
+                    "Order Masuk: {$problemLabel}",
+                    "{$order->service_code} • {$address}",
+                    $at ? Carbon::parse($at) : null,
+                    $order->id,
+                    $order->service_code
+                );
+            }
+        }
+
+        // 2. Pembayaran lunas milik mitra
+        $payments = Payment::where('payment_status', 'paid')
+            ->whereHas('serviceRequest', function ($q) use ($user) {
+                $q->where('mitra_id', $user->id);
+            })
+            ->with('serviceRequest:id,service_code')
+            ->latest('paid_at')
+            ->take(15)
+            ->get();
+
+        foreach ($payments as $payment) {
+            $order = $payment->serviceRequest;
+            $earningsFormatted = number_format((float) ($payment->mitra_earnings ?? 0), 0, ',', '.');
+            $method = strtoupper((string) ($payment->payment_method ?? 'TUNAI'));
+            $at = $payment->paid_at ?? $payment->updated_at ?? $payment->created_at;
+
+            $entries[] = $makeEntry(
+                "payment_{$payment->id}",
+                'payment_received',
+                'Pembayaran Diterima',
+                "Order {$order?->service_code} lunas via {$method} • Pendapatan Rp{$earningsFormatted}",
+                $at ? Carbon::parse($at) : null,
+                $order?->id,
+                $order?->service_code
+            );
+        }
+
+        // 3. Status penting pesanan milik mitra (diterima / dibatalkan)
+        $statusLogs = ServiceStatusLog::whereIn('status', ['diterima', 'dibatalkan'])
+            ->whereHas('serviceRequest', function ($q) use ($user) {
+                $q->where('mitra_id', $user->id);
+            })
+            ->with('serviceRequest:id,service_code,problem_type')
+            ->latest('status_at')
+            ->take(10)
+            ->get();
+
+        foreach ($statusLogs as $log) {
+            $order = $log->serviceRequest;
+            $isCancelled = $log->status === 'dibatalkan';
+            $title = $isCancelled ? 'Pesanan Dibatalkan' : 'Pesanan Diterima';
+            $body = $log->notes
+                ?: ($isCancelled
+                    ? "Order {$order?->service_code} dibatalkan."
+                    : "Order {$order?->service_code} sedang ditangani.");
+            $at = $log->status_at ?? $log->created_at;
+
+            $entries[] = $makeEntry(
+                "status_log_{$log->id}",
+                $isCancelled ? 'order_cancelled' : 'order_accepted',
+                $title,
+                $body,
+                $at ? Carbon::parse($at) : null,
+                $order?->id,
+                $order?->service_code
+            );
+        }
+
+        // 4. Riwayat status verifikasi bengkel
+        $verifications = Verification::where('user_id', $user->id)
+            ->latest('updated_at')
+            ->take(5)
+            ->get();
+
+        foreach ($verifications as $verification) {
+            $status = $verification->verification_status;
+            if ($status === 'approved') {
+                $title = 'Verifikasi Bengkel Disetujui';
+                $body = 'Akun bengkel Anda telah terverifikasi dan siap menerima pesanan darurat.';
+            } elseif ($status === 'rejected') {
+                $title = 'Verifikasi Bengkel Ditolak';
+                $reason = $verification->rejection_reason ?: 'Periksa kembali kelengkapan berkas legalitas Anda.';
+                $body = "Alasan: {$reason}";
+            } else {
+                $title = 'Berkas Verifikasi Menunggu Tinjauan';
+                $body = 'Dokumen bengkel Anda sedang dalam proses verifikasi oleh admin.';
+            }
+            $at = $verification->verified_at ?? $verification->updated_at ?? $verification->created_at;
+
+            $entries[] = $makeEntry(
+                "verification_{$verification->id}_{$status}",
+                'verification_status',
+                $title,
+                $body,
+                $at ? Carbon::parse($at) : null
+            );
+        }
+
+        usort($entries, fn (array $a, array $b) => $b['_sort_ts'] <=> $a['_sort_ts']);
+
+        return array_map(function (array $item) {
+            unset($item['_sort_ts']);
+
+            return $item;
+        }, array_slice($entries, 0, 30));
+    }
+}

@@ -44,7 +44,19 @@ class FcmService
             }
         }
 
-        if (empty($user->fcm_token)) {
+        $deviceTokens = $user->tokens()
+            ->whereNotNull('fcm_token')
+            ->where('fcm_token', '!=', '')
+            ->pluck('fcm_token')
+            ->all();
+
+        if (! empty($user->fcm_token)) {
+            $deviceTokens[] = $user->fcm_token;
+        }
+
+        $deviceTokens = array_values(array_unique(array_filter($deviceTokens)));
+
+        if (empty($deviceTokens)) {
             Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
 
             return false;
@@ -58,22 +70,30 @@ class FcmService
                 $stringData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
             }
 
-            if (class_exists(CloudMessage::class)) {
-                $message = CloudMessage::new()
-                    ->withToken($user->fcm_token)
-                    ->withNotification(Notification::create($title, $body))
-                    ->withData($stringData);
+            $sentAny = false;
+            foreach ($deviceTokens as $token) {
+                try {
+                    if (class_exists(CloudMessage::class)) {
+                        $message = CloudMessage::new()
+                            ->withToken($token)
+                            ->withNotification(Notification::create($title, $body))
+                            ->withData($stringData);
 
-                $messaging->send($message);
-            } else {
-                $messaging->send([
-                    'token' => $user->fcm_token,
-                    'notification' => ['title' => $title, 'body' => $body],
-                    'data' => $stringData,
-                ]);
+                        $messaging->send($message);
+                    } else {
+                        $messaging->send([
+                            'token' => $token,
+                            'notification' => ['title' => $title, 'body' => $body],
+                            'data' => $stringData,
+                        ]);
+                    }
+                    $sentAny = true;
+                } catch (Throwable $e) {
+                    Log::warning("Gagal mengirim notifikasi FCM ke perangkat user [{$user->id}]: ".$e->getMessage());
+                }
             }
 
-            return true;
+            return $sentAny;
         } catch (Throwable $e) {
             Log::warning("Gagal mengirim notifikasi FCM ke user [{$user->id}]: ".$e->getMessage());
 

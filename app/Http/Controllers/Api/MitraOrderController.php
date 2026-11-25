@@ -41,6 +41,54 @@ class MitraOrderController extends Controller
         return null;
     }
 
+    /**
+     * GET /api/mitra/orders/active
+     * Kembalikan status daring terbaru & pesanan aktif yang sedang ditangani mitra
+     * untuk sinkronisasi multi-device.
+     */
+    public function active(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ], 403);
+        }
+
+        $activeOrder = ServiceRequest::where('mitra_id', $user->id)
+            ->whereHas('activeStatusLog', function ($q) {
+                $q->whereIn('status', [
+                    'diterima',
+                    'menuju_lokasi',
+                    'tiba',
+                    'inspeksi',
+                    'menunggu_pembayaran',
+                ]);
+            })
+            ->with([
+                'user:id,name,phone',
+                'vehicle',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'serviceItems',
+                'activeStatusLog',
+                'statusLogs',
+                'payment',
+            ])
+            ->latest('id')
+            ->first();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status dan pesanan aktif mitra berhasil dimuat.',
+            'data' => [
+                'is_online' => (bool) $user->is_online,
+                'active_order' => $activeOrder,
+            ],
+        ], 200);
+    }
+
     public function nearby(Request $request)
     {
         $user = $request->user();

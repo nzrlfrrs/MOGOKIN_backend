@@ -86,8 +86,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
             Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
             Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
+            Route::get('/notifications', [\App\Http\Controllers\Api\MitraNotificationController::class, 'index']);
+            Route::patch('/notifications/read', [\App\Http\Controllers\Api\MitraNotificationController::class, 'markRead']);
 
             Route::prefix('orders')->group(function () {
+                Route::get('/active', [\App\Http\Controllers\Api\MitraOrderController::class, 'active']);
                 Route::get('/nearby', [\App\Http\Controllers\Api\MitraOrderController::class, 'nearby']);
                 Route::post('/{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
                 Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
