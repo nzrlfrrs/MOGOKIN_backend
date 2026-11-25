@@ -43,14 +43,64 @@
             justify-content: center;
         }
 
-        .login-card {
+        .login-split-card {
             background-color: var(--color-neutral-0);
             border: 1px solid var(--color-neutral-200);
-            border-radius: 16px;
-            box-shadow: 0 10px 25px -5px rgba(11, 27, 51, 0.05), 0 8px 10px -6px rgba(11, 27, 51, 0.03);
+            border-radius: 20px;
+            box-shadow: 0 18px 40px -12px rgba(11, 27, 51, 0.08), 0 8px 16px -8px rgba(11, 27, 51, 0.04);
             width: 100%;
-            max-width: 440px;
+            max-width: 920px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+        }
+
+        .login-visual-panel {
+            background: linear-gradient(160deg, #0B1B33 0%, #142B52 100%);
+            padding: 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 24px;
+            color: #FFFFFF;
+        }
+
+        .login-visual-frame {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 12px;
+            overflow: hidden;
+        }
+
+        .login-visual-frame img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .login-form-panel {
             padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @media (max-width: 899px) {
+            .login-split-card {
+                grid-template-columns: 1fr;
+                max-width: 440px;
+            }
+
+            .login-visual-panel {
+                display: none;
+            }
+
+            .login-form-panel {
+                padding: 32px 24px;
+            }
         }
 
         .badge-admin {
@@ -174,8 +224,26 @@
     </style>
 </head>
 <body>
-    <div style="min-width: 100vw; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
-        <div class="login-card">
+    <div style="min-width: 100vw; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+        <div class="login-split-card">
+            <div class="login-visual-panel">
+                <div class="login-visual-frame">
+                    <img src="{{ asset('images/illustration_admin_login.png') }}" alt="Ilustrasi Monitoring Armada MOGOKIN">
+                </div>
+                <div>
+                    <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; background: rgba(225, 29, 46, 0.18); color: #FCA5A5; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 10px;">
+                        MONITORING ARMADA REAL-TIME
+                    </div>
+                    <h2 style="font-size: 18px; font-weight: 700; margin: 0 0 6px 0; line-height: 1.35; color: #FFFFFF;">
+                        Pusat Kendali Layanan Darurat MOGOKIN
+                    </h2>
+                    <p style="font-size: 13px; color: #CBD5E1; margin: 0; line-height: 1.55;">
+                        Pantau sebaran montir siaga, kelola verifikasi bengkel mitra, dan awasi seluruh transaksi secara terpusat.
+                    </p>
+                </div>
+            </div>
+
+            <div class="login-form-panel">
             <!-- Header Logo & Badge Admin -->
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 28px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -266,6 +334,7 @@
                     &copy; {{ date('Y') }} MOGOKIN. Hak Cipta Dilindungi.<br>
                     Khusus Staf & Administrator Terotorisasi.
                 </p>
+            </div>
             </div>
         </div>
     </div>
