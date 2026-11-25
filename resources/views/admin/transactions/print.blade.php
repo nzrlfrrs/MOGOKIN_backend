@@ -61,7 +61,7 @@
         Filter aktif:
         @php
             $activeFilters = collect(request()->only(['status', 'method', 'mitra_id', 'start_date', 'end_date', 'search']))
-                ->filter(fn ($value) => filled($value));
+                ->filter(fn ($value) => is_scalar($value) && filled($value));
         @endphp
         @if($activeFilters->isEmpty())
             Semua transaksi
@@ -109,7 +109,7 @@
                     @endphp
                     <tr>
                         <td>{{ $serviceRequest?->service_code ?? '-' }}</td>
-                        <td>{{ $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
+                        <td>{{ $payment->created_at ? $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-' }}</td>
                         <td>{{ $rider?->name ?? '-' }}</td>
                         <td>{{ $mitra?->workshop_name ?: ($mitra?->name ?? '-') }}</td>
                         <td>{{ $payment->payment_method }}</td>

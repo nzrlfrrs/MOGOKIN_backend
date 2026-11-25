@@ -24,14 +24,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/montir-sebaran', [\App\Http\Controllers\Admin\OverviewController::class, 'montirSebaran'])->name('montir-sebaran');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::get('/users/{id}', [AdminUserController::class, 'show'])->name('users.show');
+        Route::get('/users/{id}', [AdminUserController::class, 'show'])->whereNumber('id')->name('users.show');
 
         // Modul A03: Data Bengkel Mitra (Fleksibel: Profil, Verifikasi, & Transaksi)
         Route::get('/bengkel', [\App\Http\Controllers\Admin\VerificationController::class, 'index'])->name('bengkel.index');
-        Route::get('/bengkel/{id}', [\App\Http\Controllers\Admin\VerificationController::class, 'show'])->name('bengkel.show');
-        Route::post('/bengkel/{id}/approve', [\App\Http\Controllers\Admin\VerificationController::class, 'approve'])->name('bengkel.approve');
-        Route::post('/bengkel/{id}/reject', [\App\Http\Controllers\Admin\VerificationController::class, 'reject'])->name('bengkel.reject');
-        Route::get('/bengkel/{id}/document/{type}', [\App\Http\Controllers\Admin\VerificationController::class, 'showDocument'])->name('bengkel.document');
+        Route::get('/bengkel/{id}', [\App\Http\Controllers\Admin\VerificationController::class, 'show'])->whereNumber('id')->name('bengkel.show');
+        Route::post('/bengkel/{id}/approve', [\App\Http\Controllers\Admin\VerificationController::class, 'approve'])->whereNumber('id')->name('bengkel.approve');
+        Route::post('/bengkel/{id}/reject', [\App\Http\Controllers\Admin\VerificationController::class, 'reject'])->whereNumber('id')->name('bengkel.reject');
+        Route::get('/bengkel/{id}/document/{type}', [\App\Http\Controllers\Admin\VerificationController::class, 'showDocument'])->whereNumber('id')->name('bengkel.document');
 
 
         // Modul A04: Transaksi & Rekonsiliasi Finansial
@@ -40,17 +40,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/transaksi/print', [\App\Http\Controllers\Admin\TransactionController::class, 'printReport'])->name('transaksi.print');
 
         // Modul A05: Detail Order & Timeline
-        Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
 
         // Modul M4: Pusat Notifikasi (riwayat & rekap notifikasi status servis)
         Route::get('/notifikasi', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifikasi.index');
 
         // Modul Administrator Internal
         Route::get('/administrators', [\App\Http\Controllers\Admin\AdministratorController::class, 'index'])->name('administrators.index');
-        Route::get('/administrators/{id}', [\App\Http\Controllers\Admin\AdministratorController::class, 'show'])->name('administrators.show');
+        Route::get('/administrators/{id}', [\App\Http\Controllers\Admin\AdministratorController::class, 'show'])->whereNumber('id')->name('administrators.show');
 
         // Modul A06: Manajemen Pengguna (Customer, Mitra, Montir)
-        Route::patch('/users/{id}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
-        Route::delete('/users/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
+        Route::patch('/users/{id}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->whereNumber('id')->name('users.toggle-status');
+        Route::delete('/users/{id}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->whereNumber('id')->name('users.destroy');
     });
 });

@@ -61,11 +61,6 @@ function startSlaTimer() {
     }, 1000);
 }
 
-function resetSlaTimer() {
-    slaRemaining.value = slaDurationSeconds;
-    startSlaTimer();
-}
-
 function approveVerification() {
     if (!window.confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?')) return;
     approving.value = true;
@@ -253,13 +248,6 @@ onUnmounted(() => {
                             </div>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        style="background: #FFFFFF; border: 1px solid #FCD34D; color: #B45309; font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px;"
-                        @click="resetSlaTimer"
-                    >
-                        Reset 7 Hari
-                    </button>
                 </div>
                 <div style="width: 100%; height: 6px; background: rgba(217, 119, 6, 0.15); border-radius: 999px; overflow: hidden;">
                     <div

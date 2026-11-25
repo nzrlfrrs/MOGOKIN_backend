@@ -41,8 +41,9 @@ class OverviewController extends Controller
         switch ($period) {
             case 'week':
                 $periodLabel = '7 Hari Terakhir';
-                $startDate = $now->copy()->subDays(7)->startOfDay();
-                $prevStartDate = $now->copy()->subDays(14)->startOfDay();
+                // Hari ini + 6 hari sebelumnya = 7 hari penuh tanpa tumpang tindih dengan periode lalu
+                $startDate = $now->copy()->subDays(6)->startOfDay();
+                $prevStartDate = $now->copy()->subDays(13)->startOfDay();
                 $prevEndDate = $now->copy()->subDays(7)->endOfDay();
                 break;
             case 'month':

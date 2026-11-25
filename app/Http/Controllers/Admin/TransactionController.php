@@ -17,12 +17,12 @@ class TransactionController extends Controller
 {
     public function index(Request $request): Response
     {
-        $status = $request->query('status');
-        $method = $request->query('method');
-        $mitraId = $request->query('mitra_id');
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
-        $search = $request->query('search');
+        $status = $this->stringQuery($request, 'status');
+        $method = $this->stringQuery($request, 'method');
+        $mitraId = $this->numericStringQuery($request, 'mitra_id');
+        $startDate = $this->validDateString($this->stringQuery($request, 'start_date'));
+        $endDate = $this->validDateString($this->stringQuery($request, 'end_date'));
+        $search = $this->stringQuery($request, 'search');
 
         $query = $this->buildFilteredQuery($request);
 
@@ -50,13 +50,14 @@ class TransactionController extends Controller
             $expectedFee = round($p->amount * 0.10, 2);
             $expectedEarnings = round($p->amount - $expectedFee, 2);
             $isAnomaly = (abs($p->platform_fee - $expectedFee) > 0.01) || (abs($p->mitra_earnings - $expectedEarnings) > 0.01);
+            $createdAtWib = $p->created_at?->copy()->setTimezone('Asia/Jakarta');
 
             return [
                 'id' => $p->id,
                 'service_request_id' => $p->service_request_id,
                 'service_code' => $p->serviceRequest?->service_code ?? '-',
-                'created_at_date' => $p->created_at ? $p->created_at->format('d/m/Y') : '-',
-                'created_at_time' => $p->created_at ? $p->created_at->format('H:i') : '-',
+                'created_at_date' => $createdAtWib ? $createdAtWib->format('d/m/Y') : '-',
+                'created_at_time' => $createdAtWib ? $createdAtWib->format('H:i') : '-',
                 'rider_name' => $p->serviceRequest?->user?->name ?? '-',
                 'rider_phone' => $p->serviceRequest?->user?->phone ?? '-',
                 'mitra_workshop_name' => $p->serviceRequest?->mitra?->workshop_name ?? ($p->serviceRequest?->mitra?->name ?? '-'),
@@ -119,9 +120,13 @@ class TransactionController extends Controller
                 $rider = $serviceRequest?->user;
                 $mitra = $serviceRequest?->mitra;
 
+                $createdAtWib = $payment->created_at
+                    ? $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB'
+                    : '-';
+
                 fputcsv($output, [
                     $this->spreadsheetSafeValue($serviceRequest?->service_code ?? '-'),
-                    $payment->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
+                    $createdAtWib,
                     $this->spreadsheetSafeValue($rider?->name ?? '-'),
                     $this->spreadsheetSafeValue($mitra?->workshop_name ?: ($mitra?->name ?? '-')),
                     $payment->payment_method,
@@ -159,37 +164,39 @@ class TransactionController extends Controller
 
     private function buildFilteredQuery(Request $request): Builder
     {
-        $status = $request->query('status');
-        $method = $request->query('method');
-        $mitraId = $request->query('mitra_id');
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
-        $search = $request->query('search');
+        $status = $this->stringQuery($request, 'status');
+        $method = $this->stringQuery($request, 'method');
+        $mitraId = $this->numericStringQuery($request, 'mitra_id');
+        $startDate = $this->validDateString($this->stringQuery($request, 'start_date'));
+        $endDate = $this->validDateString($this->stringQuery($request, 'end_date'));
+        $search = $this->stringQuery($request, 'search');
 
         $query = Payment::with(['serviceRequest.user', 'serviceRequest.mitra'])->latest('created_at');
 
-        if ($mitraId) {
+        if ($mitraId !== '') {
             $query->whereHas('serviceRequest', function ($q) use ($mitraId) {
-                $q->where('mitra_id', $mitraId);
+                $q->where('mitra_id', (int) $mitraId);
             });
         }
 
-        if ($status && in_array($status, ['pending', 'paid', 'failed'])) {
+        if ($status !== '' && in_array($status, ['pending', 'paid', 'failed'], true)) {
             $query->where('payment_status', $status);
         }
 
-        if ($method && in_array($method, ['qris', 'transfer_bank', 'tunai'])) {
+        if ($method !== '' && in_array($method, ['qris', 'transfer_bank', 'tunai'], true)) {
             $query->where('payment_method', $method);
         }
 
-        if ($startDate) {
-            $query->where('created_at', '>=', Carbon::parse($startDate)->startOfDay());
+        if ($startDate !== '') {
+            $startUtc = Carbon::createFromFormat('Y-m-d', $startDate, 'Asia/Jakarta')->startOfDay()->utc();
+            $query->where('created_at', '>=', $startUtc);
         }
-        if ($endDate) {
-            $query->where('created_at', '<=', Carbon::parse($endDate)->endOfDay());
+        if ($endDate !== '') {
+            $endUtc = Carbon::createFromFormat('Y-m-d', $endDate, 'Asia/Jakarta')->endOfDay()->utc();
+            $query->where('created_at', '<=', $endUtc);
         }
 
-        if ($search) {
+        if ($search !== '') {
             $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->whereHas('serviceRequest', function ($q) use ($search, $like) {
                 $q->where('service_code', $like, "%{$search}%")
@@ -204,6 +211,35 @@ class TransactionController extends Controller
         }
 
         return $query;
+    }
+
+    private function stringQuery(Request $request, string $key): string
+    {
+        $val = $request->query($key);
+
+        return is_string($val) ? trim($val) : '';
+    }
+
+    private function numericStringQuery(Request $request, string $key): string
+    {
+        $val = $request->query($key);
+
+        return is_scalar($val) && ctype_digit((string) $val) ? (string) $val : '';
+    }
+
+    private function validDateString(string $date): string
+    {
+        if ($date === '') {
+            return '';
+        }
+
+        try {
+            $parsed = Carbon::parse($date, 'Asia/Jakarta');
+
+            return $parsed->format('Y-m-d');
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     private function spreadsheetSafeValue(string $value): string

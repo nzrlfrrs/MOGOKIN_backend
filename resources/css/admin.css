@@ -331,6 +331,28 @@
     color: var(--color-navy);
 }
 
+.btn-success {
+    background-color: var(--color-green-bg);
+    border: 1px solid #BBF7D0;
+    color: #15803D;
+}
+
+.btn-success:hover:not(:disabled) {
+    background-color: #DCFCE7;
+    border-color: #86EFAC;
+}
+
+.btn-danger {
+    background-color: #FFF5F5;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background-color: #FEE2E2;
+    border-color: #FCA5A5;
+}
+
 .btn-sm {
     padding: 6px 14px;
     border-radius: 8px;

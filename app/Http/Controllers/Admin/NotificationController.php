@@ -20,8 +20,11 @@ class NotificationController extends Controller
      */
     public function index(Request $request): Response
     {
-        $status = $request->query('status');
-        $limit = min((int) $request->query('limit', 100), 500);
+        $rawStatus = $request->query('status');
+        $status = is_string($rawStatus) ? trim($rawStatus) : null;
+        $rawLimit = $request->query('limit', 100);
+        $limit = is_scalar($rawLimit) && is_numeric($rawLimit) ? (int) $rawLimit : 100;
+        $limit = max(1, min($limit, 500));
 
         $query = ServiceStatusLog::query()
             ->with(['serviceRequest.user', 'serviceRequest.mitra'])
@@ -34,7 +37,7 @@ class NotificationController extends Controller
         $logs = $query->take($limit)->get()->map(fn (ServiceStatusLog $log) => [
             'id' => $log->id,
             'status' => $log->status,
-            'status_at_formatted' => $log->status_at?->format('d M H:i') ?? '-',
+            'status_at_formatted' => $log->status_at?->copy()->setTimezone('Asia/Jakarta')->format('d M H:i') ?? '-',
             'is_active' => (bool) $log->is_active,
             'service_code' => $log->serviceRequest?->service_code,
             'user_name' => $log->serviceRequest?->user?->name,

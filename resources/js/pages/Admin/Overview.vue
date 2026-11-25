@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -24,6 +24,7 @@ const mapContainer = ref(null);
 let map = null;
 let markersLayer = null;
 let pollTimer = null;
+let pollController = null;
 
 const semarangCenter = [-6.9897, 110.4229];
 
@@ -128,15 +129,34 @@ function updateMarkers(data) {
 }
 
 function fetchMontirSebaran() {
-    fetch('/admin/montir-sebaran')
+    if (pollController) {
+        pollController.abort();
+    }
+    pollController = new AbortController();
+
+    fetch('/admin/montir-sebaran', { signal: pollController.signal })
         .then((res) => res.json())
         .then((res) => {
-            if (res.success && res.data) {
+            if (markersLayer && map && res.success && res.data) {
                 updateMarkers(res.data);
             }
         })
-        .catch((err) => console.error('Gagal memperbarui radar sebaran montir:', err));
+        .catch((err) => {
+            if (err?.name !== 'AbortError') {
+                console.error('Gagal memperbarui radar sebaran montir:', err);
+            }
+        });
 }
+
+watch(
+    () => props.montirList,
+    (nextList) => {
+        if (markersLayer && map) {
+            updateMarkers(nextList);
+        }
+    },
+    { deep: true }
+);
 
 onMounted(() => {
     if (!mapContainer.value) return;
@@ -160,6 +180,11 @@ onUnmounted(() => {
         clearInterval(pollTimer);
         pollTimer = null;
     }
+    if (pollController) {
+        pollController.abort();
+        pollController = null;
+    }
+    markersLayer = null;
     if (map) {
         map.remove();
         map = null;

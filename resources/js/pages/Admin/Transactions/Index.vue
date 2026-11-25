@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
@@ -41,6 +41,19 @@ const form = reactive({
     search: props.filters?.search ?? '',
 });
 
+watch(
+    () => props.filters,
+    (next) => {
+        form.start_date = next?.start_date ?? '';
+        form.end_date = next?.end_date ?? '';
+        form.status = next?.status ?? '';
+        form.method = next?.method ?? '';
+        form.mitra_id = next?.mitra_id ?? '';
+        form.search = next?.search ?? '';
+    },
+    { deep: true }
+);
+
 const hasActiveFilter = computed(() =>
     Boolean(form.start_date || form.end_date || form.status || form.method || form.mitra_id || form.search)
 );
@@ -56,8 +69,16 @@ function buildQueryParams() {
     return params;
 }
 
+// Gunakan filter terapan server (`props.filters`) agar Export CSV/PDF selalu konsisten dengan tabel tampil
 const exportQueryString = computed(() => {
-    const qs = new URLSearchParams(buildQueryParams()).toString();
+    const params = {};
+    if (props.filters?.start_date) params.start_date = props.filters.start_date;
+    if (props.filters?.end_date) params.end_date = props.filters.end_date;
+    if (props.filters?.status) params.status = props.filters.status;
+    if (props.filters?.method) params.method = props.filters.method;
+    if (props.filters?.mitra_id) params.mitra_id = props.filters.mitra_id;
+    if (props.filters?.search) params.search = props.filters.search;
+    const qs = new URLSearchParams(params).toString();
     return qs ? `?${qs}` : '';
 });
 

@@ -19,21 +19,24 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
-        $role = $request->query('role');
-        $status = $request->query('status');
-        $search = $request->query('search');
+        $rawRole = $request->query('role');
+        $rawStatus = $request->query('status');
+        $rawSearch = $request->query('search');
+        $role = is_string($rawRole) ? trim($rawRole) : '';
+        $status = is_scalar($rawStatus) ? trim((string) $rawStatus) : '';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         // Tabel Data Pengguna khusus untuk Pengendara (user) & Mitra Bengkel.
         // Akun Administrator dikelola terpisah di menu Administrator.
         $query = User::whereIn('role', ['user', 'mitra'])->latest();
 
         // Filter berdasarkan peran (role)
-        if ($role && in_array($role, ['user', 'mitra'])) {
+        if ($role !== '' && in_array($role, ['user', 'mitra'], true)) {
             $query->where('role', $role);
         }
 
         // Filter berdasarkan status keaktifan
-        if ($status !== null && in_array($status, ['1', '0', 'active', 'inactive', 'suspended'])) {
+        if ($status !== '' && in_array($status, ['1', '0', 'active', 'inactive', 'suspended'], true)) {
             if (in_array($status, ['1', 'active'], true)) {
                 $query->where('is_active', true);
             } elseif (in_array($status, ['0', 'inactive'], true)) {
@@ -44,7 +47,7 @@ class UserController extends Controller
         }
 
         // Pencarian nama, email, no HP, atau nama bengkel
-        if ($search) {
+        if ($search !== '') {
             $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->where(function ($q) use ($search, $like) {
                 $q->where('name', $like, "%{$search}%")
@@ -63,7 +66,7 @@ class UserController extends Controller
             'workshop_name' => $user->workshop_name,
             'is_active' => (bool) $user->is_active,
             'suspend_reason' => $user->suspend_reason,
-            'created_at_formatted' => $user->created_at?->format('d M Y, H:i') ?? '-',
+            'created_at_formatted' => $user->created_at?->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') ?? '-',
         ]);
 
         // Metrik statistik pengguna (khusus user reguler & mitra bengkel)
@@ -71,7 +74,7 @@ class UserController extends Controller
             'all' => User::whereIn('role', ['user', 'mitra'])->count(),
             'user' => User::where('role', 'user')->count(),
             'mitra' => User::where('role', 'mitra')->count(),
-            'inactive' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count(),
+            'inactive' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNull('suspend_reason')->count(),
             'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count(),
         ];
 
@@ -79,9 +82,9 @@ class UserController extends Controller
             'users' => $users,
             'counts' => $counts,
             'filters' => [
-                'role' => $role ?? '',
-                'status' => $status ?? '',
-                'search' => $search ?? '',
+                'role' => $role,
+                'status' => $status,
+                'search' => $search,
             ],
             'suspendReasons' => config('suspend.reasons'),
         ]);
@@ -113,6 +116,13 @@ class UserController extends Controller
                 ->avg('reviews.rating')
             : null;
 
+        $reviewsCount = $user->role === 'mitra'
+            ? DB::table('service_requests')
+                ->join('reviews', 'reviews.service_request_id', '=', 'service_requests.id')
+                ->where('service_requests.mitra_id', $user->id)
+                ->count()
+            : $user->reviews_count;
+
         return Inertia::render('Admin/Users/Show', [
             'user' => [
                 'id' => $user->id,
@@ -124,8 +134,8 @@ class UserController extends Controller
                 'is_online' => (bool) $user->is_online,
                 'suspend_reason' => $user->suspend_reason,
                 'suspended_by' => $user->suspended_by,
-                'suspended_at_formatted' => $user->suspended_at?->format('d F Y, H:i'),
-                'created_at_formatted' => $user->created_at?->format('d F Y, H:i') ?? '-',
+                'suspended_at_formatted' => $user->suspended_at?->copy()->setTimezone('Asia/Jakarta')->format('d F Y, H:i'),
+                'created_at_formatted' => $user->created_at?->copy()->setTimezone('Asia/Jakarta')->format('d F Y, H:i') ?? '-',
                 'workshop_name' => $user->workshop_name,
                 'workshop_address' => $user->workshop_address,
                 'emergency_24h' => (bool) $user->emergency_24h,
@@ -143,7 +153,7 @@ class UserController extends Controller
                 ])->values(),
                 'service_requests_as_user_count' => $user->service_requests_as_user_count,
                 'service_requests_as_mitra_count' => $user->service_requests_as_mitra_count,
-                'reviews_count' => $user->reviews_count,
+                'reviews_count' => (int) $reviewsCount,
                 'average_rating' => $averageRating === null ? null : (float) $averageRating,
             ],
             'suspendReasons' => config('suspend.reasons'),

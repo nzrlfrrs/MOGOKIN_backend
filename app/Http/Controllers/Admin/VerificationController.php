@@ -27,16 +27,18 @@ class VerificationController extends Controller
     {
         Verification::autoRejectExpired();
 
-        $status = $request->query('status');
-        $search = $request->query('search');
+        $rawStatus = $request->query('status');
+        $rawSearch = $request->query('search');
+        $status = is_string($rawStatus) ? trim($rawStatus) : '';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         $query = Verification::with('user')->latest();
 
-        if ($status && in_array($status, ['pending', 'approved', 'rejected'])) {
+        if ($status !== '' && in_array($status, ['pending', 'approved', 'rejected'], true)) {
             $query->where('verification_status', $status);
         }
 
-        if ($search) {
+        if ($search !== '') {
             $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->whereHas('user', function ($q) use ($search, $like) {
                 $q->where('name', $like, "%{$search}%")
@@ -45,12 +47,15 @@ class VerificationController extends Controller
             });
         }
 
-        $verifications = $query->paginate(10)->withQueryString()->through(fn (Verification $v) => [
-            'id' => $v->id,
-            'id_card_number' => $v->id_card_number,
-            'verification_status' => $v->verification_status,
-            'created_at_date' => $v->created_at ? $v->created_at->format('d M Y') : '-',
-            'created_at_time' => $v->created_at ? $v->created_at->format('H:i') : '-',
+        $verifications = $query->paginate(10)->withQueryString()->through(function (Verification $v) {
+            $createdAtWib = $v->created_at?->copy()->setTimezone('Asia/Jakarta');
+
+            return [
+                'id' => $v->id,
+                'id_card_number' => $v->id_card_number,
+                'verification_status' => $v->verification_status,
+                'created_at_date' => $createdAtWib ? $createdAtWib->format('d M Y') : '-',
+                'created_at_time' => $createdAtWib ? $createdAtWib->format('H:i') : '-',
             'user' => [
                 'id' => $v->user?->id,
                 'name' => $v->user?->name ?? '-',
@@ -63,7 +68,8 @@ class VerificationController extends Controller
                 'id_card' => $this->formatDocumentMeta($v->id, 'id_card', $v->id_card_photo),
                 'workshop_photo' => $this->formatDocumentMeta($v->id, 'workshop_photo', $v->workshop_photo),
             ],
-        ]);
+            ];
+        });
 
         $totalMitraUsers = User::where('role', 'mitra')->count();
         $counts = [
@@ -101,7 +107,9 @@ class VerificationController extends Controller
             ->get();
 
         $totalOrders = $orders->count();
-        $totalEarnings = (float) $orders->sum(fn ($o) => $o->payment?->mitra_earnings ?? 0);
+        $totalEarnings = (float) $orders->sum(
+            fn ($o) => $o->payment?->payment_status === 'paid' ? (float) $o->payment->mitra_earnings : 0
+        );
         $avgRating = Review::whereHas('serviceRequest', function ($q) use ($mitra) {
             $q->where('mitra_id', $mitra->id);
         })->avg('rating');
@@ -111,7 +119,7 @@ class VerificationController extends Controller
             'id' => $order->id,
             'service_code' => $order->service_code,
             'problem_type' => $order->problem_type,
-            'created_at_formatted' => $order->created_at ? $order->created_at->format('d/m/Y H:i') : '-',
+            'created_at_formatted' => $order->created_at ? $order->created_at->copy()->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') : '-',
             'user_name' => $order->user?->name ?? 'User #' . $order->user_id,
             'user_phone' => $order->user?->phone ?? '-',
             'vehicle_plate' => $order->vehicle?->plate ?? '-',
@@ -130,9 +138,9 @@ class VerificationController extends Controller
                 'id_card_number' => $verification->id_card_number,
                 'verification_status' => $verification->verification_status,
                 'rejection_reason' => $verification->rejection_reason,
-                'created_at_formatted' => $verification->created_at ? $verification->created_at->format('d F Y, H:i') : '-',
+                'created_at_formatted' => $verification->created_at ? $verification->created_at->copy()->setTimezone('Asia/Jakarta')->format('d F Y, H:i') : '-',
                 'created_at_timestamp_ms' => $verification->created_at ? $verification->created_at->timestamp * 1000 : null,
-                'verified_at_formatted' => $verification->verified_at ? $verification->verified_at->format('d M Y, H:i') : '-',
+                'verified_at_formatted' => $verification->verified_at ? $verification->verified_at->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') : '-',
                 'user' => [
                     'id' => $mitra->id,
                     'name' => $mitra->name,
