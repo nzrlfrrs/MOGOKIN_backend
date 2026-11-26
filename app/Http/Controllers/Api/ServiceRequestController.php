@@ -80,8 +80,24 @@ class ServiceRequestController extends Controller
             $photoPath = $request->problem_photo;
         }
 
-        // 3. Database Transaction: Batalkan pencarian lama milik user + Generate sequence + Insert order
-        $serviceRequest = DB::transaction(function () use ($user, $vehicle, $request, $photoPath) {
+        // 3. Database Transaction: Cek order aktif + Batalkan pencarian lama + Generate sequence + Insert order
+        $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath) {
+            // Cegah double active order pada pengendara (termasuk multi-device)
+            $ongoingOrder = ServiceRequest::where('user_id', $user->id)
+                ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
+                    'diterima',
+                    'menuju_lokasi',
+                    'tiba',
+                    'inspeksi',
+                    'menunggu_pembayaran',
+                ]))
+                ->lockForUpdate()
+                ->first();
+
+            if ($ongoingOrder) {
+                return ['conflict' => $ongoingOrder];
+            }
+
             // Cegah order mencari_montir menumpuk di radar mitra saat user memesan ulang
             $staleSearchingOrders = ServiceRequest::where('user_id', $user->id)
                 ->whereNull('mitra_id')
@@ -149,9 +165,23 @@ class ServiceRequestController extends Controller
                 'notes' => 'Pesanan baru dibuat, sistem sedang mencari montir bengkel terdekat.',
             ]);
 
-            return $order;
+            return ['order' => $order];
         });
 
+        if (isset($txResult['conflict'])) {
+            $ongoingOrder = $txResult['conflict'];
+
+            return response()->json([
+                'success' => false,
+                'message' => "Anda masih memiliki pesanan aktif ({$ongoingOrder->service_code}). Selesaikan atau batalkan pesanan tersebut terlebih dahulu.",
+                'data' => [
+                    'active_order_id' => $ongoingOrder->id,
+                    'service_code' => $ongoingOrder->service_code,
+                ],
+            ], 409);
+        }
+
+        $serviceRequest = $txResult['order'];
         $serviceRequest->load(['vehicle', 'activeStatusLog']);
 
         return response()->json([

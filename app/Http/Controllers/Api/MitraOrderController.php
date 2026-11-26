@@ -183,7 +183,27 @@ class MitraOrderController extends Controller
 
         $order = ServiceRequest::findOrFail($id);
 
-        $accepted = DB::transaction(function () use ($id, $user) {
+        $txResult = DB::transaction(function () use ($id, $user) {
+            // Cegah 1 akun mitra menerima lebih dari 1 order aktif secara bersamaan (termasuk multi-device)
+            $mitraOngoingOrder = ServiceRequest::where('mitra_id', $user->id)
+                ->where('id', '!=', $id)
+                ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
+                    'diterima',
+                    'menuju_lokasi',
+                    'tiba',
+                    'inspeksi',
+                    'menunggu_pembayaran',
+                ]))
+                ->lockForUpdate()
+                ->first();
+
+            if ($mitraOngoingOrder) {
+                return [
+                    'error' => "Anda masih menangani pesanan aktif ({$mitraOngoingOrder->service_code}). Selesaikan pesanan tersebut sebelum menerima pesanan baru.",
+                    'active_order' => $mitraOngoingOrder,
+                ];
+            }
+
             $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
 
             $activeLog = ServiceStatusLog::where('service_request_id', $lockedOrder->id)
@@ -193,7 +213,7 @@ class MitraOrderController extends Controller
 
             // Cek kondisi race jika sudah diambil mitra lain atau status bukan mencari_montir
             if ($lockedOrder->mitra_id !== null || !$activeLog || $activeLog->status !== 'mencari_montir') {
-                return false;
+                return ['error' => 'Order sudah diambil oleh mitra lain atau tidak tersedia.'];
             }
 
             // Assign mitra ke pesanan
@@ -211,15 +231,25 @@ class MitraOrderController extends Controller
                 'notes' => 'Pesanan diterima oleh montir/bengkel ' . ($user->workshop_name ?: $user->name),
             ]);
 
-            return $lockedOrder;
+            return ['order' => $lockedOrder];
         });
 
-        if ($accepted === false) {
-            return response()->json([
+        if (isset($txResult['error'])) {
+            $payload = [
                 'success' => false,
-                'message' => 'Order sudah diambil oleh mitra lain atau tidak tersedia.',
-            ], 409);
+                'message' => $txResult['error'],
+            ];
+            if (isset($txResult['active_order'])) {
+                $payload['data'] = [
+                    'active_order_id' => $txResult['active_order']->id,
+                    'service_code' => $txResult['active_order']->service_code,
+                ];
+            }
+
+            return response()->json($payload, 409);
         }
+
+        $accepted = $txResult['order'];
 
         $accepted->load([
             'user:id,name,phone',
@@ -363,6 +393,13 @@ class MitraOrderController extends Controller
 
             if (in_array($currentStatus, ['selesai', 'dibatalkan'])) {
                 return ['error' => 'Pesanan ini sudah berada pada status akhir dan tidak dapat diubah lagi.', 'status' => 422];
+            }
+
+            if ($newStatus === 'dibatalkan' && $currentStatus === 'menunggu_pembayaran') {
+                return [
+                    'error' => 'Pesanan tidak dapat dibatalkan oleh mitra setelah inspeksi selesai dan memasuki tahap menunggu pembayaran.',
+                    'status' => 422,
+                ];
             }
 
             $validTransitions = [

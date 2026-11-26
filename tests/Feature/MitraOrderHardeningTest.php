@@ -22,6 +22,12 @@ class MitraOrderHardeningTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+
+        // Selesaikan order aktif seeder milik mitra agar test accept() dimulai dari kondisi mitra bebas order
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->whereNotNull('mitra_id'))
+            ->where('is_active', true)
+            ->whereIn('status', ['diterima', 'menuju_lokasi', 'tiba', 'inspeksi', 'menunggu_pembayaran'])
+            ->update(['status' => 'selesai']);
     }
 
     private function createOpenOrder(): ServiceRequest
@@ -244,5 +250,118 @@ class MitraOrderHardeningTest extends TestCase
                     'recent_transactions',
                 ],
             ]);
+    }
+
+    public function test_rider_cannot_create_second_order_while_ongoing_order_exists(): void
+    {
+        $rider = User::where('email', 'user2@mogokin.id')->firstOrFail();
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $vehicle = Vehicle::where('user_id', $rider->id)->first() ?? Vehicle::create([
+            'user_id' => $rider->id,
+            'vehicle_name' => 'Honda Beat',
+            'plate_number' => 'H 2222 AA',
+            'color' => 'Merah',
+            'is_primary' => true,
+        ]);
+
+        // Pastikan tidak ada order aktif lain dari seeder untuk rider ini
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $rider->id))
+            ->where('is_active', true)
+            ->update(['status' => 'selesai']);
+
+        $ongoing = ServiceRequest::create([
+            'service_code' => 'MGN-ACTIVE-6301',
+            'user_id' => $rider->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'problem_description' => 'Ban bocor aktif',
+            'pickup_address' => 'Jl. Pandanaran',
+            'pickup_latitude' => -6.9895,
+            'pickup_longitude' => 110.4225,
+            'call_fee' => 0,
+            'service_fee' => 0,
+            'total_amount' => 0,
+        ]);
+        ServiceStatusLog::create([
+            'service_request_id' => $ongoing->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Montir sedang menuju lokasi.',
+        ]);
+
+        $token = $rider->createToken('rider_63')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $vehicle->id,
+                'problem_type' => 'aki_mati',
+                'problem_description' => 'Coba buat order ganda',
+                'pickup_address' => 'Jl. Pemuda',
+                'pickup_latitude' => -6.985,
+                'pickup_longitude' => 110.415,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('data.active_order_id', $ongoing->id);
+    }
+
+    public function test_mitra_cannot_accept_second_order_while_handling_active_order(): void
+    {
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+
+        // Bersihkan order aktif seeder milik mitra agar skenario terkontrol
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('mitra_id', $mitra->id))
+            ->where('is_active', true)
+            ->update(['status' => 'selesai']);
+
+        $order1 = $this->createOpenOrder();
+        $order2 = $this->createOpenOrder();
+        $token = $mitra->createToken('mitra_63')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/mitra/orders/{$order1->id}/accept")
+            ->assertStatus(200);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/mitra/orders/{$order2->id}/accept")
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('data.active_order_id', $order1->id);
+
+        $this->assertNull($order2->fresh()->mitra_id);
+    }
+
+    public function test_mitra_cannot_cancel_order_once_waiting_for_payment(): void
+    {
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('mitra_id', $mitra->id))
+            ->where('is_active', true)
+            ->update(['status' => 'selesai']);
+
+        $order = $this->createOpenOrder();
+        $order->update(['mitra_id' => $mitra->id]);
+        ServiceStatusLog::where('service_request_id', $order->id)->update(['is_active' => false]);
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Menunggu pembayaran dari pengendara.',
+        ]);
+
+        $token = $mitra->createToken('mitra_66')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->patchJson("/api/mitra/orders/{$order->id}/status", [
+                'status' => 'dibatalkan',
+                'notes' => 'Coba batal setelah inspeksi',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $this->assertEquals('menunggu_pembayaran', $order->fresh()->activeStatusLog->status);
     }
 }

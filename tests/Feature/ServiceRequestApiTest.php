@@ -26,6 +26,10 @@ class ServiceRequestApiTest extends TestCase
     {
         Storage::fake('public');
         $user = User::where('email', 'user@mogokin.id')->first();
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $user->id))
+            ->where('is_active', true)
+            ->whereIn('status', ['diterima', 'menuju_lokasi', 'tiba', 'inspeksi', 'menunggu_pembayaran'])
+            ->update(['status' => 'selesai']);
         $vehicle = $user->vehicles()->first();
         $token = $user->createToken('test_token')->plainTextToken;
 
@@ -562,6 +566,10 @@ class ServiceRequestApiTest extends TestCase
     public function test_user_can_cancel_own_searching_order()
     {
         $user = User::where('email', 'user@mogokin.id')->first();
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $user->id))
+            ->where('is_active', true)
+            ->whereIn('status', ['diterima', 'menuju_lokasi', 'tiba', 'inspeksi', 'menunggu_pembayaran'])
+            ->update(['status' => 'selesai']);
         $vehicle = $user->vehicles()->first();
         $token = $user->createToken('test_token')->plainTextToken;
 
@@ -633,6 +641,10 @@ class ServiceRequestApiTest extends TestCase
     public function test_creating_new_order_auto_cancels_previous_searching_order()
     {
         $user = User::where('email', 'user@mogokin.id')->first();
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('user_id', $user->id))
+            ->where('is_active', true)
+            ->whereIn('status', ['diterima', 'menuju_lokasi', 'tiba', 'inspeksi', 'menunggu_pembayaran'])
+            ->update(['status' => 'selesai']);
         $vehicle = $user->vehicles()->first();
         $token = $user->createToken('test_token')->plainTextToken;
 

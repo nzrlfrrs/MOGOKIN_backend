@@ -21,6 +21,12 @@ class MitraOrderFlowApiTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+
+        // Selesaikan order aktif seeder milik mitra agar test accept() dimulai dari kondisi mitra bebas order
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->whereNotNull('mitra_id'))
+            ->where('is_active', true)
+            ->whereIn('status', ['diterima', 'menuju_lokasi', 'tiba', 'inspeksi', 'menunggu_pembayaran'])
+            ->update(['status' => 'selesai']);
     }
 
     /**
