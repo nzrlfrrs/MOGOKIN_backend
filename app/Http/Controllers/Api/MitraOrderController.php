@@ -717,7 +717,11 @@ class MitraOrderController extends Controller
             ->whereHas('payment', function ($q) {
                 $q->where('payment_status', 'paid');
             })
-            ->with('payment')
+            ->with([
+                'payment',
+                'user:id,name',
+                'vehicle:id,name,plate',
+            ])
             ->orderBy('id', 'desc')
             ->get();
 
@@ -743,9 +747,21 @@ class MitraOrderController extends Controller
             return $paidWib->year === $nowWib->year && $paidWib->month === $nowWib->month;
         })->sum(fn ($order) => (float) ($order->payment->mitra_earnings ?? 0));
 
-        $recentTransactions = $completedOrders->take(10)->map(function ($order) {
+        $recentTransactions = $completedOrders->take(20)->map(function ($order) {
+            $vehicleLabel = $order->vehicle
+                ? collect([$order->vehicle->name, $order->vehicle->plate])
+                    ->filter(fn ($part) => is_string($part) && trim($part) !== '')
+                    ->implode(' • ')
+                : null;
+
             return [
+                'id' => $order->id,
+                'service_request_id' => $order->id,
                 'service_code' => $order->service_code,
+                'customer_name' => $order->user?->name,
+                'vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
+                'problem_type' => $order->problem_type,
+                'pickup_address' => $order->pickup_address,
                 'service_fee' => (float) $order->service_fee,
                 'call_fee' => (float) $order->call_fee,
                 'total_amount' => (float) $order->total_amount,

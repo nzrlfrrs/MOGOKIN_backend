@@ -553,6 +553,9 @@ class MitraOrderFlowApiTest extends TestCase
         $this->assertArrayHasKey('recent_transactions', $data);
         $this->assertGreaterThanOrEqual(1, $data['transaction_count']);
         $this->assertGreaterThan(0, $data['total_earnings']);
+        $this->assertArrayHasKey('service_request_id', $data['recent_transactions'][0]);
+        $this->assertArrayHasKey('customer_name', $data['recent_transactions'][0]);
+        $this->assertArrayHasKey('vehicle_label', $data['recent_transactions'][0]);
     }
 
     public function test_non_mitra_cannot_view_earnings()
