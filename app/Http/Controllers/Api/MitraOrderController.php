@@ -286,6 +286,28 @@ class MitraOrderController extends Controller
             Cache::put($cacheKey, $declinedIds, now()->addHours(24));
         }
 
+        $trimmedReason = is_string($reason) ? trim($reason) : '';
+        if ($trimmedReason !== '') {
+            Cache::put("order_last_decline_reason_{$order->id}", $trimmedReason, now()->addHours(24));
+        }
+
+        $remainingOnlineMitras = \App\Models\User::where('role', 'mitra')
+            ->where('is_active', true)
+            ->where('is_online', true)
+            ->whereHas('latestVerification', fn ($q) => $q->where('verification_status', 'approved'))
+            ->whereNotIn('id', $declinedIds)
+            ->count();
+
+        $allMitrasDeclined = $remainingOnlineMitras === 0;
+        if ($allMitrasDeclined) {
+            Cache::put("order_all_mitras_declined_{$order->id}", true, now()->addHours(24));
+        } else {
+            Cache::forget("order_all_mitras_declined_{$order->id}");
+        }
+
+        $order->setAttribute('all_mitras_declined', $allMitrasDeclined);
+        $order->setAttribute('last_decline_reason', Cache::get("order_last_decline_reason_{$order->id}"));
+
         Log::info("Mitra [{$user->id}] {$user->name} menolak pesanan [{$order->id}] {$order->service_code}.");
 
         return response()->json([

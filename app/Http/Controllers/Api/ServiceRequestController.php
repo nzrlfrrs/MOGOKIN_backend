@@ -13,6 +13,7 @@ use App\Models\ServiceStatusLog;
 use App\Models\Vehicle;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -172,6 +173,7 @@ class ServiceRequestController extends Controller
             'vehicle',
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
             'serviceItems',
+            'activeStatusLog',
             'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
             'payment',
             'review',
@@ -184,6 +186,17 @@ class ServiceRequestController extends Controller
                 'message' => 'Anda tidak memiliki hak akses untuk melihat pesanan ini.',
             ], 403);
         }
+
+        $isSearching = $order->mitra_id === null
+            && $order->activeStatusLog?->status === 'mencari_montir';
+        $allMitrasDeclined = $isSearching
+            && (bool) Cache::get("order_all_mitras_declined_{$order->id}", false);
+        $lastDeclineReason = $isSearching
+            ? Cache::get("order_last_decline_reason_{$order->id}")
+            : null;
+
+        $order->setAttribute('all_mitras_declined', $allMitrasDeclined);
+        $order->setAttribute('last_decline_reason', $lastDeclineReason);
 
         return response()->json([
             'success' => true,
