@@ -1,127 +1,244 @@
-# ⚙️ MOGOKIN - Backend REST API Service
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Laravel-11.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 11" />
-  <img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" />
-  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 18" />
-  <img src="https://img.shields.io/badge/Auth-Laravel%20Sanctum-orange?style=for-the-badge" alt="Sanctum" />
-  <img src="https://img.shields.io/badge/Project-PBL%20Polines-brightgreen?style=for-the-badge" alt="PBL" />
-</p>
+  <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login">
+    <img src="docs/readme/hero-banner.svg" alt="MOGOKIN Backend Animated Banner" width="100%" />
+  </a>
+
+  <br/><br/>
+
+  <img src="public/images/logo.png" alt="MOGOKIN Logo" width="124" />
+
+  <h1>MOGOKIN Backend API &amp; Web Admin SPA</h1>
+
+  <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
+
+  <p>
+    <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
+    <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
+    <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
+    <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Admin_SPA-Inertia_+_Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="Inertia Vue 3" /></a>
+    <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
+    <img src="https://img.shields.io/badge/PHPUnit-236%2F236_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 236 Passed" />
+    <a href="https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1"><img src="https://img.shields.io/badge/UI%2FUX-Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" /></a>
+    <img src="https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge" alt="License MIT" />
+  </p>
+
+  <p>
+    <a href="#-executive-summary">Executive Summary</a> &bull;
+    <a href="#-visual-previews">Visual Previews</a> &bull;
+    <a href="#-key-features">Key Features</a> &bull;
+    <a href="#-system-architecture--tech-stack">Architecture</a> &bull;
+    <a href="#-project-directory-structure">Structure</a> &bull;
+    <a href="#-getting-started--setup-guide">Setup Guide</a> &bull;
+    <a href="#-team--credits">Team &amp; Credits</a>
+  </p>
+
+</div>
 
 ---
 
-## 📖 Pengertian & Peran Backend MOGOKIN
+## 📌 Executive Summary
 
-Repositori ini berisi **layanan Backend RESTful API** untuk platform **MOGOKIN** (*On-Demand Roadside Assistance Platform*). 
+Motorists experiencing sudden vehicle breakdowns often face panic, unverified roadside pricing, and difficulty sharing exact pickup coordinates with nearby workshops. **MOGOKIN Backend** serves as the central transactional engine and administrative control tower for the MOGOKIN ecosystem (**PBL-202601-07, Politeknik Negeri Semarang**).
 
-Backend bertindak sebagai **pusat pengendali logika bisnis (*business logic*)**, pengelola data transaksi, sistem keamanan, dan jembatan pertukaran data secara *real-time* ke aplikasi mobile Flutter (pengendara & mitra montir) serta web dashboard admin.
-
-Proyek ini dikembangkan dalam rangka tugas **Project Based Learning (PBL-202601-07)** - D3 Teknik Informatika, **Politeknik Negeri Semarang (POLINES)**.
-
-### Tanggung Jawab Utama Backend MOGOKIN:
-1. **Autentikasi & Otorisasi Terpusat:** Mengelola pendaftaran, login multi-peran (*User*, *Mitra*, *Admin*), dan penerbitan *stateful Bearer Token* menggunakan **Laravel Sanctum**.
-2. **Pengelolaan Basis Data Relasional:** Menyimpan dan mengelola data pengguna, profil bengkel, kendaraan, dan riwayat pesanan darurat di **PostgreSQL 18**.
-3. **Komputasi Jarak & Geospasial:** Mengolah koordinat GPS (*latitude/longitude*) menggunakan **Formula Haversine** untuk mencarikan montir/bengkel terdekat dari lokasi pengguna yang mogok.
-4. **Push Notification Gateway:** Mengintegrasikan **Firebase Cloud Messaging (FCM)** untuk mengirim sinyal notifikasi darurat secara instan ke smartphone montir saat pesanan masuk.
-5. **Keamanan & Konsistensi API:** Menjamin seluruh respons API terenkripsi, tersanitasi dari kebocoran struktur direktori server (*exception hardening*), dan memiliki format standar JSON seragam.
+Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **PostgreSQL 16**, this repository powers both the REST API for the [MOGOKIN Mobile Flutter App](https://git.informatikapolines.id/kai/mogokin-mobile-flutter) (Motorist &amp; Partner Mechanic roles) and the **100% SPA Web Admin Dashboard** running 24/7 on Azure Jakarta via Dokploy HTTPS. It guarantees race-safe order matching (`lockForUpdate()`), transparent 10%/90% direct-payment reconciliation without internal wallets, monthly commission invoicing, and full administrative audit trails.
 
 ---
 
-## 🛠️ Arsitektur & Spesifikasi Teknologi
+## 🖼️ Visual Previews
 
-| Komponen | Spesifikasi / Tool | Keterangan & Alasan Penggunaan |
+Captured live from the production deployment (`v1.4.1`) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>Admin Portal Login</b><br/><br/>
+      <img src="docs/readme/admin-login.png" alt="MOGOKIN Admin Login Portal" width="100%" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.14);" /><br/>
+      <em>Split-screen internal admin authentication with custom Semarang dispatch map illustration.</em>
+    </td>
+    <td width="50%" align="center">
+      <b>Real-Time KPI &amp; SOS Fleet Map</b><br/><br/>
+      <img src="docs/readme/admin-overview.png" alt="MOGOKIN Admin Overview and Live SOS Map" width="100%" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.14);" /><br/>
+      <em>Live KPI cards (period filters) paired with Leaflet real-time mechanic standby and pulsing SOS order pins.</em>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>Workshop KYC Verification</b><br/><br/>
+      <img src="docs/readme/admin-verifications.png" alt="MOGOKIN Workshop Verification Panel" width="100%" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.14);" /><br/>
+      <em>Filterable partner onboarding queue with KTP/NIB/workshop photo preview and 7-day SLA enforcement.</em>
+    </td>
+    <td width="50%" align="center">
+      <b>Monthly 10% Commission Billing</b><br/><br/>
+      <img src="docs/readme/admin-commissions.png" alt="MOGOKIN Monthly Commission Billing" width="100%" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.14);" /><br/>
+      <em>Automated monthly partner commission invoices, transfer proof verification, and auto-reactivation workflow.</em>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🚀 Key Features
+
+### 📍 Geo-Spatial Dispatch &amp; Order State Machine
+- **Haversine Proximity Radar (`GET /api/mitra/orders/nearby`)**: Computes real-time distances from online verified mechanics with per-partner decline filtering and 60-minute radar TTL.
+- **Preferred Workshop Priority (`preferred_mitra_id`)**: Grants a 45-second exclusive offer window to a rider's chosen workshop before automatically falling back to nearby broadcast if declined, offline, unverified, or timed out.
+- **Race-Safe 7-Step Lifecycle**: Enforces sequential state transitions (`mencari_montir` &rarr; `diterima` &rarr; `menuju_lokasi` &rarr; `tiba` &rarr; `inspeksi` &rarr; `menunggu_pembayaran` &rarr; `selesai`) inside `DB::transaction` + `lockForUpdate()`, blocking concurrent double active orders for both riders and mechanics and preventing mechanic cancellation once billing starts.
+- **Two-Way Order Chat &amp; Decline Signaling**: Dedicated `order_messages` endpoints restricted strictly to active ongoing orders (`422` when completed/cancelled) plus `all_mitras_declined` real-time fallback signaling.
+
+### 🔐 Multi-Role Auth, Multi-Device Sync &amp; Hardening
+- **Multi-Device FIFO Sanctum Auth**: Allows up to **3 concurrent active devices** per user/partner account with per-device FCM push tokens and automatic FIFO eviction of the oldest session.
+- **HTML Email OTP &amp; Password Reset**: Branded HTML + plain-text OTP login (5-minute TTL, max 5 attempts, 60s rate limit) and isolated 10-minute password reset tokens that revoke all previous Sanctum sessions on reset.
+- **Strict Trust-Boundary Guards**: Blocks `admin` role on mobile APIs (`403`), blocks unverified partners from toggling Online (`mitra_unverified`), sanitizes Leaflet popup DOM &amp; SVG fallbacks, and permits selective login/profile reads for commission-overdue partners so they can settle invoices without accessing operational endpoints.
+
+### 💳 Direct-Payment Reconciliation &amp; 10% Commission Billing
+- **Zero-Wallet Business Model**: `FinancialService::splitPayment()` automatically splits every settled order into **10% platform fee** and **90% partner earnings** directly per transaction with no internal wallet or withdrawal balance.
+- **Payment Proof &amp; Mechanic Confirmation**: Supports `tunai`, `qris`, and `transfer_bank` with 5 MB MIME-validated proof uploads (`pending_confirmation`), partner confirmation endpoint (`POST /api/mitra/orders/{id}/confirm-payment`), and Web Admin proof previews.
+- **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
+
+### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
+- **Inertia v3 + Vue 3 Dashboard**: Zero-reload SPA covering Overview + SOS Leaflet Map, Order Timeline Details, Workshop Verification, Transaction Reconciliation (CSV export + Print PDF), User Management (accessible suspend modal + preset reasons), Notification Center, Commission Billing (`/admin/komisi`), and Admin Activity Audit Trail (`/admin/aktivitas`).
+- **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
+
+---
+
+## 🏗️ System Architecture &amp; Tech Stack
+
+```mermaid
+graph TD
+    U[Motorist App - Flutter] -->|HTTPS REST + Sanctum| P[Dokploy Traefik SSL Proxy]
+    M[Partner Mechanic App - Flutter] -->|HTTPS REST + Sanctum| P
+    A[Web Admin Browser] -->|HTTPS Inertia v3 SPA| P
+
+    P --> N[Nginx + PHP 8.4-FPM Container]
+    N --> API[Laravel 12 API Controllers]
+    N --> SPA[Inertia + Vue 3 Admin Controllers]
+
+    API -->|Eloquent + Row Locking| DB[(PostgreSQL 16)]
+    SPA -->|Eloquent + Audit Trail| DB
+    API -->|Status Observer| FCM[Firebase Cloud Messaging]
+    API -->|OTP & Reset| SMTP[Mail / OTP Service]
+    DB -->|Daily 02:00 WIB Cron| BK[Compressed SQL Backups]
+```
+
+| Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Framework** | Laravel 11.x | Framework PHP modern dengan arsitektur MVC, ORM Eloquent, dan performa tinggi. |
-| **Bahasa Pemrograman** | PHP 8.4 | Ekstensi aktif: `pdo_pgsql`, `pgsql`, `openssl`, `mbstring`, `curl`, `fileinfo`. |
-| **Basis Data** | **PostgreSQL 18** | Engine basis data utama (*database name:* `mogokin_db`) sesuai arahan dosen. |
-| **Sistem Autentikasi** | Laravel Sanctum | Pengelolaan token akses mobile yang ringan, aman, dan dapat dicabut (*revocable*). |
-| **Format Komunikasi** | JSON (RESTful API) | Struktur respons seragam: `{ success, message, data / errors }`. |
-| **Live Testing** | Cloudflare Tunnel | Ekspos aman server lokal ke smartphone pengembang Frontend via HTTPS. |
+| **Backend Framework** | Laravel 12 (PHP 8.4) | REST API, business logic, queue/observer events, Artisan schedulers |
+| **Authentication** | Laravel Sanctum + Session Guard | Multi-device FIFO Bearer tokens (mobile) &amp; hardened web sessions (admin) |
+| **Web Admin SPA** | Inertia.js v3, Vue 3.5, Vite 8, Leaflet | Zero-reload SPA, real-time SOS &amp; mechanic fleet mapping |
+| **Database** | PostgreSQL 16 (SQLite for fast tests) | Relational persistence with row-level `lockForUpdate()` concurrency control |
+| **Notifications** | Firebase Cloud Messaging (FCM) + SMTP | Multi-device push status alerts &amp; HTML email OTP verification |
+| **Cloud &amp; DevOps** | Docker Compose, Dokploy, Azure VPS (Jakarta) | Automated Git deployments, Let's Encrypt SSL, `/up` healthcheck, daily `pg_dump` cron |
+| **Quality Assurance** | PHPUnit (`236` tests, `1,784` assertions) | End-to-end API, security hardening, billing, and Web Admin regression coverage |
 
 ---
 
-## 👥 Hak Akses & Peran Pengguna (Role-Based Access)
+## 📂 Project Directory Structure
 
-Sistem backend MOGOKIN mengelola 3 peran (*roles*) dengan batasan akses ketat:
-
-1. **`user` (Pengendara):**
-   * Masuk melalui aplikasi mobile.
-   * Mengelola data kendaraan pribadi, memanggil montir darurat, dan memberikan ulasan.
-2. **`mitra` (Bengkel / Montir):**
-   * Masuk melalui aplikasi mobile.
-   * Wajib memiliki nama bengkel (`workshop_name`) dan alamat fisik (`workshop_address`).
-   * Mengatur status siaga order (`is_online`) dan menerima panggilan darurat terdekat.
-3. **`admin` (Administrator Sistem):**
-   * **Ditolak pada API mobile (HTTP 403 Forbidden).**
-   * Mengakses sistem khusus melalui Web Dashboard untuk verifikasi legalitas bengkel dan monitoring transaksi.
-
----
-
-## 🛣️ Daftar Endpoint API (Milestone 1 - Aktif & Teruji)
-
-Seluruh route API terdaftar di bawah prefix `/api` dengan header `Accept: application/json`.
-
-| Metode | Endpoint | Akses | Deskripsi & Aturan Bisnis |
-| :---: | :--- | :---: | :--- |
-| `GET` | `/api` | Publik | Health-check status server dan timestamp aktif. |
-| `POST` | `/api/register` | Publik | Registrasi akun baru (User/Mitra). Mitra wajib isi data bengkel fisik. |
-| `POST` | `/api/login` | Publik | Login email & password. Menolak role admin dan akun non-aktif (`is_active=false`). |
-| `POST` | `/api/otp/request` | Publik | Permintaan 6-digit kode OTP ke email (berlaku 5 menit, rate limit 1 menit). |
-| `POST` | `/api/otp/verify` | Publik | Verifikasi kode OTP dan langsung terbitkan token sesi Bearer. |
-| `GET` | `/api/profile` | Auth (Sanctum) | Memuat profil lengkap pengguna yang sedang login. |
-| `PATCH` | `/api/fcm-token` | Auth (Sanctum) | Update token push notifikasi FCM perangkat atau set `null` saat logout. |
-| `POST` | `/api/logout` | Auth (Sanctum) | Mencabut token akses sesi aktif secara aman dan idempoten. |
-
----
-
-## 🚀 Panduan Menjalankan Backend di Komputer Lokal
-
-### 1. Prasyarat
-- **PHP >= 8.2 (Disarankan PHP 8.4)** dengan ekstensi `pdo_pgsql` dan `pgsql` aktif di `php.ini`.
-- **Composer 2.x**
-- **PostgreSQL 18** (beserta **pgAdmin 4**)
-
-### 2. Langkah Instalasi
-
-```bash
-# 1. Pasang dependensi PHP
-composer install
-
-# 2. Buat file environment lokal
-copy .env.example .env
-php artisan key:generate
-
-# 3. Buka .env dan sesuaikan kredensial PostgreSQL Anda:
-# DB_CONNECTION=pgsql
-# DB_HOST=127.0.0.1
-# DB_PORT=5432
-# DB_DATABASE=mogokin_db
-# DB_USERNAME=postgres
-# DB_PASSWORD=password_postgres_anda
-
-# 4. Buat database "mogokin_db" di pgAdmin 4, lalu jalankan migrasi & seeder
-php artisan migrate:fresh --seed
-
-# 5. Jalankan server lokal
-php artisan serve --host=0.0.0.0 --port=8000
+```text
+mogokin_backend/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Admin/               # Inertia SPA controllers (Overview, Verification, Commission, ActivityLog, Users, Orders, Transactions)
+│   │   │   └── Api/                 # REST API controllers (Auth, ServiceRequest, MitraOrder, MitraCommission, MitraNotification, Message, Vehicle)
+│   │   ├── Middleware/              # EnsureUserIsAdmin, EnsureUserIsActive, HandleInertiaRequests, ValidateJsonPayload
+│   │   └── Requests/Api/            # FormRequest validators (5 MB image MIME checks, preferred_mitra_id, payments)
+│   ├── Mail/                        # OtpVerificationMail (HTML + plain-text inline assets)
+│   ├── Models/                      # User, Vehicle, Verification, ServiceRequest, ServiceStatusLog, ServiceItem, Payment, Review, MitraCommissionInvoice, AdminActivityLog
+│   ├── Observers/                   # ServiceStatusLogObserver (triggers multi-device FCM push alerts)
+│   └── Services/                    # FinancialService (10%/90% split), CommissionBillingService, FcmService
+├── database/
+│   ├── migrations/                  # 26 schema migrations (PostgreSQL 16 & SQLite compatible)
+│   └── seeders/                     # DatabaseSeeder & DemoScenarioSeeder (default admin, rider, verified/pending workshops)
+├── docker/                          # nginx.conf, supervisord.conf, entrypoint.sh (auto storage:link, migrate, optimize)
+├── docs/
+│   ├── DEPLOY.md                    # Azure Dokploy & Docker Compose production deployment runbook
+│   └── readme/                      # Animated SVG hero banner & live v1.4.1 Web Admin screenshots
+├── resources/js/
+│   ├── components/admin/            # Reusable Vue 3 components (MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
+│   ├── layouts/AdminLayout.vue      # Persistent SPA sidebar, pending counter badge, and profile dropdown
+│   └── pages/Admin/                 # 8 Inertia Vue 3 modules (Overview, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
+├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
+├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
+├── tests/Feature/                   # 236 automated PHPUnit feature & security tests
+├── Dockerfile                       # Multi-stage PHP 8.4-FPM Alpine + Vite 8 production build
+└── docker-compose.yml               # App + PostgreSQL 16 stack with healthchecks & persistent volumes
 ```
 
 ---
 
-## 🧪 Akun Uji Coba Default (Seeder)
+## 💻 Getting Started &amp; Setup Guide
 
-Setelah menjalankan `php artisan migrate:fresh --seed`, gunakan akun berikut untuk pengujian:
+### Prerequisites
+- **PHP >= 8.2** (recommended **PHP 8.4**) with `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `fileinfo`, `sodium`
+- **Composer 2.x** &amp; **Node.js 20+ / npm** (for Vite 8 + Vue 3 SPA assets)
+- **PostgreSQL 16+** (or **Docker &amp; Docker Compose** for containerized setup)
 
-| Peran (Role) | Email | Password | Keterangan |
+### Option A: Local Development Setup
+```bash
+# 1. Clone the repository
+git clone https://git.informatikapolines.id/kai/mogokin-web-laravel.git
+cd mogokin-web-laravel
+
+# 2. Install PHP & Frontend dependencies
+composer install
+npm install && npm run build
+
+# 3. Configure environment
+cp .env.example .env
+php artisan key:generate
+# Update DB_CONNECTION=pgsql, DB_DATABASE, DB_USERNAME, DB_PASSWORD in .env
+
+# 4. Run migrations, seed demo accounts, and link public storage
+php artisan storage:link
+php artisan migrate:fresh --seed
+
+# 5. Start the local server
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+### Option B: Docker Compose (Production-Like)
+```bash
+cp .env.production.example .env
+# Set APP_KEY, APP_URL, and DB_PASSWORD in .env
+docker compose up -d --build
+
+# Optional: seed initial demo accounts once
+docker compose exec app php artisan db:seed --force
+```
+
+### Verification &amp; Default Demo Accounts
+```bash
+# Run full automated test suite (236 tests, 1,784 assertions)
+php artisan test
+```
+
+| Role | Email | Password | Access Channel |
 | :--- | :--- | :--- | :--- |
-| **Pengendara** | `user@mogokin.id` | `password123` | Akses penuh fitur mobile pengendara. |
-| **Mitra Bengkel** | `mitra@mogokin.id` | `password123` | Bengkel Sinar Jaya (Status `is_online: true`). |
-| **Admin** | `admin@mogokin.id` | `password123` | Akses khusus Web Dashboard (Ditolak di mobile). |
+| **Administrator** | `admin@mogokin.id` | `password123` | Web Admin SPA (`/admin/login`) |
+| **Pengendara (Rider)** | `user@mogokin.id` | `password123` | Mobile Flutter App |
+| **Mitra (Workshop)** | `mitra@mogokin.id` | `password123` | Mobile Flutter App (Approved &amp; Online) |
 
 ---
 
-## 📚 Dokumentasi Terkait
-- **Koleksi Postman Demo Order & Auth:** [`docs/postman/`](docs/postman/)
-- **Spesifikasi Kontrak API Lengkap:** [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md)
-- **Kamus Data Basis Data (8 Tabel):** [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md)
-- **Panduan Setup untuk Rekan Backend 2:** [`docs/PANDUAN_SETUP_BACKEND_DEV2.md`](docs/PANDUAN_SETUP_BACKEND_DEV2.md)
+## 👥 Team &amp; Credits
+
+Developed by **Team PBL-202601-07 (IK-2B)**, D3 Teknik Informatika, **Politeknik Negeri Semarang (POLINES)**:
+
+| Member | NIM | Role | Profile |
+| :--- | :--- | :--- | :--- |
+| **Jizdan Yuflikh Rachmat** | `3.34.25.1.12` | System Analyst, Fullstack Integrator &amp; DevOps | [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) |
+| **Nazriel Farras Khairiya Putra Sisworo** | `3.34.25.1.20` | Web Admin SPA, Billing &amp; QA Lead | Gitea `@kai` |
+| **Muhammad Aziz Rangga Pamungkas** | `3.34.25.1.15` | DBA, Backend Security &amp; API Architect | Gitea `@Rangga` |
+| **Faizah Mufidah** | `3.34.25.1.07` | UI/UX Designer &amp; Frontend Mobile Developer | Gitea `@faizahmuf` |
+
+**Project Managers &amp; Lecturers:**
+- **Amran Yobioktabera, S.Kom., M.Kom.** (Pemrograman Web I)
+- **Suko Tyas Pernanda, S.ST., M.Cs.** (Mobile Programming)
+
+**Related Resources:**
+- 📱 Mobile Flutter Repository: [kai/mogokin-mobile-flutter](https://git.informatikapolines.id/kai/mogokin-mobile-flutter)
+- 🌐 Live Web Admin &amp; API: [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login)
+- 📊 Public Project Timeline: [unnamedpeople-chin.github.io/mogokin-timeline](https://unnamedpeople-chin.github.io/mogokin-timeline/)
+- 🎨 UI/UX Design System: [Figma MOGOKIN](https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1)
