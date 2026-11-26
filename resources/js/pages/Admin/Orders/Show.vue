@@ -260,11 +260,29 @@ onUnmounted(() => {
                                     <div style="font-size: 13px; color: var(--color-neutral-700); margin-bottom: 4px;">
                                         Status:
                                         <span v-if="order.payment.payment_status === 'paid'" class="badge badge-success">Lunas</span>
+                                        <span v-else-if="order.payment.payment_status === 'pending_confirmation'" class="badge badge-warning">Menunggu Konfirmasi</span>
                                         <span v-else-if="order.payment.payment_status === 'failed'" class="badge badge-danger">Gagal</span>
                                         <span v-else class="badge badge-warning">Menunggu</span>
                                     </div>
                                     <div style="font-size: 12px; color: var(--color-neutral-500); margin-top: 6px;">
                                         Jam Bayar: {{ order.payment.paid_at_formatted }}
+                                    </div>
+                                    <div v-if="order.payment.payment_proof_url" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--color-neutral-200);">
+                                        <div style="font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">
+                                            Bukti Pembayaran
+                                        </div>
+                                        <a
+                                            :href="order.payment.payment_proof_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style="display: inline-block; border-radius: 8px; overflow: hidden; border: 1px solid var(--color-neutral-200);"
+                                        >
+                                            <img
+                                                :src="order.payment.payment_proof_url"
+                                                alt="Bukti Pembayaran"
+                                                style="width: 140px; height: 100px; object-fit: cover; display: block;"
+                                            >
+                                        </a>
                                     </div>
                                 </template>
                                 <div v-else style="font-size: 13px; color: var(--color-neutral-500);">

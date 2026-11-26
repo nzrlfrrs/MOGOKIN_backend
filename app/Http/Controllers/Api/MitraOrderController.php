@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreInspectionRequest;
 use App\Http\Requests\Api\UpdateStatusRequest;
+use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
+use App\Services\FinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -495,6 +497,114 @@ class MitraOrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Hasil inspeksi dan rincian biaya berhasil disimpan. Menunggu pembayaran pelanggan.',
+            'data' => $order,
+        ], 200);
+    }
+
+    /**
+     * POST /api/mitra/orders/{id}/confirm-payment
+     * Mitra mengonfirmasi pembayaran non-tunai (QRIS / Transfer Bank) yang telah diunggah pengendara.
+     */
+    public function confirmPayment(Request $request, $id)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
+            ], 403);
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun mitra Anda sedang nonaktif.',
+            ], 403);
+        }
+
+        $result = DB::transaction(function () use ($id, $user) {
+            $order = ServiceRequest::with(['activeStatusLog'])
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($order->mitra_id !== $user->id) {
+                return [
+                    'status' => 403,
+                    'error' => 'Akses ditolak. Anda bukan mitra yang ditugaskan untuk pesanan ini.',
+                ];
+            }
+
+            $payment = Payment::where('service_request_id', $order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment) {
+                return [
+                    'status' => 422,
+                    'error' => 'Belum ada bukti pembayaran yang diunggah pengendara.',
+                ];
+            }
+
+            if ($payment->payment_status === 'paid') {
+                return [
+                    'status' => 409,
+                    'error' => 'Pembayaran pesanan ini sudah dikonfirmasi sebelumnya.',
+                ];
+            }
+
+            if ($payment->payment_status !== 'pending_confirmation') {
+                return [
+                    'status' => 422,
+                    'error' => 'Status pembayaran tidak berada dalam tahap menunggu konfirmasi.',
+                ];
+            }
+
+            $split = FinancialService::splitPayment((float) $order->total_amount);
+
+            $payment->update([
+                'payment_status' => 'paid',
+                'amount' => $split['amount'],
+                'platform_fee' => $split['platform_fee'],
+                'mitra_earnings' => $split['mitra_earnings'],
+                'paid_at' => now(),
+            ]);
+
+            ServiceStatusLog::where('service_request_id', $order->id)
+                ->where('is_active', true)
+                ->update(['is_active' => false]);
+
+            ServiceStatusLog::create([
+                'service_request_id' => $order->id,
+                'status' => 'selesai',
+                'is_active' => true,
+                'status_at' => now(),
+                'notes' => 'Pembayaran via ' . strtoupper($payment->payment_method) . ' telah dikonfirmasi oleh montir. Pesanan servis selesai.',
+            ]);
+
+            return ['order' => $order];
+        });
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        $order = $result['order'];
+        $order->load([
+            'user:id,name,phone',
+            'vehicle',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'serviceItems',
+            'activeStatusLog',
+            'payment',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pembayaran berhasil dikonfirmasi. Pesanan servis telah selesai.',
             'data' => $order,
         ], 200);
     }

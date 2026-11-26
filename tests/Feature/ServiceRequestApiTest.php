@@ -354,7 +354,7 @@ class ServiceRequestApiTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson("/api/service-requests/{$order->id}/payment", [
-                'payment_method' => 'qris',
+                'payment_method' => 'cash',
             ]);
 
         $response->assertStatus(422)
@@ -395,12 +395,12 @@ class ServiceRequestApiTest extends TestCase
 
         // Pembayaran pertama berhasil (201 Created)
         $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris'])
+            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'cash'])
             ->assertStatus(201);
 
         // Pembayaran kedua ditolak (409 Conflict)
         $resDuplicate = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'qris']);
+            ->postJson("/api/service-requests/{$order->id}/payment", ['payment_method' => 'cash']);
 
         $resDuplicate->assertStatus(409)
             ->assertJson([

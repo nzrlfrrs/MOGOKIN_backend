@@ -96,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
                 Route::patch('/{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
                 Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
+                Route::post('/{id}/confirm-payment', [\App\Http\Controllers\Api\MitraOrderController::class, 'confirmPayment']);
             });
         });
 

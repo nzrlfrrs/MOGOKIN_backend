@@ -13,6 +13,7 @@ class Payment extends Model
         'service_request_id',
         'payment_method',
         'payment_status',
+        'payment_proof',
         'amount',
         'platform_fee',
         'mitra_earnings',

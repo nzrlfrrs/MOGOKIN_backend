@@ -110,6 +110,10 @@ class OrderController extends Controller
                     'id' => $order->payment->id,
                     'payment_method' => $order->payment->payment_method,
                     'payment_status' => $order->payment->payment_status,
+                    'payment_proof' => $order->payment->payment_proof,
+                    'payment_proof_url' => $order->payment->payment_proof
+                        ? '/storage/' . ltrim($order->payment->payment_proof, '/')
+                        : null,
                     'amount' => (float) $order->payment->amount,
                     'platform_fee' => (float) $order->payment->platform_fee,
                     'mitra_earnings' => (float) $order->payment->mitra_earnings,

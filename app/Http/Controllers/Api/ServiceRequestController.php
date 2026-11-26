@@ -282,7 +282,16 @@ class ServiceRequestController extends Controller
             $method = 'tunai';
         }
 
-        $result = DB::transaction(function () use ($id, $user, $method) {
+        $requiresConfirmation = in_array($method, ['qris', 'transfer_bank'], true);
+        $uploadedProofPath = null;
+        if ($request->hasFile('payment_proof')) {
+            $file = $request->file('payment_proof');
+            $safeExtension = $file->extension() ?: 'jpg';
+            $fileName = "payment_proof_{$id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $safeExtension;
+            $uploadedProofPath = $file->storeAs('payment_proofs', $fileName, 'public');
+        }
+
+        $result = DB::transaction(function () use ($id, $user, $method, $requiresConfirmation, $uploadedProofPath) {
             // Kunci baris order dengan lockForUpdate untuk mencegah race condition double-submit paralel
             $order = ServiceRequest::with(['activeStatusLog', 'payment'])
                 ->lockForUpdate()
@@ -299,13 +308,24 @@ class ServiceRequestController extends Controller
                 ];
             }
 
-            // Validasi: Cegah pembayaran ganda (409 Conflict jika sudah dibayar)
-            if ($order->payment()->exists()) {
+            // Validasi: Cegah pembayaran ganda hanya bila status sudah paid atau sedang menunggu konfirmasi
+            // (record pending/failed boleh diperbarui agar tidak deadlock 409).
+            if ($order->payment()->where('payment_status', 'paid')->exists()) {
                 return [
                     'status' => 409,
                     'response' => [
                         'success' => false,
                         'message' => 'Pesanan ini sudah dibayar sebelumnya.',
+                    ],
+                ];
+            }
+
+            if ($order->payment()->where('payment_status', 'pending_confirmation')->exists()) {
+                return [
+                    'status' => 409,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Bukti pembayaran sudah dikirim dan sedang menunggu konfirmasi montir.',
                     ],
                 ];
             }
@@ -336,22 +356,35 @@ class ServiceRequestController extends Controller
             $totalAmount = (float) $order->total_amount;
             $split = FinancialService::splitPayment($totalAmount);
 
-            $paymentRecord = Payment::create([
-                'service_request_id' => $order->id,
-                'payment_method' => $method,
-                'payment_status' => 'paid',
-                'amount' => $split['amount'],
-                'platform_fee' => $split['platform_fee'],
-                'mitra_earnings' => $split['mitra_earnings'],
-                'paid_at' => now(),
-            ]);
+            $paymentRecord = Payment::updateOrCreate(
+                ['service_request_id' => $order->id],
+                [
+                    'payment_method' => $method,
+                    'payment_status' => $requiresConfirmation ? 'pending_confirmation' : 'paid',
+                    'payment_proof' => $uploadedProofPath ?? $order->payment?->payment_proof,
+                    'amount' => $split['amount'],
+                    'platform_fee' => $split['platform_fee'],
+                    'mitra_earnings' => $split['mitra_earnings'],
+                    'paid_at' => $requiresConfirmation ? null : now(),
+                ]
+            );
 
-            // Nonaktifkan status log menunggu_pembayaran
+            if ($requiresConfirmation) {
+                return [
+                    'status' => 201,
+                    'response' => [
+                        'success' => true,
+                        'message' => 'Bukti pembayaran berhasil dikirim. Menunggu konfirmasi montir.',
+                        'data' => $paymentRecord,
+                    ],
+                ];
+            }
+
+            // Metode tunai: langsung lunas dan pindahkan status order ke 'selesai'
             ServiceStatusLog::where('service_request_id', $order->id)
                 ->where('is_active', true)
                 ->update(['is_active' => false]);
 
-            // Buat status log 'selesai'
             ServiceStatusLog::create([
                 'service_request_id' => $order->id,
                 'status' => 'selesai',
@@ -369,6 +402,10 @@ class ServiceRequestController extends Controller
                 ],
             ];
         });
+
+        if ($result['status'] >= 400 && $uploadedProofPath) {
+            Storage::disk('public')->delete($uploadedProofPath);
+        }
 
         return response()->json($result['response'], $result['status']);
     }
