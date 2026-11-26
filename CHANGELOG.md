@@ -4,6 +4,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-11-26
+
+### Added
+- Multi-device FIFO authentication (up to 3 active Sanctum tokens per account with per-device FCM tokens), active mitra order sync (`GET /api/mitra/orders/active`), and mitra notifications API (`GET /api/mitra/notifications`, `PATCH /api/mitra/notifications/read`) (#51).
+- Payment proof upload (`payment_proof`, `pending_confirmation` status) for QRIS/transfer payments, mitra payment confirmation endpoint (`POST /api/mitra/orders/{id}/confirm-payment`), and payment proof preview in Web Admin (#44).
+- Monthly 10% platform commission billing (`mitra_commission_invoices`, `commissions:generate` & `commissions:enforce-overdue` Artisan commands, `/api/mitra/commissions`, and Web Admin `/admin/komisi` approval/rejection with automatic reactivation) (#52).
+- Admin activity audit trail (`admin_activity_logs` and read-only `/admin/aktivitas` filterable view) recording verification approvals/rejections and user account status actions (#50).
+- Specific workshop selection (`preferred_mitra_id`) with a 45-second exclusive offer window and automatic broadcast fallback when declined, offline, unverified, or timed out (#64).
+- All-mitras-declined signal (`all_mitras_declined`, `last_decline_reason`) on `GET /api/service-requests/{id}` (#55).
+- Web Admin UI polish: live SOS emergency order markers with manual map refresh on `/admin/overview` (#48), pending verification badge, global toast stack, accessible suspend confirmation modal, skeleton loaders, empty states (#49), city map login illustration (#56), and Inter/Plus Jakarta Sans/JetBrains Mono typography.
+
+### Changed
+- Standardized Notification Log status column labels to `Status Log` (`Terkini` / `Riwayat`) (#47) and streamlined Admin dropdown navigation (#43).
+
+### Fixed
+- Resolved HTTP 409 payment deadlock when retrying `pending`/`failed` payment records (#46).
+- Allowed overdue-commission mitra accounts to sign in and read `GET /api/profile` so they can access billing and upload commission transfer proofs while blocking operational endpoints (#62).
+- Blocked unverified (`pending`/`rejected`) mitra accounts from toggling Online (`mitra_unverified`) (#65).
+- Restricted chat message submission (`POST /api/service-requests/{id}/messages`) strictly to active ongoing orders while preserving read history (#67).
+- Prevented concurrent double active orders for both riders and mitras via `DB::transaction` + `lockForUpdate()` (#63) and blocked mitra cancellation once an order enters `menunggu_pembayaran` (#66).
+
 ## [1.3.0] - 2026-11-25
 
 ### Added
