@@ -210,8 +210,10 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // B5: Tolak akun yang dinonaktifkan
-        if (! $user->is_active) {
+        $isCommissionOverdueLock = $user->role === 'mitra'
+            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+
+        if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
@@ -301,7 +303,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->is_active) {
+        $isCommissionOverdueLock = $user->role === 'mitra'
+            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+
+        if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
@@ -323,7 +328,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->is_active) {
+        $isCommissionOverdueLock = $user->role === 'mitra'
+            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+
+        if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
@@ -535,7 +543,10 @@ class AuthController extends Controller
             ], 403);
         }
 
-        if (! $user->is_active) {
+        $isCommissionOverdueLock = $user->role === 'mitra'
+            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+
+        if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
@@ -647,7 +658,10 @@ class AuthController extends Controller
             ], 403);
         }
 
-        if (! $user->is_active) {
+        $isCommissionOverdueLock = $user->role === 'mitra'
+            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+
+        if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',

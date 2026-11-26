@@ -132,14 +132,28 @@ class MessageController extends Controller
     public function store(Request $request, $id)
     {
         $user = $request->user();
-        $order = ServiceRequest::findOrFail($id);
+        $order = ServiceRequest::with('activeStatusLog')->findOrFail($id);
 
-        // Otorisasi: hanya pemilik pesanan atau mitra bertugas yang boleh mengirim pesan
         if ($order->user_id !== $user->id && $order->mitra_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak memiliki hak akses untuk mengirim pesan pada pesanan ini.',
             ], 403);
+        }
+
+        $currentStatus = $order->activeStatusLog?->status;
+        $chattableStatuses = [
+            'diterima',
+            'menuju_lokasi',
+            'tiba',
+            'inspeksi',
+            'menunggu_pembayaran',
+        ];
+        if (! in_array($currentStatus, $chattableStatuses, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesan hanya dapat dikirim saat pesanan sedang ditangani oleh montir.',
+            ], 422);
         }
 
         $validated = $request->validate([

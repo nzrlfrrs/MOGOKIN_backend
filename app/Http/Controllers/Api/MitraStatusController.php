@@ -23,6 +23,17 @@ class MitraStatusController extends Controller
             ], 403);
         }
 
+        if (filter_var($request->input('is_online'), FILTER_VALIDATE_BOOLEAN) === true) {
+            $verification = $user->latestVerification;
+            if (! $verification || $verification->verification_status !== 'approved') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akun bengkel Anda belum terverifikasi (approved) sehingga belum dapat mengaktifkan mode Online.',
+                    'code' => 'mitra_unverified',
+                ], 403);
+            }
+        }
+
         $validator = Validator::make($request->all(), [
             'is_online' => ['required', 'boolean'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],

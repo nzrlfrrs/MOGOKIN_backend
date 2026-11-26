@@ -18,6 +18,15 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user && $user->is_active === false) {
+            $isCommissionOverdueProfileRead = $user->role === 'mitra'
+                && $user->suspend_reason === 'Tunggakan komisi bulanan'
+                && $request->isMethod('get')
+                && $request->is('api/profile');
+
+            if ($isCommissionOverdueProfileRead) {
+                return $next($request);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',
