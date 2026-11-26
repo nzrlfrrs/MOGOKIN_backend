@@ -39,6 +39,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/transaksi/export-csv', [\App\Http\Controllers\Admin\TransactionController::class, 'exportCsv'])->name('transaksi.export-csv');
         Route::get('/transaksi/print', [\App\Http\Controllers\Admin\TransactionController::class, 'printReport'])->name('transaksi.print');
 
+        Route::get('/komisi', [\App\Http\Controllers\Admin\CommissionController::class, 'index'])->name('komisi.index');
+        Route::post('/komisi/generate', [\App\Http\Controllers\Admin\CommissionController::class, 'generate'])->name('komisi.generate');
+        Route::post('/komisi/{id}/approve', [\App\Http\Controllers\Admin\CommissionController::class, 'approve'])->whereNumber('id')->name('komisi.approve');
+        Route::post('/komisi/{id}/reject', [\App\Http\Controllers\Admin\CommissionController::class, 'reject'])->whereNumber('id')->name('komisi.reject');
+        Route::get('/komisi/{id}/proof', [\App\Http\Controllers\Admin\CommissionController::class, 'showProof'])->whereNumber('id')->name('komisi.proof');
+
         // Modul A05: Detail Order & Timeline
         Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
 

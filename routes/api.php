@@ -59,6 +59,11 @@ Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'i
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::prefix('mitra')->group(function () {
+        Route::get('/commissions', [\App\Http\Controllers\Api\MitraCommissionController::class, 'index']);
+        Route::post('/commissions/{id}/proof', [\App\Http\Controllers\Api\MitraCommissionController::class, 'uploadProof'])->whereNumber('id');
+    });
+
     Route::middleware('active')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
         Route::put('/profile', [AuthController::class, 'updateProfile']);

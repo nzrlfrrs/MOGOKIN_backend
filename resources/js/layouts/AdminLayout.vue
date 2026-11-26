@@ -48,6 +48,13 @@ const primaryNav = [
         spa: true,
     },
     {
+        label: 'Tagihan Komisi',
+        href: '/admin/komisi',
+        routePrefix: 'admin.komisi.',
+        icon: 'transaksi',
+        spa: true,
+    },
+    {
         label: 'Notifikasi',
         href: '/admin/notifikasi',
         routePrefix: 'admin.notifikasi.',

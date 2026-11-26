@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\CommissionBillingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -41,6 +42,14 @@ class MitraStatusController extends Controller
                 'message' => 'Validasi gagal.',
                 'errors' => $validator->errors(),
             ], 422);
+        }
+
+        if ($request->boolean('is_online') && CommissionBillingService::hasOverdueInvoice($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda terkunci karena memiliki tagihan komisi bulanan yang melewati jatuh tempo. Lunasi tagihan terlebih dahulu untuk kembali Online.',
+                'code' => 'commission_overdue',
+            ], 403);
         }
 
         $updateData = [
