@@ -130,16 +130,31 @@ class MitraOrderController extends Controller
                 'user:id,name,phone',
                 'vehicle',
                 'activeStatusLog',
+                'preferredMitra:id,name,workshop_name,is_active,is_online',
+                'preferredMitra.latestVerification',
             ])
             ->get()
             ->reject(function ($order) use ($user) {
                 $declinedIds = Cache::get("order_declined_mitras_{$order->id}", []);
-                return in_array($user->id, $declinedIds, true);
+                if (in_array($user->id, $declinedIds, true)) {
+                    return true;
+                }
+
+                // Selama jendela prioritas eksklusif bengkel pilihan masih aktif,
+                // hanya bengkel pilihan yang melihat penawaran ini di radar.
+                if (
+                    $order->isPreferredMitraExclusiveActive($declinedIds) &&
+                    (int) $order->preferred_mitra_id !== (int) $user->id
+                ) {
+                    return true;
+                }
+
+                return false;
             });
 
         $earthRadius = 6371; // Radius bumi dalam kilometer
 
-        $nearbyOrders = $orders->map(function ($order) use ($latitude, $longitude, $earthRadius) {
+        $nearbyOrders = $orders->map(function ($order) use ($latitude, $longitude, $earthRadius, $user) {
             $lat1 = deg2rad((float) $order->pickup_latitude);
             $lon1 = deg2rad((float) $order->pickup_longitude);
             $lat2 = deg2rad($latitude);
@@ -155,11 +170,18 @@ class MitraOrderController extends Controller
             $distance = $earthRadius * $c;
 
             $order->distance = round($distance, 2);
+            $order->setAttribute(
+                'is_preferred_for_me',
+                $order->preferred_mitra_id !== null && (int) $order->preferred_mitra_id === (int) $user->id
+            );
+
             return $order;
         })->filter(function ($order) use ($radius) {
-            return $order->distance <= $radius;
+            return $order->is_preferred_for_me || $order->distance <= $radius;
         })->sort(function ($a, $b) {
-            return ($a->distance <=> $b->distance) ?: ($b->id <=> $a->id);
+            return (($b->is_preferred_for_me ? 1 : 0) <=> ($a->is_preferred_for_me ? 1 : 0))
+                ?: ($a->distance <=> $b->distance)
+                ?: ($b->id <=> $a->id);
         })->values();
 
         return response()->json([
@@ -214,6 +236,15 @@ class MitraOrderController extends Controller
             // Cek kondisi race jika sudah diambil mitra lain atau status bukan mencari_montir
             if ($lockedOrder->mitra_id !== null || !$activeLog || $activeLog->status !== 'mencari_montir') {
                 return ['error' => 'Order sudah diambil oleh mitra lain atau tidak tersedia.'];
+            }
+
+            // Hormati jendela prioritas bengkel pilihan pelanggan
+            $declinedIds = Cache::get("order_declined_mitras_{$lockedOrder->id}", []);
+            if (
+                $lockedOrder->isPreferredMitraExclusiveActive($declinedIds) &&
+                (int) $lockedOrder->preferred_mitra_id !== (int) $user->id
+            ) {
+                return ['error' => 'Pesanan ini sedang diprioritaskan untuk bengkel pilihan pelanggan.'];
             }
 
             // Assign mitra ke pesanan

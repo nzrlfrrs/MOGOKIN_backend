@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 
 class StoreServiceRequestRequest extends FormRequest
 {
@@ -25,6 +26,13 @@ class StoreServiceRequestRequest extends FormRequest
     {
         return [
             'vehicle_id' => ['required', 'integer', 'exists:vehicles,id'],
+            'preferred_mitra_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('role', 'mitra')->where('is_active', true)
+                ),
+            ],
             'problem_type' => ['required', 'string', 'in:ban_bocor,aki_mati,mesin_mogok,overheat,lainnya'],
             'problem_description' => ['nullable', 'string', 'max:500'],
             'problem_photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -42,6 +50,8 @@ class StoreServiceRequestRequest extends FormRequest
         return [
             'vehicle_id.required' => 'Kendaraan wajib dipilih.',
             'vehicle_id.exists' => 'Kendaraan yang dipilih tidak ditemukan di sistem.',
+            'preferred_mitra_id.integer' => 'ID bengkel mitra yang dipilih tidak valid.',
+            'preferred_mitra_id.exists' => 'Bengkel mitra yang dipilih tidak ditemukan atau sedang tidak aktif.',
             'problem_type.required' => 'Jenis kendala motor wajib dipilih.',
             'problem_type.in' => 'Jenis kendala harus salah satu dari: ban_bocor, aki_mati, mesin_mogok, overheat, atau lainnya.',
             'problem_description.max' => 'Deskripsi kendala maksimal 500 karakter.',

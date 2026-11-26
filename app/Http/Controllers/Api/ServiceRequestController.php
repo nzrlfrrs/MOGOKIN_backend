@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class ServiceRequestController extends Controller
             ->with([
                 'vehicle',
                 'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
                 'activeStatusLog',
                 'serviceItems',
                 'payment',
@@ -70,6 +72,26 @@ class ServiceRequestController extends Controller
             ], 403);
         }
 
+        // 1b. Validasi bengkel pilihan (opsional): harus mitra aktif yang sudah disetujui
+        $preferredMitra = null;
+        if ($request->filled('preferred_mitra_id')) {
+            $preferredMitra = User::with('latestVerification')->find((int) $request->preferred_mitra_id);
+            if (
+                ! $preferredMitra ||
+                $preferredMitra->role !== 'mitra' ||
+                ! $preferredMitra->is_active ||
+                $preferredMitra->latestVerification?->verification_status !== 'approved'
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bengkel mitra yang dipilih belum terverifikasi atau sedang tidak aktif.',
+                    'errors' => [
+                        'preferred_mitra_id' => ['Bengkel mitra yang dipilih belum terverifikasi atau sedang tidak aktif.'],
+                    ],
+                ], 422);
+            }
+        }
+
         // 2. Simpan foto kendala (opsional)
         $photoPath = null;
         if ($request->hasFile('problem_photo')) {
@@ -81,7 +103,7 @@ class ServiceRequestController extends Controller
         }
 
         // 3. Database Transaction: Cek order aktif + Batalkan pencarian lama + Generate sequence + Insert order
-        $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath) {
+        $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath, $preferredMitra) {
             // Cegah double active order pada pengendara (termasuk multi-device)
             $ongoingOrder = ServiceRequest::where('user_id', $user->id)
                 ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
@@ -141,6 +163,7 @@ class ServiceRequestController extends Controller
                 'service_code' => $serviceCode,
                 'user_id' => $user->id,
                 'mitra_id' => null,
+                'preferred_mitra_id' => $preferredMitra?->id,
                 'vehicle_id' => $vehicle->id,
                 'problem_type' => $request->problem_type,
                 'problem_description' => $request->problem_description,
@@ -156,13 +179,17 @@ class ServiceRequestController extends Controller
                 'cancellation_reason' => null,
             ]);
 
+            $initialNote = $preferredMitra
+                ? 'Pesanan baru dibuat dan diprioritaskan ke bengkel ' . ($preferredMitra->workshop_name ?: $preferredMitra->name) . '.'
+                : 'Pesanan baru dibuat, sistem sedang mencari montir bengkel terdekat.';
+
             // Status awal wajib 'mencari_montir' dengan is_active=true
             ServiceStatusLog::create([
                 'service_request_id' => $order->id,
                 'status' => 'mencari_montir',
                 'is_active' => true,
                 'status_at' => now(),
-                'notes' => 'Pesanan baru dibuat, sistem sedang mencari montir bengkel terdekat.',
+                'notes' => $initialNote,
             ]);
 
             return ['order' => $order];
@@ -182,7 +209,11 @@ class ServiceRequestController extends Controller
         }
 
         $serviceRequest = $txResult['order'];
-        $serviceRequest->load(['vehicle', 'activeStatusLog']);
+        $serviceRequest->load([
+            'vehicle',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'activeStatusLog',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -202,6 +233,8 @@ class ServiceRequestController extends Controller
             'user:id,name,phone,email',
             'vehicle',
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online',
+            'preferredMitra.latestVerification',
             'serviceItems',
             'activeStatusLog',
             'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
@@ -219,14 +252,21 @@ class ServiceRequestController extends Controller
 
         $isSearching = $order->mitra_id === null
             && $order->activeStatusLog?->status === 'mencari_montir';
+        $declinedIds = $isSearching
+            ? Cache::get("order_declined_mitras_{$order->id}", [])
+            : [];
         $allMitrasDeclined = $isSearching
             && (bool) Cache::get("order_all_mitras_declined_{$order->id}", false);
         $lastDeclineReason = $isSearching
             ? Cache::get("order_last_decline_reason_{$order->id}")
             : null;
+        $isBroadcastFallback = $isSearching
+            && $order->preferred_mitra_id !== null
+            && ! $order->isPreferredMitraExclusiveActive($declinedIds);
 
         $order->setAttribute('all_mitras_declined', $allMitrasDeclined);
         $order->setAttribute('last_decline_reason', $lastDeclineReason);
+        $order->setAttribute('is_broadcast_fallback', $isBroadcastFallback);
 
         return response()->json([
             'success' => true,

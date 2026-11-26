@@ -9,10 +9,17 @@ class ServiceRequest extends Model
 {
     use HasFactory;
 
+    /**
+     * Durasi prioritas eksklusif (detik) untuk bengkel pilihan pelanggan sebelum
+     * pesanan otomatis di-broadcast ke semua mitra terdekat yang daring.
+     */
+    public const PREFERRED_MITRA_EXCLUSIVE_SECONDS = 45;
+
     protected $fillable = [
         'service_code',
         'user_id',
         'mitra_id',
+        'preferred_mitra_id',
         'vehicle_id',
         'problem_type',
         'problem_description',
@@ -31,6 +38,7 @@ class ServiceRequest extends Model
     protected function casts(): array
     {
         return [
+            'preferred_mitra_id' => 'integer',
             'pickup_latitude' => 'float',
             'pickup_longitude' => 'float',
             'call_fee' => 'decimal:2',
@@ -47,6 +55,50 @@ class ServiceRequest extends Model
     public function mitra()
     {
         return $this->belongsTo(User::class, 'mitra_id');
+    }
+
+    public function preferredMitra()
+    {
+        return $this->belongsTo(User::class, 'preferred_mitra_id');
+    }
+
+    /**
+     * Menentukan apakah penawaran eksklusif ke bengkel pilihan masih aktif.
+     * Otomatis fallback ke broadcast apabila bengkel pilihan menolak, offline,
+     * nonaktif/belum terverifikasi, atau melewati batas waktu prioritas.
+     *
+     * @param  array<int, int|string>  $declinedMitraIds
+     */
+    public function isPreferredMitraExclusiveActive(array $declinedMitraIds = []): bool
+    {
+        if ($this->preferred_mitra_id === null) {
+            return false;
+        }
+
+        if (in_array((int) $this->preferred_mitra_id, array_map('intval', $declinedMitraIds), true)) {
+            return false;
+        }
+
+        $preferred = $this->relationLoaded('preferredMitra')
+            ? $this->preferredMitra
+            : $this->preferredMitra()->with('latestVerification')->first();
+
+        if (
+            ! $preferred ||
+            ! $preferred->is_active ||
+            ! $preferred->is_online ||
+            $preferred->latestVerification?->verification_status !== 'approved'
+        ) {
+            return false;
+        }
+
+        if (! $this->created_at) {
+            return false;
+        }
+
+        return now()->lessThan(
+            $this->created_at->copy()->addSeconds(self::PREFERRED_MITRA_EXCLUSIVE_SECONDS)
+        );
     }
 
     public function vehicle()
