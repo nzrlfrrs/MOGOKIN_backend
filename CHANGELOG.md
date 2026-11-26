@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-11-27
+
+### Added
+- Included `id`, `service_request_id`, `customer_name`, `vehicle_label`, `problem_type`, and `pickup_address` in `recent_transactions` (expanded to latest 20 completed transactions) on `GET /api/mitra/earnings` with eager-loaded `user` and `vehicle` relations (#70).
+
+### Fixed
+- Fixed `scripts/backup.sh` for non-interactive cron execution (removed `-t` TTY flag on `docker exec`) and added automatic Dokploy/Compose PostgreSQL container name detection.
+
 ## [1.4.0] - 2026-11-26
 
 ### Added

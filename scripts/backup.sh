@@ -13,6 +13,10 @@ if [ -f .env ]; then
     export $(grep -v '^#' .env | grep -v '^\s*$' | xargs -d '\n')
 fi
 
+DB_CONTAINER="${DB_CONTAINER:-}"
+if [ -z "${DB_CONTAINER}" ]; then
+    DB_CONTAINER=$(docker ps --format '{{.Names}}' 2>/dev/null | grep -E 'mogokin.*db-1$' | head -n1 || true)
+fi
 DB_CONTAINER="${DB_CONTAINER:-mogokin_backend-db-1}"
 DB_NAME="${DB_DATABASE:-mogokin_db}"
 DB_USER="${DB_USERNAME:-mogokin_user}"
@@ -26,9 +30,9 @@ BACKUP_FILE="${BACKUP_DIR}/mogokin_backup_${TIMESTAMP}.sql.gz"
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Memulai proses backup database: ${DB_NAME}..."
 
 # Prioritaskan backup via Docker container jika service database aktif
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -q "${DB_CONTAINER}"; then
+if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "${DB_CONTAINER}"; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Melakukan backup via Docker container: ${DB_CONTAINER}..."
-    docker exec -t "${DB_CONTAINER}" pg_dump -U "${DB_USER}" -d "${DB_NAME}" --clean --if-exists | gzip > "${BACKUP_FILE}"
+    docker exec "${DB_CONTAINER}" pg_dump -U "${DB_USER}" -d "${DB_NAME}" --clean --if-exists | gzip > "${BACKUP_FILE}"
 elif command -v pg_dump > /dev/null 2>&1; then
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Melakukan backup via pg_dump host..."
     PGPASSWORD="${DB_PASSWORD}" pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" --clean --if-exists | gzip > "${BACKUP_FILE}"
