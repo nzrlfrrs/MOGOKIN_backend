@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -219,8 +220,19 @@ class UserController extends Controller
             $user->suspended_at = now();
             $user->save();
 
-            // Cabut seluruh token Sanctum aktif agar sesi API langsung terhenti
             $user->tokens()->delete();
+
+            AdminActivityLog::record(
+                action: 'user.suspended',
+                targetType: 'user',
+                targetId: $user->id,
+                targetLabel: "{$user->name} ({$user->email})",
+                metadata: [
+                    'role' => $user->role,
+                    'reason' => $suspendReason,
+                ],
+                request: $request,
+            );
 
             Log::info("Admin [ID: " . Auth::id() . "] mensuspend user [ID: {$user->id}] alasan: {$suspendReason}");
 
@@ -228,12 +240,22 @@ class UserController extends Controller
                 ->with('success', "Akun {$user->name} berhasil dinonaktifkan (suspend).");
         }
 
-        // Aktifkan kembali
         $user->is_active = true;
         $user->suspend_reason = null;
         $user->suspended_by = null;
         $user->suspended_at = null;
         $user->save();
+
+        AdminActivityLog::record(
+            action: 'user.activated',
+            targetType: 'user',
+            targetId: $user->id,
+            targetLabel: "{$user->name} ({$user->email})",
+            metadata: [
+                'role' => $user->role,
+            ],
+            request: $request,
+        );
 
         Log::info("Admin [ID: " . Auth::id() . "] mengaktifkan kembali user [ID: {$user->id}].");
 
@@ -260,8 +282,21 @@ class UserController extends Controller
         }
 
         try {
+            $userId = (int) $user->id;
             $userName = $user->name;
+            $userEmail = $user->email;
+            $userRole = $user->role;
             $user->delete();
+
+            AdminActivityLog::record(
+                action: 'user.deleted',
+                targetType: 'user',
+                targetId: $userId,
+                targetLabel: "{$userName} ({$userEmail})",
+                metadata: [
+                    'role' => $userRole,
+                ],
+            );
 
             Log::info("Admin [ID: " . Auth::id() . "] menghapus akun user [ID: {$id}, Nama: {$userName}].");
             return redirect()->route('admin.users.index')->with('success', "Pengguna {$userName} berhasil dihapus.");

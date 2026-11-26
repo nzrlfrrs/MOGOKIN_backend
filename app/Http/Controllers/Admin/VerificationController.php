@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminActivityLog;
 use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -193,6 +194,18 @@ class VerificationController extends Controller
             $verification->user->update([
                 'is_active' => true,
             ]);
+
+            $targetLabel = trim(($verification->user->workshop_name ?: $verification->user->name) . " ({$verification->user->email})");
+            AdminActivityLog::record(
+                action: 'verification.approved',
+                targetType: 'verification',
+                targetId: $verification->id,
+                targetLabel: $targetLabel,
+                metadata: [
+                    'user_id' => $verification->user_id,
+                    'workshop_name' => $verification->user->workshop_name,
+                ],
+            );
         });
 
         $this->fcmService->sendToUser(
@@ -236,6 +249,20 @@ class VerificationController extends Controller
                     'is_online' => false,
                 ]);
             }
+
+            $targetLabel = trim(($verification->user->workshop_name ?: $verification->user->name) . " ({$verification->user->email})");
+            AdminActivityLog::record(
+                action: 'verification.rejected',
+                targetType: 'verification',
+                targetId: $verification->id,
+                targetLabel: $targetLabel,
+                metadata: [
+                    'user_id' => $verification->user_id,
+                    'workshop_name' => $verification->user->workshop_name,
+                    'reason' => (string) $request->rejection_reason,
+                ],
+                request: $request,
+            );
         });
 
         $this->fcmService->sendToUser(

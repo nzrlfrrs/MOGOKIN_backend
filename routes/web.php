@@ -48,6 +48,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Modul Administrator Internal
         Route::get('/administrators', [\App\Http\Controllers\Admin\AdministratorController::class, 'index'])->name('administrators.index');
         Route::get('/administrators/{id}', [\App\Http\Controllers\Admin\AdministratorController::class, 'show'])->whereNumber('id')->name('administrators.show');
+        Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityLogController::class, 'index'])->name('aktivitas.index');
 
         // Modul A06: Manajemen Pengguna (Customer, Mitra, Montir)
         Route::patch('/users/{id}/toggle-status', [\App\Http\Controllers\Admin\UserController::class, 'toggleStatus'])->whereNumber('id')->name('users.toggle-status');

@@ -64,6 +64,13 @@ const accountNav = [
         icon: 'users',
         spa: true,
     },
+    {
+        label: 'Log Aktivitas',
+        href: '/admin/aktivitas',
+        routePrefix: 'admin.aktivitas.',
+        icon: 'audit',
+        spa: true,
+    },
 ];
 
 function isActive(prefix) {
