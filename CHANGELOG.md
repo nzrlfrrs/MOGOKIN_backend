@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-11-27
+
+### Added
+- Added global Web Admin CSS classes (`.btn-primary`, `.form-label`, `.section-title`, `.summary-pill`, `.alert`, `.alert-warning`), `pending_confirmation` filter/badges across Transactions, Verifications, and print views, Inertia `<Pagination>` & `watch(filters)` in Commissions and Audit Trail, SPA navigation on Overview SOS popup links, and commission action audit logging (`commission.generated`, `commission.approved`, `commission.rejected`) (#72).
+- Included mitra bank account details (`bank_name`, `bank_account_number`, `bank_account_holder`) on `GET /api/service-requests` and `GET /api/service-requests/{id}` for customer Transfer Bank display, plus 11 regression tests in `AuditV141BugfixesTest` (#75).
+
+### Fixed
+- Exposed `is_commission_overdue_locked` and `suspend_reason` across login, OTP verify, register, and profile payloads; normalized email case (`LOWER(email)`) across auth/OTP/reset endpoints; allowed overdue-locked mitras to update `PATCH /api/fcm-token` with `PersonalAccessToken::exists` guard (#74).
+- Fixed Carbon `!Y-m` date overflow on days 29-31 in `CommissionBillingService` & `MitraCommissionInvoice`, prevented premature mitra reactivation while another past-due invoice remains `unpaid`/`pending_review`, aligned `is_overdue_locked` on `GET /api/mitra/commissions`, and standardized WIB (`Asia/Jakarta`) boundaries in `OverviewController` & `AdminActivityLogController` (#74).
+- Cleaned up orphan `problem_photo` and `inspection_photo` files when requests fail or conflict (HTTP 409/422) (#73, #75).
+
+### Security
+- Rejected arbitrary string photo paths in `VehicleController` and `StoreInspectionRequest` (file uploads only) with strict `vehicles/` prefix deletion guard; tightened `MitraOrderController::decline()`, `MitraNotificationController` exclusive preferred-mitra filtering, and `VerificationController::approve()` `suspend_reason` reactivation guard (#73).
+
 ## [1.4.1] - 2026-11-27
 
 ### Added
