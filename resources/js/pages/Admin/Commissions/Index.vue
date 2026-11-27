@@ -1,8 +1,9 @@
 <script setup>
-import { ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
+import Pagination from '../../../components/admin/Pagination.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
 
@@ -19,8 +20,19 @@ const search = ref(props.filters.search ?? '');
 const isLoading = ref(false);
 const rejectModalInvoice = ref(null);
 const rejectionNote = ref('');
+const rejectError = ref('');
 const proofPreviewUrl = ref(null);
 const isSubmitting = ref(false);
+
+watch(
+    () => props.filters,
+    (next) => {
+        selectedStatus.value = next?.status ?? '';
+        selectedPeriod.value = next?.period ?? '';
+        search.value = next?.search ?? '';
+    },
+    { deep: true }
+);
 
 const statusOptions = [
     { value: 'unpaid', label: 'Belum Dibayar' },
@@ -95,21 +107,27 @@ function approveInvoice(invoice) {
 function openRejectModal(invoice) {
     rejectModalInvoice.value = invoice;
     rejectionNote.value = '';
+    rejectError.value = '';
 }
 
 function closeRejectModal() {
     rejectModalInvoice.value = null;
     rejectionNote.value = '';
+    rejectError.value = '';
 }
 
 function submitReject() {
     if (!rejectModalInvoice.value || rejectionNote.value.trim().length < 5) return;
     isSubmitting.value = true;
+    rejectError.value = '';
     router.post(`/admin/komisi/${rejectModalInvoice.value.id}/reject`, {
         rejection_note: rejectionNote.value.trim(),
     }, {
         preserveScroll: true,
         onSuccess: () => closeRejectModal(),
+        onError: (errors) => {
+            rejectError.value = errors.rejection_note || 'Gagal menolak bukti setor. Periksa kembali alasan penolakan.';
+        },
         onFinish: () => {
             isSubmitting.value = false;
         },
@@ -302,21 +320,13 @@ function submitReject() {
                     </table>
                 </div>
 
-                <div
+                <Pagination
                     v-if="invoices.links && invoices.links.length > 3"
-                    style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; flex-wrap: wrap;"
-                >
-                    <template v-for="(link, idx) in invoices.links" :key="idx">
-                        <Link
-                            v-if="link.url"
-                            :href="link.url"
-                            preserve-scroll
-                            class="btn btn-subtle"
-                            :style="link.active ? 'background: var(--color-navy); color: #fff;' : ''"
-                            v-html="link.label"
-                        />
-                    </template>
-                </div>
+                    :links="invoices.links"
+                    :from="invoices.from"
+                    :to="invoices.to"
+                    :total="invoices.total"
+                />
             </section>
         </div>
 
@@ -349,10 +359,22 @@ function submitReject() {
                 <textarea
                     v-model="rejectionNote"
                     rows="3"
+                    maxlength="500"
                     class="admin-input"
                     style="width: 100%; resize: vertical;"
                     placeholder="Contoh: Nominal transfer tidak sesuai atau foto buram..."
                 />
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 8px;">
+                    <span v-if="rejectError" style="font-size: 12px; color: var(--color-brand-red); font-weight: 600;">
+                        {{ rejectError }}
+                    </span>
+                    <span v-else style="font-size: 11px; color: var(--color-neutral-500);">
+                        Minimal 5 karakter
+                    </span>
+                    <span style="font-size: 11px; color: var(--color-neutral-500);">
+                        {{ rejectionNote.length }}/500
+                    </span>
+                </div>
                 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
                     <button type="button" class="btn btn-subtle" @click="closeRejectModal">Batal</button>
                     <button

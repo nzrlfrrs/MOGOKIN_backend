@@ -17,6 +17,9 @@ class AdminActivityLog extends Model
         'user.suspended' => 'Suspend Akun Pengguna',
         'user.activated' => 'Aktifkan Akun Pengguna',
         'user.deleted' => 'Hapus Akun Pengguna',
+        'commission.generated' => 'Sinkron Rekap Komisi Bulanan',
+        'commission.approved' => 'Verifikasi Lunas Tagihan Komisi',
+        'commission.rejected' => 'Tolak Bukti Setor Komisi',
     ];
 
     protected $fillable = [

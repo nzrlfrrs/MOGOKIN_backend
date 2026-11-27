@@ -179,7 +179,7 @@ class TransactionController extends Controller
             });
         }
 
-        if ($status !== '' && in_array($status, ['pending', 'paid', 'failed'], true)) {
+        if ($status !== '' && in_array($status, ['pending', 'pending_confirmation', 'paid', 'failed'], true)) {
             $query->where('payment_status', $status);
         }
 
