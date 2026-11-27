@@ -25,12 +25,12 @@ class CommissionBillingService
     public function generateForMonth(?string $periodMonth = null): int
     {
         $target = $periodMonth
-            ? Carbon::createFromFormat('Y-m', $periodMonth)->startOfMonth()
-            : now()->subMonthNoOverflow()->startOfMonth();
+            ? Carbon::createFromFormat('!Y-m', $periodMonth, 'Asia/Jakarta')->startOfMonth()
+            : now('Asia/Jakarta')->subMonthNoOverflow()->startOfMonth();
 
         $periodKey = $target->format('Y-m');
-        $start = $target->copy()->startOfMonth();
-        $end = $target->copy()->endOfMonth();
+        $start = $target->copy()->startOfMonth()->utc();
+        $end = $target->copy()->endOfMonth()->utc();
         $dueDate = $target->copy()->addMonthNoOverflow()->day(self::GRACE_PERIOD_DAY)->startOfDay();
 
         $rows = Payment::query()
@@ -90,7 +90,7 @@ class CommissionBillingService
 
     public function enforceOverdue(?Carbon $asOf = null): int
     {
-        $today = ($asOf ?? now())->toDateString();
+        $today = ($asOf ? $asOf->copy()->setTimezone('Asia/Jakarta') : now('Asia/Jakarta'))->toDateString();
 
         $overdueInvoices = MitraCommissionInvoice::with('mitra')
             ->where('status', MitraCommissionInvoice::STATUS_UNPAID)
@@ -124,7 +124,9 @@ class CommissionBillingService
 
     public function approvePayment(MitraCommissionInvoice $invoice, int $adminId): MitraCommissionInvoice
     {
-        DB::transaction(function () use ($invoice, $adminId) {
+        $today = now('Asia/Jakarta')->toDateString();
+
+        DB::transaction(function () use ($invoice, $adminId, $today) {
             $invoice->update([
                 'status' => MitraCommissionInvoice::STATUS_PAID,
                 'verified_by' => $adminId,
@@ -132,16 +134,25 @@ class CommissionBillingService
                 'rejection_note' => null,
             ]);
 
-            $mitra = $invoice->mitra;
+            $mitra = $invoice->mitra()->lockForUpdate()->first();
             if (! $mitra) {
                 return;
             }
 
-            $stillOverdue = MitraCommissionInvoice::where('mitra_id', $mitra->id)
-                ->where('status', MitraCommissionInvoice::STATUS_OVERDUE)
+            $stillHasUnresolvedOverdue = MitraCommissionInvoice::where('mitra_id', $mitra->id)
+                ->where('id', '!=', $invoice->id)
+                ->where(function ($query) use ($today) {
+                    $query->where('status', MitraCommissionInvoice::STATUS_OVERDUE)
+                        ->orWhere(function ($pastDue) use ($today) {
+                            $pastDue->whereIn('status', [
+                                MitraCommissionInvoice::STATUS_UNPAID,
+                                MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+                            ])->whereDate('due_date', '<', $today);
+                        });
+                })
                 ->exists();
 
-            if (! $stillOverdue && $mitra->suspend_reason === MitraCommissionInvoice::OVERDUE_SUSPEND_REASON) {
+            if (! $stillHasUnresolvedOverdue && $mitra->suspend_reason === MitraCommissionInvoice::OVERDUE_SUSPEND_REASON) {
                 $mitra->update([
                     'is_active' => true,
                     'suspend_reason' => null,
@@ -156,7 +167,7 @@ class CommissionBillingService
 
     public function rejectPayment(MitraCommissionInvoice $invoice, string $reason): MitraCommissionInvoice
     {
-        $isPastDue = $invoice->due_date && $invoice->due_date->lt(now()->startOfDay());
+        $isPastDue = $invoice->due_date && $invoice->due_date->lt(now('Asia/Jakarta')->startOfDay());
 
         $invoice->update([
             'status' => $isPastDue
@@ -180,8 +191,18 @@ class CommissionBillingService
 
     public static function hasOverdueInvoice(User $user): bool
     {
+        $today = now('Asia/Jakarta')->toDateString();
+
         return MitraCommissionInvoice::where('mitra_id', $user->id)
-            ->where('status', MitraCommissionInvoice::STATUS_OVERDUE)
+            ->where(function ($query) use ($today) {
+                $query->where('status', MitraCommissionInvoice::STATUS_OVERDUE)
+                    ->orWhere(function ($pastDue) use ($today) {
+                        $pastDue->whereIn('status', [
+                            MitraCommissionInvoice::STATUS_UNPAID,
+                            MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+                        ])->whereDate('due_date', '<', $today);
+                    });
+            })
             ->exists();
     }
 }

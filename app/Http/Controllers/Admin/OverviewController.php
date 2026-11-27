@@ -36,29 +36,29 @@ class OverviewController extends Controller
             })
             ->count();
 
-        // Rentang waktu metrik
-        $now = Carbon::now();
+        // Rentang waktu metrik dalam zona waktu WIB (Asia/Jakarta), dikonversi ke UTC untuk query DB
+        $now = Carbon::now('Asia/Jakarta');
         switch ($period) {
             case 'week':
                 $periodLabel = '7 Hari Terakhir';
                 // Hari ini + 6 hari sebelumnya = 7 hari penuh tanpa tumpang tindih dengan periode lalu
-                $startDate = $now->copy()->subDays(6)->startOfDay();
-                $prevStartDate = $now->copy()->subDays(13)->startOfDay();
-                $prevEndDate = $now->copy()->subDays(7)->endOfDay();
+                $startDate = $now->copy()->subDays(6)->startOfDay()->utc();
+                $prevStartDate = $now->copy()->subDays(13)->startOfDay()->utc();
+                $prevEndDate = $now->copy()->subDays(7)->endOfDay()->utc();
                 break;
             case 'month':
                 $periodLabel = 'Bulan Ini';
-                $startDate = $now->copy()->startOfMonth();
-                $prevStartDate = $now->copy()->subMonth()->startOfMonth();
-                $prevEndDate = $now->copy()->subMonth()->endOfMonth();
+                $startDate = $now->copy()->startOfMonth()->utc();
+                $prevStartDate = $now->copy()->subMonthNoOverflow()->startOfMonth()->utc();
+                $prevEndDate = $now->copy()->subMonthNoOverflow()->endOfMonth()->utc();
                 break;
             case 'today':
             default:
                 $period = 'today';
                 $periodLabel = 'Hari Ini';
-                $startDate = $now->copy()->startOfDay();
-                $prevStartDate = $now->copy()->subDay()->startOfDay();
-                $prevEndDate = $now->copy()->subDay()->endOfDay();
+                $startDate = $now->copy()->startOfDay()->utc();
+                $prevStartDate = $now->copy()->subDay()->startOfDay()->utc();
+                $prevEndDate = $now->copy()->subDay()->endOfDay()->utc();
                 break;
         }
 
@@ -115,7 +115,7 @@ class OverviewController extends Controller
             'success' => true,
             'data' => $this->getMontirData(),
             'active_orders' => $this->getActiveEmergencyOrders(),
-            'updated_at' => Carbon::now()->format('H:i:s'),
+            'updated_at' => Carbon::now('Asia/Jakarta')->format('H:i:s'),
         ]);
     }
 

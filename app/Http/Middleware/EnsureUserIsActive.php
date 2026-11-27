@@ -18,12 +18,14 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user && $user->is_active === false) {
-            $isCommissionOverdueProfileRead = $user->role === 'mitra'
+            $isCommissionOverdueAllowed = $user->role === 'mitra'
                 && $user->suspend_reason === 'Tunggakan komisi bulanan'
-                && $request->isMethod('get')
-                && $request->is('api/profile');
+                && (
+                    ($request->isMethod('get') && $request->is('api/profile'))
+                    || ($request->isMethod('patch') && $request->is('api/fcm-token'))
+                );
 
-            if ($isCommissionOverdueProfileRead) {
+            if ($isCommissionOverdueAllowed) {
                 return $next($request);
             }
 
