@@ -32,12 +32,17 @@
             --color-amber-bg: #FFFBEB;
         }
 
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background-color: var(--color-neutral-50);
             color: var(--color-navy);
             min-height: 100vh;
             margin: 0;
+            overflow-x: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -49,7 +54,7 @@
             border-radius: 20px;
             box-shadow: 0 18px 40px -12px rgba(11, 27, 51, 0.08), 0 8px 16px -8px rgba(11, 27, 51, 0.04);
             width: 100%;
-            max-width: 920px;
+            max-width: 900px;
             overflow: hidden;
             display: grid;
             grid-template-columns: 1.05fr 1fr;
@@ -57,11 +62,11 @@
 
         .login-visual-panel {
             background: linear-gradient(160deg, #0B1B33 0%, #142B52 100%);
-            padding: 36px;
+            padding: 28px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 24px;
+            gap: 18px;
             color: #FFFFFF;
         }
 
@@ -69,12 +74,14 @@
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 16px;
-            padding: 12px;
+            padding: 10px;
             overflow: hidden;
         }
 
         .login-visual-frame img {
             width: 100%;
+            max-height: 270px;
+            aspect-ratio: 4 / 3;
             height: auto;
             display: block;
             border-radius: 10px;
@@ -82,7 +89,7 @@
         }
 
         .login-form-panel {
-            padding: 40px;
+            padding: 32px 36px;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -224,7 +231,7 @@
     </style>
 </head>
 <body>
-    <div style="min-width: 100vw; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+    <div style="width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
         <div class="login-split-card">
             <div class="login-visual-panel">
                 <div class="login-visual-frame">

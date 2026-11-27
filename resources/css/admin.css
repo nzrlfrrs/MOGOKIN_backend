@@ -5,6 +5,7 @@
     --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --color-navy: #0B1B33;
+    --color-navy-hover: #071223;
     --color-brand-red: #E11D2E;
     --color-neutral-0: #FFFFFF;
     --color-neutral-50: #F8FAFC;
@@ -163,11 +164,13 @@
 .admin-main {
     margin-left: 240px;
     flex-grow: 1;
+    min-width: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     background-color: var(--color-neutral-50);
     width: calc(100% - 240px);
+    overflow-x: clip;
     transition: margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1), width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -189,6 +192,7 @@
     flex-grow: 1;
     max-width: 1440px;
     width: 100%;
+    box-sizing: border-box;
     margin: 0 auto;
     animation: adminContentFadeIn 0.18s ease-out;
 }
