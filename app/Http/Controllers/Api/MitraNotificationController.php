@@ -145,14 +145,24 @@ class MitraNotificationController extends Controller
                     $q->where('status', 'mencari_montir')
                         ->where('status_at', '>=', now()->subMinutes(60));
                 })
-                ->with(['activeStatusLog', 'user:id,name'])
+                ->with([
+                    'activeStatusLog',
+                    'user:id,name',
+                    'preferredMitra:id,is_active,is_online',
+                    'preferredMitra.latestVerification',
+                ])
                 ->latest('id')
                 ->take(10)
                 ->get()
                 ->reject(function ($order) use ($user) {
                     $declinedIds = Cache::get("order_declined_mitras_{$order->id}", []);
 
-                    return in_array($user->id, $declinedIds, true);
+                    if (in_array($user->id, $declinedIds, true)) {
+                        return true;
+                    }
+
+                    return $order->isPreferredMitraExclusiveActive($declinedIds)
+                        && (int) $order->preferred_mitra_id !== (int) $user->id;
                 });
 
             foreach ($incomingOrders as $order) {
