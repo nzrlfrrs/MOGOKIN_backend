@@ -101,6 +101,7 @@ function statusPillMeta(status) {
 function paymentStatusMeta(payment) {
     if (!payment) return null;
     if (payment.payment_status === 'paid') return { label: 'Lunas', variant: 'success' };
+    if (payment.payment_status === 'pending_confirmation') return { label: 'Menunggu Konfirmasi', variant: 'info' };
     if (payment.payment_status === 'failed') return { label: 'Gagal', variant: 'danger' };
     return { label: 'Menunggu', variant: 'warning' };
 }

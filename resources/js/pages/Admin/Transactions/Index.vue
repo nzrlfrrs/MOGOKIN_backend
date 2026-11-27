@@ -124,6 +124,7 @@ function formatRupiah(value) {
 
 function statusMeta(status) {
     if (status === 'paid') return { label: 'Lunas', variant: 'success' };
+    if (status === 'pending_confirmation') return { label: 'Menunggu Konfirmasi', variant: 'info' };
     if (status === 'failed') return { label: 'Gagal', variant: 'danger' };
     return { label: 'Menunggu', variant: 'warning' };
 }
@@ -149,6 +150,7 @@ function statusMeta(status) {
                         <select id="status" v-model="form.status" class="admin-input">
                             <option value="">Semua Status</option>
                             <option value="paid">Lunas</option>
+                            <option value="pending_confirmation">Menunggu Konfirmasi</option>
                             <option value="pending">Menunggu</option>
                             <option value="failed">Gagal</option>
                         </select>
