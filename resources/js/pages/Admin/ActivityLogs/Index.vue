@@ -1,8 +1,9 @@
 <script setup>
-import { ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { ref, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
+import Pagination from '../../../components/admin/Pagination.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
 
@@ -19,15 +20,32 @@ const dateTo = ref(props.filters.date_to ?? '');
 const search = ref(props.filters.search ?? '');
 const isLoading = ref(false);
 
+watch(
+    () => props.filters,
+    (next) => {
+        selectedAction.value = next?.action ?? '';
+        dateFrom.value = next?.date_from ?? '';
+        dateTo.value = next?.date_to ?? '';
+        search.value = next?.search ?? '';
+    },
+    { deep: true }
+);
+
 function variantForAction(action) {
-    if (action === 'verification.approved' || action === 'user.activated') return 'success';
-    if (action === 'verification.rejected' || action === 'user.suspended' || action === 'user.deleted') return 'danger';
+    if (action === 'verification.approved' || action === 'user.activated' || action === 'commission.approved') return 'success';
+    if (action === 'verification.rejected' || action === 'user.suspended' || action === 'user.deleted' || action === 'commission.rejected') return 'danger';
     return 'info';
 }
 
 function formatDetail(metadata) {
     if (!metadata || typeof metadata !== 'object') return '-';
     if (metadata.reason) return metadata.reason;
+    if (metadata.generated !== undefined || metadata.overdue !== undefined) {
+        return `Periode ${metadata.period || '-'}: ${metadata.generated ?? 0} rekap, ${metadata.overdue ?? 0} overdue`;
+    }
+    if (metadata.commission_amount !== undefined) {
+        return `Komisi Rp ${Number(metadata.commission_amount).toLocaleString('id-ID')}`;
+    }
     if (metadata.workshop_name) return `Bengkel: ${metadata.workshop_name}`;
     if (metadata.role) return `Peran: ${metadata.role}`;
     return '-';
@@ -201,32 +219,13 @@ const hasActiveFilters = () =>
                     </table>
                 </div>
 
-                <div
+                <Pagination
                     v-if="logs.links && logs.links.length > 3"
-                    style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 12px;"
-                >
-                    <span style="font-size: 13px; color: var(--color-neutral-500);">
-                        Menampilkan {{ logs.from ?? 0 }}–{{ logs.to ?? 0 }} dari {{ logs.total ?? 0 }} catatan
-                    </span>
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <template v-for="(link, idx) in logs.links" :key="idx">
-                            <Link
-                                v-if="link.url"
-                                :href="link.url"
-                                preserve-scroll
-                                class="btn btn-subtle"
-                                :style="link.active ? 'background: var(--color-navy); color: #fff; border-color: var(--color-navy);' : ''"
-                                v-html="link.label"
-                            />
-                            <span
-                                v-else
-                                class="btn btn-subtle"
-                                style="opacity: 0.45; pointer-events: none;"
-                                v-html="link.label"
-                            />
-                        </template>
-                    </div>
-                </div>
+                    :links="logs.links"
+                    :from="logs.from"
+                    :to="logs.to"
+                    :total="logs.total"
+                />
             </section>
         </div>
     </AdminLayout>

@@ -72,7 +72,7 @@ class MitraOrderController extends Controller
             ->with([
                 'user:id,name,phone',
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
                 'serviceItems',
                 'activeStatusLog',
                 'statusLogs',
@@ -285,7 +285,7 @@ class MitraOrderController extends Controller
         $accepted->load([
             'user:id,name,phone',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
             'activeStatusLog',
         ]);
 
@@ -304,11 +304,8 @@ class MitraOrderController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role !== 'mitra') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akses ditolak. Endpoint ini hanya untuk mitra.',
-            ], 403);
+        if ($denied = $this->authorizeVerifiedActiveMitra($user)) {
+            return $denied;
         }
 
         $validated = $request->validate([
@@ -318,6 +315,8 @@ class MitraOrderController extends Controller
         $order = ServiceRequest::with([
             'user:id,name,phone',
             'vehicle',
+            'preferredMitra:id,is_active,is_online',
+            'preferredMitra.latestVerification',
             'activeStatusLog',
         ])->findOrFail($id);
 
@@ -332,6 +331,18 @@ class MitraOrderController extends Controller
             ], 409);
         }
 
+        $cacheKey = "order_declined_mitras_{$order->id}";
+        $declinedIds = Cache::get($cacheKey, []);
+        if (
+            $order->isPreferredMitraExclusiveActive($declinedIds) &&
+            (int) $order->preferred_mitra_id !== (int) $user->id
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan ini sedang diprioritaskan untuk bengkel pilihan pelanggan.',
+            ], 403);
+        }
+
         $reason = $validated['reason'] ?? null;
         $note = "Ditolak mitra {$user->name}";
         if ($reason !== null && $reason !== '') {
@@ -340,8 +351,6 @@ class MitraOrderController extends Controller
         $order->activeStatusLog->update(['notes' => $note]);
 
         // ponytail: daftar penolak disimpan di cache 24 jam (pindah ke tabel order_declines jika perlu multi-node non-shared cache)
-        $cacheKey = "order_declined_mitras_{$order->id}";
-        $declinedIds = Cache::get($cacheKey, []);
         if (!in_array($user->id, $declinedIds, true)) {
             $declinedIds[] = $user->id;
             Cache::put($cacheKey, $declinedIds, now()->addHours(24));
@@ -520,55 +529,64 @@ class MitraOrderController extends Controller
             $extension = $file->extension() ?: 'jpg';
             $fileName = "inspection_{$id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
             $uploadedPhotoPath = $file->storeAs('inspection_photos', $fileName, 'public');
-        } elseif (is_string($request->inspection_photo)) {
-            $uploadedPhotoPath = $request->inspection_photo;
         }
 
-        $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPath, $callFee, $serviceFee, $totalAmount, $itemsData) {
-            $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
+        try {
+            $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPath, $callFee, $serviceFee, $totalAmount, $itemsData) {
+                $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedOrder->mitra_id !== $user->id) {
-                return ['error' => 'Anda tidak memiliki hak akses untuk menginput inspeksi pesanan ini.', 'status' => 403];
+                if ($lockedOrder->mitra_id !== $user->id) {
+                    return ['error' => 'Anda tidak memiliki hak akses untuk menginput inspeksi pesanan ini.', 'status' => 403];
+                }
+
+                $activeLog = ServiceStatusLog::where('service_request_id', $lockedOrder->id)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($activeLog?->status !== 'inspeksi') {
+                    return ['error' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.', 'status' => 422];
+                }
+
+                $lockedOrder->update([
+                    'diagnosis' => $request->diagnosis,
+                    'inspection_photo' => $uploadedPhotoPath ?? $lockedOrder->inspection_photo,
+                    'call_fee' => $callFee,
+                    'service_fee' => $serviceFee,
+                    'total_amount' => $totalAmount,
+                ]);
+
+                $lockedOrder->serviceItems()->delete();
+                foreach ($itemsData as $item) {
+                    $lockedOrder->serviceItems()->create($item);
+                }
+
+                ServiceStatusLog::where('service_request_id', $lockedOrder->id)
+                    ->where('is_active', true)
+                    ->update(['is_active' => false]);
+
+                ServiceStatusLog::create([
+                    'service_request_id' => $lockedOrder->id,
+                    'status' => 'menunggu_pembayaran',
+                    'is_active' => true,
+                    'status_at' => now(),
+                    'notes' => 'Inspeksi selesai dilakukan. Nota rincian biaya telah diterbitkan, menunggu pembayaran pelanggan.',
+                ]);
+
+                return ['order' => $lockedOrder];
+            });
+        } catch (\Throwable $e) {
+            if ($uploadedPhotoPath) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPath);
             }
-
-            $activeLog = ServiceStatusLog::where('service_request_id', $lockedOrder->id)
-                ->where('is_active', true)
-                ->lockForUpdate()
-                ->first();
-
-            if ($activeLog?->status !== 'inspeksi') {
-                return ['error' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.', 'status' => 422];
-            }
-
-            $lockedOrder->update([
-                'diagnosis' => $request->diagnosis,
-                'inspection_photo' => $uploadedPhotoPath ?? $lockedOrder->inspection_photo,
-                'call_fee' => $callFee,
-                'service_fee' => $serviceFee,
-                'total_amount' => $totalAmount,
-            ]);
-
-            $lockedOrder->serviceItems()->delete();
-            foreach ($itemsData as $item) {
-                $lockedOrder->serviceItems()->create($item);
-            }
-
-            ServiceStatusLog::where('service_request_id', $lockedOrder->id)
-                ->where('is_active', true)
-                ->update(['is_active' => false]);
-
-            ServiceStatusLog::create([
-                'service_request_id' => $lockedOrder->id,
-                'status' => 'menunggu_pembayaran',
-                'is_active' => true,
-                'status_at' => now(),
-                'notes' => 'Inspeksi selesai dilakukan. Nota rincian biaya telah diterbitkan, menunggu pembayaran pelanggan.',
-            ]);
-
-            return ['order' => $lockedOrder];
-        });
+            throw $e;
+        }
 
         if (isset($result['error'])) {
+            if ($uploadedPhotoPath) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPath);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => $result['error'],

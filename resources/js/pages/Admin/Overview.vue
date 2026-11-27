@@ -161,6 +161,10 @@ function buildOrderPopup(order) {
         linkEl.style.fontWeight = '700';
         linkEl.style.color = '#E11D2E';
         linkEl.style.textDecoration = 'none';
+        linkEl.addEventListener('click', (event) => {
+            event.preventDefault();
+            router.visit(detailUrl);
+        });
         footer.appendChild(linkEl);
         container.appendChild(footer);
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminActivityLog;
 use App\Models\MitraCommissionInvoice;
 use App\Services\CommissionBillingService;
 use App\Services\FcmService;
@@ -65,7 +66,7 @@ class CommissionController extends Controller
                 'status' => $inv->status,
                 'status_label' => $inv->statusLabel(),
                 'has_payment_proof' => ! empty($inv->payment_proof),
-                'proof_url' => ! empty($inv->payment_proof) ? route('admin.komisi.proof', $inv->id) : null,
+                'proof_url' => ! empty($inv->payment_proof) ? route('admin.komisi.proof', $inv->id, false) : null,
                 'proof_uploaded_at' => $inv->proof_uploaded_at?->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i'),
                 'paid_at' => $inv->paid_at?->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i'),
                 'rejection_note' => $inv->rejection_note,
@@ -118,23 +119,51 @@ class CommissionController extends Controller
             'period_month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
         ]);
 
-        $generated = $this->billingService->generateForMonth($validated['period_month'] ?? null);
+        $period = $validated['period_month'] ?? null;
+        $generated = $this->billingService->generateForMonth($period);
         $overdue = $this->billingService->enforceOverdue();
 
-        return redirect()->route('admin.komisi.index')
+        AdminActivityLog::record(
+            'commission.generated',
+            'commission_invoice',
+            null,
+            $period ? "Rekap Komisi {$period}" : 'Rekap Komisi Bulan Lalu',
+            [
+                'period' => $period ?? now('Asia/Jakarta')->subMonthNoOverflow()->format('Y-m'),
+                'generated' => $generated,
+                'overdue' => $overdue,
+            ],
+            $request,
+        );
+
+        return redirect()->back(fallback: route('admin.komisi.index'))
             ->with('success', "Rekap selesai: {$generated} tagihan dibuat/diperbarui, {$overdue} tagihan ditandai menunggak.");
     }
 
-    public function approve(int $id)
+    public function approve(Request $request, int $id)
     {
         $invoice = MitraCommissionInvoice::with('mitra')->findOrFail($id);
 
         if ($invoice->status === MitraCommissionInvoice::STATUS_PAID) {
-            return redirect()->route('admin.komisi.index')
+            return redirect()->back(fallback: route('admin.komisi.index'))
                 ->with('error', 'Tagihan komisi ini sudah berstatus lunas.');
         }
 
         $updated = $this->billingService->approvePayment($invoice, (int) Auth::id());
+
+        $mitraLabel = $updated->mitra?->workshop_name ?: ($updated->mitra?->name ?? 'Mitra');
+        AdminActivityLog::record(
+            'commission.approved',
+            'commission_invoice',
+            $updated->id,
+            "{$mitraLabel} ({$updated->periodLabel()})",
+            [
+                'period' => $updated->period_month,
+                'commission_amount' => (float) $updated->commission_amount,
+                'mitra_id' => $updated->mitra_id,
+            ],
+            $request,
+        );
 
         if ($updated->mitra) {
             $this->fcmService->sendToUser(
@@ -148,7 +177,7 @@ class CommissionController extends Controller
             );
         }
 
-        return redirect()->route('admin.komisi.index')
+        return redirect()->back(fallback: route('admin.komisi.index'))
             ->with('success', "Tagihan komisi {$updated->periodLabel()} berhasil ditandai Lunas dan akun mitra diaktifkan kembali.");
     }
 
@@ -164,11 +193,25 @@ class CommissionController extends Controller
         $invoice = MitraCommissionInvoice::with('mitra')->findOrFail($id);
 
         if ($invoice->status === MitraCommissionInvoice::STATUS_PAID) {
-            return redirect()->route('admin.komisi.index')
+            return redirect()->back(fallback: route('admin.komisi.index'))
                 ->with('error', 'Tagihan yang sudah lunas tidak dapat ditolak.');
         }
 
         $updated = $this->billingService->rejectPayment($invoice, $validated['rejection_note']);
+
+        $mitraLabel = $updated->mitra?->workshop_name ?: ($updated->mitra?->name ?? 'Mitra');
+        AdminActivityLog::record(
+            'commission.rejected',
+            'commission_invoice',
+            $updated->id,
+            "{$mitraLabel} ({$updated->periodLabel()})",
+            [
+                'period' => $updated->period_month,
+                'reason' => trim($validated['rejection_note']),
+                'mitra_id' => $updated->mitra_id,
+            ],
+            $request,
+        );
 
         if ($updated->mitra) {
             $this->fcmService->sendToUser(
@@ -182,7 +225,7 @@ class CommissionController extends Controller
             );
         }
 
-        return redirect()->route('admin.komisi.index')
+        return redirect()->back(fallback: route('admin.komisi.index'))
             ->with('success', 'Bukti setor komisi ditolak dan mitra telah diberi catatan revisi.');
     }
 

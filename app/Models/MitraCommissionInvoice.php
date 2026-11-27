@@ -82,7 +82,7 @@ class MitraCommissionInvoice extends Model
         ];
 
         try {
-            $date = Carbon::createFromFormat('Y-m', $this->period_month)->startOfMonth();
+            $date = Carbon::createFromFormat('!Y-m', $this->period_month, 'Asia/Jakarta')->startOfMonth();
             return ($months[$date->month] ?? $date->format('M')) . ' ' . $date->year;
         } catch (\Throwable) {
             return $this->period_month;

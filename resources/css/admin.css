@@ -614,6 +614,70 @@
 }
 
 /* Inputs */
+.form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-neutral-500);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-navy);
+    margin: 0 0 14px 0;
+}
+
+.summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-navy);
+    background-color: var(--color-neutral-100);
+    border: 1px solid var(--color-neutral-200);
+}
+
+.summary-pill strong {
+    font-weight: 800;
+    color: var(--color-brand-red);
+}
+
+.btn-primary {
+    background-color: var(--color-navy);
+    color: #FFFFFF;
+    border-color: var(--color-navy);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--color-navy-hover);
+    border-color: var(--color-navy-hover);
+}
+
+.btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.alert {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.alert-warning {
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+}
+
 .admin-input {
     width: 100%;
     padding: 9px 14px;

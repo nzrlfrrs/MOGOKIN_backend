@@ -30,7 +30,7 @@ class ServiceRequestController extends Controller
         $query = ServiceRequest::where('user_id', $user->id)
             ->with([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
                 'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
                 'activeStatusLog',
                 'serviceItems',
@@ -96,14 +96,14 @@ class ServiceRequestController extends Controller
         $photoPath = null;
         if ($request->hasFile('problem_photo')) {
             $file = $request->file('problem_photo');
-            $fileName = "problem_{$user->id}_" . time() . '.' . $file->getClientOriginalExtension();
+            $extension = $file->extension() ?: 'jpg';
+            $fileName = "problem_{$user->id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
             $photoPath = $file->storeAs('problem_photos', $fileName, 'public');
-        } elseif (is_string($request->problem_photo)) {
-            $photoPath = $request->problem_photo;
         }
 
         // 3. Database Transaction: Cek order aktif + Batalkan pencarian lama + Generate sequence + Insert order
-        $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath, $preferredMitra) {
+        try {
+            $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath, $preferredMitra) {
             // Cegah double active order pada pengendara (termasuk multi-device)
             $ongoingOrder = ServiceRequest::where('user_id', $user->id)
                 ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
@@ -192,10 +192,19 @@ class ServiceRequestController extends Controller
                 'notes' => $initialNote,
             ]);
 
-            return ['order' => $order];
-        });
+                return ['order' => $order];
+            });
+        } catch (\Throwable $e) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            throw $e;
+        }
 
         if (isset($txResult['conflict'])) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
             $ongoingOrder = $txResult['conflict'];
 
             return response()->json([
@@ -232,7 +241,7 @@ class ServiceRequestController extends Controller
         $order = ServiceRequest::with([
             'user:id,name,phone,email',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
             'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online',
             'preferredMitra.latestVerification',
             'serviceItems',

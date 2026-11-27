@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\OtpVerificationMail;
+use App\Models\MitraCommissionInvoice;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Carbon\Carbon;
@@ -75,7 +76,7 @@ class AuthController extends Controller
             ->with([
                 'user:id,name,phone',
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
                 'serviceItems',
                 'activeStatusLog',
                 'statusLogs',
@@ -84,11 +85,28 @@ class AuthController extends Controller
             ->latest('id')
             ->first();
     }
+
+    /**
+     * Cek apakah mitra terkunci sementara khusus karena tunggakan komisi bulanan.
+     */
+    protected function isCommissionOverdueLocked(User $user): bool
+    {
+        return $user->role === 'mitra'
+            && ! $user->is_active
+            && $user->suspend_reason === MitraCommissionInvoice::OVERDUE_SUSPEND_REASON;
+    }
+
     /**
      * Registrasi pengguna baru (User atau Mitra).
      */
     public function register(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
         $passwordRules = ['required', 'string', 'min:8'];
         if ($request->has('password_confirmation')) {
             $passwordRules[] = 'confirmed';
@@ -133,9 +151,20 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $email = strtolower(trim((string) $request->email));
+        if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => [
+                    'email' => ['Email sudah terdaftar.'],
+                ],
+            ], 422);
+        }
+
         $user = User::create([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => $email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
             'phone' => $request->phone,
@@ -164,6 +193,8 @@ class AuthController extends Controller
                     'latitude' => $user->latitude,
                     'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
+                    'suspend_reason' => $user->suspend_reason,
+                    'is_commission_overdue_locked' => false,
                 ],
                 'token' => $token,
             ],
@@ -175,6 +206,12 @@ class AuthController extends Controller
      */
     public function login(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
@@ -192,7 +229,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->email));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             return response()->json([
@@ -210,8 +248,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $isCommissionOverdueLock = $user->role === 'mitra'
-            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+        $isCommissionOverdueLock = $this->isCommissionOverdueLocked($user);
 
         if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
@@ -237,6 +274,8 @@ class AuthController extends Controller
                     'latitude' => $user->latitude,
                     'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
+                    'suspend_reason' => $user->suspend_reason,
+                    'is_commission_overdue_locked' => $isCommissionOverdueLock,
                 ],
                 'token' => $token,
             ],
@@ -255,6 +294,8 @@ class AuthController extends Controller
             'phone' => $user->phone,
             'role' => $user->role,
             'is_active' => (bool) $user->is_active,
+            'suspend_reason' => $user->suspend_reason,
+            'is_commission_overdue_locked' => $this->isCommissionOverdueLocked($user),
             'profile_photo' => $user->profile_photo ?: null,
         ];
 
@@ -303,8 +344,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        $isCommissionOverdueLock = $user->role === 'mitra'
-            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+        $isCommissionOverdueLock = $this->isCommissionOverdueLocked($user);
 
         if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
@@ -328,8 +368,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        $isCommissionOverdueLock = $user->role === 'mitra'
-            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+        $isCommissionOverdueLock = $this->isCommissionOverdueLocked($user);
 
         if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
@@ -463,7 +502,7 @@ class AuthController extends Controller
         $fcmToken = $request->fcm_token;
 
         $currentToken = $user->currentAccessToken();
-        if ($currentToken instanceof \Laravel\Sanctum\PersonalAccessToken) {
+        if ($currentToken instanceof \Laravel\Sanctum\PersonalAccessToken && $currentToken->exists) {
             $currentToken->forceFill(['fcm_token' => $fcmToken])->save();
         }
 
@@ -509,6 +548,12 @@ class AuthController extends Controller
      */
     public function requestOtp(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'string', 'email'],
         ], [
@@ -524,7 +569,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->email));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user) {
             return response()->json([
@@ -543,8 +589,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $isCommissionOverdueLock = $user->role === 'mitra'
-            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+        $isCommissionOverdueLock = $this->isCommissionOverdueLocked($user);
 
         if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
@@ -553,8 +598,8 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Rate limit: 1 permintaan per 60 detik per email
-        $rateKey = 'otp_rate_' . $user->email;
+        // Rate limit: 1 permintaan per 60 detik per email (normalisasi huruf kecil)
+        $rateKey = 'otp_rate_' . $email;
         if (Cache::has($rateKey)) {
             return response()->json([
                 'success' => false,
@@ -566,7 +611,7 @@ class AuthController extends Controller
         $code = sprintf('%06d', mt_rand(100000, 999999));
 
         // Simpan di Cache selama 5 menit
-        Cache::put('otp_' . $user->email, [
+        Cache::put('otp_' . $email, [
             'code' => $code,
             'attempts' => 0,
         ], now()->addMinutes(5));
@@ -594,6 +639,12 @@ class AuthController extends Controller
      */
     public function verifyOtp(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
         if (! $request->has('code') && $request->has('otp_code')) {
             $request->merge(['code' => $request->input('otp_code')]);
         }
@@ -615,7 +666,9 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $cached = Cache::get('otp_' . $request->email);
+        $email = strtolower(trim((string) $request->email));
+        $cacheKey = 'otp_' . $email;
+        $cached = Cache::get($cacheKey);
 
         if (! $cached) {
             return response()->json([
@@ -628,9 +681,9 @@ class AuthController extends Controller
         if ((string) $cached['code'] !== trim((string) $request->code)) {
             $cached['attempts']++;
             if ($cached['attempts'] >= 5) {
-                Cache::forget('otp_' . $request->email);
+                Cache::forget($cacheKey);
             } else {
-                Cache::put('otp_' . $request->email, $cached, now()->addMinutes(5));
+                Cache::put($cacheKey, $cached, now()->addMinutes(5));
             }
 
             return response()->json([
@@ -640,9 +693,9 @@ class AuthController extends Controller
         }
 
         // Hapus kode OTP yang berhasil digunakan
-        Cache::forget('otp_' . $request->email);
+        Cache::forget($cacheKey);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user) {
             return response()->json([
@@ -658,8 +711,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $isCommissionOverdueLock = $user->role === 'mitra'
-            && $user->suspend_reason === 'Tunggakan komisi bulanan';
+        $isCommissionOverdueLock = $this->isCommissionOverdueLocked($user);
 
         if (! $user->is_active && ! $isCommissionOverdueLock) {
             return response()->json([
@@ -685,6 +737,8 @@ class AuthController extends Controller
                     'latitude' => $user->latitude,
                     'longitude' => $user->longitude,
                     'is_active' => (bool) $user->is_active,
+                    'suspend_reason' => $user->suspend_reason,
+                    'is_commission_overdue_locked' => $isCommissionOverdueLock,
                 ],
                 'token' => $token,
             ],
@@ -697,6 +751,12 @@ class AuthController extends Controller
      */
     public function forgotPassword(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'string', 'email'],
         ], [
@@ -726,7 +786,7 @@ class AuthController extends Controller
 
         RateLimiter::hit($rateKey, 15 * 60);
 
-        $user = User::where('email', $email)->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         // 200 selalu, walau email tidak terdaftar atau milik admin (jangan kirim OTP untuk admin)
         if (! $user || $user->role === 'admin') {
@@ -741,9 +801,9 @@ class AuthController extends Controller
         // Reset penghitung percobaan salah saat OTP baru diterbitkan
         RateLimiter::clear('reset_password_attempts:' . $email);
 
-        // Simpan OTP dengan purpose reset_password di database (terpisah dari OTP registrasi)
+        // Simpan OTP dengan purpose reset_password di database dengan email huruf kecil
         DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $user->email],
+            ['email' => $email],
             [
                 'token' => $code,
                 'purpose' => 'reset_password',
@@ -812,7 +872,7 @@ class AuthController extends Controller
 
         $email = strtolower(trim((string) $request->email));
 
-        $user = User::where('email', $email)->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user || $user->role === 'admin') {
             return response()->json([

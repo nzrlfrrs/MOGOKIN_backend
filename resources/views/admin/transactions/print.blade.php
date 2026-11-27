@@ -113,7 +113,21 @@
                         <td>{{ $rider?->name ?? '-' }}</td>
                         <td>{{ $mitra?->workshop_name ?: ($mitra?->name ?? '-') }}</td>
                         <td>{{ $payment->payment_method }}</td>
-                        <td>{{ $payment->payment_status }}</td>
+                        <td>
+                            @switch($payment->payment_status)
+                                @case('paid')
+                                    Lunas
+                                    @break
+                                @case('pending_confirmation')
+                                    Menunggu Konfirmasi
+                                    @break
+                                @case('failed')
+                                    Gagal
+                                    @break
+                                @default
+                                    Menunggu
+                            @endswitch
+                        </td>
                         <td class="amount">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                         <td class="amount">Rp {{ number_format((float) $payment->platform_fee, 0, ',', '.') }}</td>
                         <td class="amount">Rp {{ number_format((float) $payment->mitra_earnings, 0, ',', '.') }}</td>

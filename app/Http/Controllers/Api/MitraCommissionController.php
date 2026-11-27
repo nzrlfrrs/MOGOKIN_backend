@@ -26,7 +26,17 @@ class MitraCommissionController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $overdueCount = $invoices->where('status', MitraCommissionInvoice::STATUS_OVERDUE)->count();
+        $todayWib = \Carbon\Carbon::today('Asia/Jakarta');
+        $overdueCount = $invoices->filter(function (MitraCommissionInvoice $inv) use ($todayWib) {
+            if ($inv->status === MitraCommissionInvoice::STATUS_OVERDUE) {
+                return true;
+            }
+
+            return in_array($inv->status, [
+                MitraCommissionInvoice::STATUS_UNPAID,
+                MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+            ], true) && $inv->due_date !== null && $inv->due_date->lt($todayWib);
+        })->count();
         $totalUnpaidAmount = (float) $invoices
             ->whereIn('status', [
                 MitraCommissionInvoice::STATUS_UNPAID,
