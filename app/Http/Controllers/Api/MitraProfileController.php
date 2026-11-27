@@ -116,11 +116,21 @@ class MitraProfileController extends Controller
             }
 
             if ($dayData['is_open']) {
-                if (empty($dayData['open']) || !preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['open'])) {
+                $openValid = !empty($dayData['open'])
+                    && is_string($dayData['open'])
+                    && preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['open']);
+                $closeValid = !empty($dayData['close'])
+                    && is_string($dayData['close'])
+                    && preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['close']);
+
+                if (!$openValid) {
                     $dayErrors["operational_hours.{$day}.open"] = ["Jam buka hari {$day} harus berformat JJ:MM (contoh: 08:00)."];
                 }
-                if (empty($dayData['close']) || !preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['close'])) {
+                if (!$closeValid) {
                     $dayErrors["operational_hours.{$day}.close"] = ["Jam tutup hari {$day} harus berformat JJ:MM (contoh: 17:00)."];
+                }
+                if ($openValid && $closeValid && strcmp($dayData['close'], $dayData['open']) <= 0) {
+                    $dayErrors["operational_hours.{$day}.close"] = ["Jam tutup hari {$day} harus lebih besar dari jam buka."];
                 }
             }
         }
