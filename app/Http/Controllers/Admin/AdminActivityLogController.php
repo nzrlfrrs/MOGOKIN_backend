@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -30,13 +31,27 @@ class AdminActivityLogController extends Controller
         }
 
         if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
-            $query->whereDate('created_at', '>=', $dateFrom);
+            try {
+                $startUtc = Carbon::createFromFormat('!Y-m-d', $dateFrom, 'Asia/Jakarta')
+                    ->startOfDay()
+                    ->utc();
+                $query->where('created_at', '>=', $startUtc);
+            } catch (\Throwable) {
+                $dateFrom = '';
+            }
         } else {
             $dateFrom = '';
         }
 
         if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
-            $query->whereDate('created_at', '<=', $dateTo);
+            try {
+                $endUtc = Carbon::createFromFormat('!Y-m-d', $dateTo, 'Asia/Jakarta')
+                    ->endOfDay()
+                    ->utc();
+                $query->where('created_at', '<=', $endUtc);
+            } catch (\Throwable) {
+                $dateTo = '';
+            }
         } else {
             $dateTo = '';
         }
