@@ -191,9 +191,11 @@ class VerificationController extends Controller
                 'verified_at' => now(),
             ]);
 
-            $verification->user->update([
-                'is_active' => true,
-            ]);
+            if ($verification->user->suspend_reason === null) {
+                $verification->user->update([
+                    'is_active' => true,
+                ]);
+            }
 
             $targetLabel = trim(($verification->user->workshop_name ?: $verification->user->name) . " ({$verification->user->email})");
             AdminActivityLog::record(

@@ -72,8 +72,6 @@ class VehicleController extends Controller
         $photoPath = null;
         if ($request->hasFile('photo')) {
             $photoPath = $this->storeUploadedVehiclePhoto($request);
-        } elseif (is_string($request->photo)) {
-            $photoPath = $request->photo;
         }
 
         // Jika kendaraan ini diset sebagai primary, reset primary kendaraan lainnya
@@ -156,13 +154,9 @@ class VehicleController extends Controller
         }
 
         if ($request->hasFile('photo')) {
-            // Hapus file lama jika ada di storage publik
-            if ($vehicle->photo && Storage::disk('public')->exists($vehicle->photo)) {
-                Storage::disk('public')->delete($vehicle->photo);
-            }
+            // Hapus file lama hanya jika berada di direktori vehicles/
+            $this->deleteVehiclePhoto($vehicle->photo);
             $vehicle->photo = $this->storeUploadedVehiclePhoto($request);
-        } elseif ($request->filled('photo') && is_string($request->photo)) {
-            $vehicle->photo = $request->photo;
         }
 
         if ($request->has('name')) {
@@ -197,9 +191,7 @@ class VehicleController extends Controller
     {
         $vehicle = $request->user()->vehicles()->findOrFail($id);
 
-        if ($vehicle->photo && Storage::disk('public')->exists($vehicle->photo)) {
-            Storage::disk('public')->delete($vehicle->photo);
-        }
+        $this->deleteVehiclePhoto($vehicle->photo);
 
         $vehicle->delete();
 
@@ -210,13 +202,11 @@ class VehicleController extends Controller
     }
 
     /**
-     * Aturan validasi field photo (file gambar valid atau path string).
+     * Aturan validasi field photo (hanya berkas gambar yang diunggah, bukan path string bebas).
      */
     private function photoValidationRules(Request $request): array
     {
-        return $request->hasFile('photo')
-            ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']
-            : ['nullable', 'string', 'max:255'];
+        return ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
     }
 
     /**
@@ -225,10 +215,25 @@ class VehicleController extends Controller
     private function photoValidationMessages(): array
     {
         return [
+            'photo.file' => 'Foto kendaraan harus berupa berkas gambar yang diunggah.',
             'photo.image' => 'Foto kendaraan harus berupa gambar valid.',
             'photo.mimes' => 'Format foto kendaraan harus jpg, jpeg, png, atau webp.',
             'photo.max' => 'Ukuran foto kendaraan maksimal 5 MB.',
         ];
+    }
+
+    /**
+     * Hapus foto kendaraan secara aman hanya jika path strictly berada di folder vehicles/.
+     */
+    private function deleteVehiclePhoto(?string $path): void
+    {
+        if (! is_string($path) || preg_match('/^vehicles\/[A-Za-z0-9._-]+$/', $path) !== 1) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**
