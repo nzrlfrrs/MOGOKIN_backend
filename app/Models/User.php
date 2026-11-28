@@ -40,6 +40,7 @@ class User extends Authenticatable
         'bank_name',
         'bank_account_number',
         'bank_account_holder',
+        'qris_image',
         'operational_hours',
         'emergency_24h',
         'description',
