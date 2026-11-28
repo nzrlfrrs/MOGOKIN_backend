@@ -72,7 +72,7 @@ class MitraOrderController extends Controller
             ->with([
                 'user:id,name,phone',
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
                 'serviceItems',
                 'activeStatusLog',
                 'statusLogs',
@@ -285,7 +285,7 @@ class MitraOrderController extends Controller
         $accepted->load([
             'user:id,name,phone',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
             'activeStatusLog',
         ]);
 
