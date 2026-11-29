@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.4] - 2026-11-30
+
+### Fixed
+- Prevented deleting vehicles with existing `service_requests` history (HTTP `409`) in `VehicleController::destroy()` to protect order, payment, review, and commission records from `cascadeOnDelete()`, wrapped vehicle deletion and automatic `is_primary` promotion of the newest remaining vehicle inside `DB::transaction`, moved photo deletion after transaction commit, and added `VehicleDeleteGuardTest` (#85).
+
 ## [1.4.3] - 2026-11-29
 
 ### Added
