@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.3] - 2026-11-29
+
+### Added
+- Added static workshop QRIS image support: nullable `qris_image` column on `users`, `POST /api/mitra/qris` and `DELETE /api/mitra/qris` endpoints with safe `mitra_qris` storage cleanup, `qris_image` exposure across auth/profile/service-request API responses, and feature tests (#76).
+
+### Fixed
+- Added strict time-range validation (`close > open`) on `PUT /api/mitra/operating-hours` along with regression tests (#81).
+
 ## [1.4.2] - 2026-11-27
 
 ### Added
