@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class MitraProfileController extends Controller
@@ -116,11 +117,21 @@ class MitraProfileController extends Controller
             }
 
             if ($dayData['is_open']) {
-                if (empty($dayData['open']) || !preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['open'])) {
+                $openValid = !empty($dayData['open'])
+                    && is_string($dayData['open'])
+                    && preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['open']);
+                $closeValid = !empty($dayData['close'])
+                    && is_string($dayData['close'])
+                    && preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['close']);
+
+                if (!$openValid) {
                     $dayErrors["operational_hours.{$day}.open"] = ["Jam buka hari {$day} harus berformat JJ:MM (contoh: 08:00)."];
                 }
-                if (empty($dayData['close']) || !preg_match('/^(?:2[0-3]|[01][0-9]):[0-5][0-9]$/', $dayData['close'])) {
+                if (!$closeValid) {
                     $dayErrors["operational_hours.{$day}.close"] = ["Jam tutup hari {$day} harus berformat JJ:MM (contoh: 17:00)."];
+                }
+                if ($openValid && $closeValid && strcmp($dayData['close'], $dayData['open']) <= 0) {
+                    $dayErrors["operational_hours.{$day}.close"] = ["Jam tutup hari {$day} harus lebih besar dari jam buka."];
                 }
             }
         }
@@ -148,5 +159,117 @@ class MitraProfileController extends Controller
                 'emergency_24h' => (bool) $fresh->emergency_24h,
             ],
         ], 200);
+    }
+
+    /**
+     * POST /api/mitra/qris
+     * Unggah atau ganti gambar QRIS statis milik bengkel mitra.
+     */
+    public function uploadQris(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya mitra yang dapat mengatur gambar QRIS bengkel.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'qris_image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'qris_image.required' => 'Gambar QRIS wajib diunggah.',
+            'qris_image.file' => 'Gambar QRIS harus berupa berkas yang valid.',
+            'qris_image.image' => 'Gambar QRIS harus berupa file gambar.',
+            'qris_image.mimes' => 'Format gambar QRIS harus jpg, jpeg, png, atau webp.',
+            'qris_image.max' => 'Ukuran gambar QRIS maksimal 5 MB.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $file = $request->file('qris_image');
+        $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'png');
+        $fileName = "qris_{$user->id}_" . time() . '_' . bin2hex(random_bytes(4)) . ".{$extension}";
+        $newPath = $file->storeAs('mitra_qris', $fileName, 'public');
+
+        $oldPath = $user->qris_image;
+
+        try {
+            $user->update(['qris_image' => $newPath]);
+        } catch (\Throwable $e) {
+            $this->deleteManagedQrisFile($newPath);
+            throw $e;
+        }
+
+        if ($oldPath && $oldPath !== $newPath) {
+            $this->deleteManagedQrisFile($oldPath);
+        }
+
+        $fresh = $user->fresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gambar QRIS berhasil disimpan.',
+            'data' => [
+                'qris_image' => $fresh->qris_image,
+            ],
+        ], 200);
+    }
+
+    /**
+     * DELETE /api/mitra/qris
+     * Hapus gambar QRIS statis milik bengkel mitra.
+     */
+    public function deleteQris(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya mitra yang dapat menghapus gambar QRIS bengkel.',
+            ], 403);
+        }
+
+        $oldPath = $user->qris_image;
+        $user->update(['qris_image' => null]);
+        $this->deleteManagedQrisFile($oldPath);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gambar QRIS berhasil dihapus.',
+            'data' => [
+                'qris_image' => null,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Hapus file lama di disk public hanya bila berada di bawah prefix `mitra_qris/`
+     * dan tidak mengandung traversal path (`..`) demi keamanan penyimpanan.
+     */
+    protected function deleteManagedQrisFile(?string $path): void
+    {
+        if (! is_string($path)) {
+            return;
+        }
+
+        $normalized = ltrim(str_replace('\\', '/', trim($path)), '/');
+        if (
+            $normalized === ''
+            || ! str_starts_with($normalized, 'mitra_qris/')
+            || str_contains($normalized, '..')
+        ) {
+            return;
+        }
+
+        Storage::disk('public')->delete($normalized);
     }
 }

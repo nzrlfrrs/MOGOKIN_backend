@@ -30,7 +30,7 @@ class ServiceRequestController extends Controller
         $query = ServiceRequest::where('user_id', $user->id)
             ->with([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
                 'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
                 'activeStatusLog',
                 'serviceItems',
@@ -241,7 +241,7 @@ class ServiceRequestController extends Controller
         $order = ServiceRequest::with([
             'user:id,name,phone,email',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
             'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online',
             'preferredMitra.latestVerification',
             'serviceItems',
