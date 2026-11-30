@@ -328,4 +328,48 @@ class AdminUserSuspensionTest extends TestCase
 
         $this->assertGuest('web');
     }
+
+    public function test_user_management_uses_two_statuses_active_and_suspended(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $legacyInactive = User::factory()->create([
+            'role' => 'user',
+            'is_active' => false,
+            'suspend_reason' => null,
+        ]);
+        $suspendedWithReason = User::factory()->create([
+            'role' => 'user',
+            'is_active' => false,
+            'suspend_reason' => 'Pelanggaran tarif atau perilaku',
+        ]);
+
+        // Filter status=suspended menampilkan semua akun is_active=false (termasuk data lama tanpa suspend_reason)
+        $this->actingAs($admin, 'web')
+            ->get(route('admin.users.index', ['status' => 'suspended']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->missing('counts.inactive')
+                ->where('counts.suspended', User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count())
+                ->where('users.data', fn ($rows) => collect($rows)->pluck('id')->contains($legacyInactive->id)
+                    && collect($rows)->pluck('id')->contains($suspendedWithReason->id))
+            );
+
+        // Filter status=1 hanya menampilkan akun aktif
+        $this->actingAs($admin, 'web')
+            ->get(route('admin.users.index', ['status' => '1']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->where('users.data', fn ($rows) => collect($rows)->every(fn ($row) => $row['is_active'] === true))
+            );
+
+        // Pastikan SPA hanya merender 2 status (Aktif & Suspended) tanpa opsi Nonaktif / Akun Dinonaktifkan
+        $indexVue = file_get_contents(resource_path('js/pages/Admin/Users/Index.vue'));
+        $showVue = file_get_contents(resource_path('js/pages/Admin/Users/Show.vue'));
+        $this->assertStringNotContainsString('Akun Dinonaktifkan', $indexVue);
+        $this->assertStringNotContainsString('>Nonaktif<', $indexVue);
+        $this->assertStringNotContainsString("'Nonaktif'", $indexVue);
+        $this->assertStringNotContainsString("'Nonaktif'", $showVue);
+    }
 }
