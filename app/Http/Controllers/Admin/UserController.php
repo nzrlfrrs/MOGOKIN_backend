@@ -37,14 +37,12 @@ class UserController extends Controller
             $query->where('role', $role);
         }
 
-        // Filter berdasarkan status keaktifan
+        // Filter berdasarkan status keaktifan (hanya 2 status: Aktif & Suspended)
         if ($status !== '' && in_array($status, ['1', '0', 'active', 'inactive', 'suspended'], true)) {
             if (in_array($status, ['1', 'active'], true)) {
                 $query->where('is_active', true);
-            } elseif (in_array($status, ['0', 'inactive'], true)) {
-                $query->where('is_active', false)->whereNull('suspend_reason');
-            } elseif ($status === 'suspended') {
-                $query->where('is_active', false)->whereNotNull('suspend_reason');
+            } else {
+                $query->where('is_active', false);
             }
         }
 
@@ -76,8 +74,8 @@ class UserController extends Controller
             'all' => User::whereIn('role', ['user', 'mitra'])->count(),
             'user' => User::where('role', 'user')->count(),
             'mitra' => User::where('role', 'mitra')->count(),
-            'inactive' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNull('suspend_reason')->count(),
-            'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count(),
+            'active' => User::whereIn('role', ['user', 'mitra'])->where('is_active', true)->count(),
+            'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count(),
         ];
 
         return Inertia::render('Admin/Users/Index', [
