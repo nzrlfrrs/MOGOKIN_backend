@@ -90,6 +90,16 @@ class ServiceRequestController extends Controller
                     ],
                 ], 422);
             }
+
+            if (! $preferredMitra->is_online) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bengkel mitra yang dipilih sedang offline. Pilih bengkel lain atau cari montir terdekat.',
+                    'errors' => [
+                        'preferred_mitra_id' => ['Bengkel mitra yang dipilih sedang offline.'],
+                    ],
+                ], 422);
+            }
         }
 
         // 2. Simpan foto kendala (opsional)
@@ -383,11 +393,11 @@ class ServiceRequestController extends Controller
             $uploadedProofPath = $file->storeAs('payment_proofs', $fileName, 'public');
         }
 
-        $result = DB::transaction(function () use ($id, $user, $method, $requiresConfirmation, $uploadedProofPath) {
-            // Kunci baris order dengan lockForUpdate untuk mencegah race condition double-submit paralel
-            $order = ServiceRequest::with(['activeStatusLog', 'payment'])
-                ->lockForUpdate()
-                ->findOrFail($id);
+        try {
+            $result = DB::transaction(function () use ($id, $user, $method, $requiresConfirmation, $uploadedProofPath) {
+                $order = ServiceRequest::with(['activeStatusLog', 'payment', 'mitra'])
+                    ->lockForUpdate()
+                    ->findOrFail($id);
 
             // Otorisasi: hanya pemilik pesanan (pelanggan) yang berhak bayar
             if ($order->user_id !== $user->id) {
@@ -434,13 +444,32 @@ class ServiceRequestController extends Controller
                 ];
             }
 
-            // Validasi: Total tagihan harus > 0
             if ((float) $order->total_amount <= 0) {
                 return [
                     'status' => 422,
                     'response' => [
                         'success' => false,
                         'message' => 'Total tagihan belum ditentukan atau bernilai 0.',
+                    ],
+                ];
+            }
+
+            if ($method === 'qris' && trim((string) ($order->mitra?->qris_image ?? '')) === '') {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'QRIS bengkel belum tersedia. Silakan pilih metode pembayaran lain.',
+                    ],
+                ];
+            }
+
+            if ($method === 'transfer_bank' && trim((string) ($order->mitra?->bank_account_number ?? '')) === '') {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Nomor rekening bengkel belum tersedia. Silakan pilih metode pembayaran lain.',
                     ],
                 ];
             }
@@ -493,7 +522,13 @@ class ServiceRequestController extends Controller
                     'data' => $paymentRecord,
                 ],
             ];
-        });
+            });
+        } catch (\Throwable $e) {
+            if ($uploadedProofPath) {
+                Storage::disk('public')->delete($uploadedProofPath);
+            }
+            throw $e;
+        }
 
         if ($result['status'] >= 400 && $uploadedProofPath) {
             Storage::disk('public')->delete($uploadedProofPath);
