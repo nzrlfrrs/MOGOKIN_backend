@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\OrderMessage;
 use App\Models\ServiceRequest;
+use App\Services\FcmService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class MessageController extends Controller
 {
@@ -172,6 +174,33 @@ class MessageController extends Controller
         ]);
 
         $message->load('sender:id,name,role,workshop_name,profile_photo');
+
+        try {
+            $order->loadMissing(['user', 'mitra']);
+            $recipient = $user->id === $order->user_id ? $order->mitra : $order->user;
+            if ($recipient) {
+                $senderName = $user->role === 'mitra'
+                    ? ($user->workshop_name ?: $user->name)
+                    : $user->name;
+                $preview = mb_strimwidth(trim($message->body), 0, 120, '...');
+
+                app(FcmService::class)->sendToUser(
+                    $recipient,
+                    "Pesan Baru dari {$senderName}",
+                    $preview,
+                    [
+                        'type' => 'chat_message',
+                        'service_request_id' => (string) $order->id,
+                        'service_code' => (string) ($order->service_code ?? ''),
+                        'sender_name' => (string) $senderName,
+                        'message_preview' => $preview,
+                        'channel_id' => FcmService::CHANNEL_CHAT,
+                    ]
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim notifikasi FCM chat order [{$order->id}]: ".$e->getMessage());
+        }
 
         return response()->json([
             'success' => true,

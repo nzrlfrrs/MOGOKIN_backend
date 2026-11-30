@@ -232,10 +232,10 @@ class AdminMetricsAndTimezoneFixTest extends TestCase
                 ->where('user.reviews_count', $expectedMitraReviewCount)
             );
 
-        $beforeInactive = User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNull('suspend_reason')->count();
-        $beforeSuspended = User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count();
+        $beforeActive = User::whereIn('role', ['user', 'mitra'])->where('is_active', true)->count();
+        $beforeSuspended = User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count();
 
-        // counts.inactive hanya menghitung non-suspended (whereNull('suspend_reason')) agar cocok dengan status=0
+        // Status akun disederhanakan menjadi 2 (Aktif & Suspended): seluruh akun is_active=false masuk counts.suspended
         $customer->update([
             'is_active' => false,
             'suspend_reason' => 'Pelanggaran tarif atau perilaku',
@@ -246,7 +246,8 @@ class AdminMetricsAndTimezoneFixTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Users/Index')
-                ->where('counts.inactive', $beforeInactive)
+                ->missing('counts.inactive')
+                ->where('counts.active', $beforeActive - 1)
                 ->where('counts.suspended', $beforeSuspended + 1)
             );
     }

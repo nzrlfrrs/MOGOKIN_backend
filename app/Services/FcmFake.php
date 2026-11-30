@@ -10,7 +10,7 @@ class FcmFake extends FcmService
     /**
      * Daftar rekaman notifikasi yang berhasil dikirim selama testing.
      *
-     * @var list<array{user: User, title: string, body: string, data: array}>
+     * @var list<array{user: User, title: string, body: string, data: array, data_only: bool}>
      */
     public array $sent = [];
 
@@ -21,9 +21,40 @@ class FcmFake extends FcmService
             'title' => $title,
             'body' => $body,
             'data' => $data,
+            'data_only' => false,
         ];
 
         return true;
+    }
+
+    public function sendDataOnlyToUser(User $user, array $data): bool
+    {
+        $this->sent[] = [
+            'user' => $user,
+            'title' => (string) ($data['title'] ?? ''),
+            'body' => (string) ($data['body'] ?? ''),
+            'data' => $data,
+            'data_only' => true,
+        ];
+
+        return true;
+    }
+
+    /**
+     * Pastikan pesan FCM data-only dikirim ke user tertentu.
+     */
+    public function assertDataOnlySentTo(User $user, ?callable $callback = null): void
+    {
+        $matches = array_values(array_filter(
+            $this->sent,
+            fn ($item) => $item['user']->id === $user->id && ($item['data_only'] ?? false) === true
+        ));
+        PHPUnit::assertNotEmpty($matches, "Tidak ada notifikasi FCM data-only yang dikirim ke user ID {$user->id}.");
+
+        if ($callback) {
+            $filtered = array_filter($matches, fn ($item) => $callback($item['data']));
+            PHPUnit::assertNotEmpty($filtered, "Notifikasi FCM data-only yang dikirim ke user ID {$user->id} tidak cocok dengan kriteria callback.");
+        }
     }
 
     /**
