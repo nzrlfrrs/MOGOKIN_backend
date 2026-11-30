@@ -548,6 +548,7 @@ class FcmNotificationTest extends TestCase
         Storage::fake('public');
         $fake = FcmService::fake();
 
+        $this->mitra->update(['qris_image' => 'qris/mitra-test.png']);
         $this->serviceRequest->update(['total_amount' => 50000]);
         ServiceStatusLog::create([
             'service_request_id' => $this->serviceRequest->id,
