@@ -558,10 +558,14 @@ class FcmNotificationTest extends TestCase
         ]);
         $fake->sent = [];
 
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        );
+
         $response = $this->actingAs($this->rider, 'sanctum')
             ->post("/api/service-requests/{$this->serviceRequest->id}/payment", [
                 'payment_method' => 'qris',
-                'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+                'payment_proof' => UploadedFile::fake()->createWithContent('bukti.png', $pngBytes),
             ]);
 
         $response->assertStatus(201);
@@ -677,5 +681,128 @@ class FcmNotificationTest extends TestCase
 
         $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'account_status'
             && $d['is_active'] === 'true');
+    }
+
+    /**
+     * Issue #84: Transisi ServiceStatusLog mengirim FCM data-only berpayload progres lengkap
+     * (type=order_status_progress, title, body, service_request_id, service_code, status, workshop_name)
+     * tepat ke pemilik order, sementara notifikasi umum (sendToUser) tetap non-data-only.
+     */
+    public function test_status_transition_sends_data_only_live_order_progress_payload_with_workshop_name(): void
+    {
+        $fake = FcmService::fake();
+
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+            'notes' => 'Montir sedang menuju lokasi.',
+        ]);
+
+        $fake->assertSentCount(1);
+        $fake->assertDataOnlySentTo($this->rider, function (array $data) {
+            return ($data['type'] ?? null) === 'order_status_progress'
+                && ($data['title'] ?? null) === 'Montir Menuju Lokasi'
+                && str_contains((string) ($data['body'] ?? ''), $this->serviceRequest->service_code)
+                && ($data['service_request_id'] ?? null) === (string) $this->serviceRequest->id
+                && ($data['service_code'] ?? null) === $this->serviceRequest->service_code
+                && ($data['status'] ?? null) === 'menuju_lokasi'
+                && ($data['workshop_name'] ?? null) === 'Bengkel Sejahtera';
+        });
+        $fake->assertNotSentTo($this->mitra);
+
+        // Saat belum ada mitra (mencari_montir), workshop_name dikirim sebagai string kosong.
+        $searchingOrder = ServiceRequest::create([
+            'service_code' => 'MGK-20261130-SEARCH',
+            'user_id' => $this->rider->id,
+            'mitra_id' => null,
+            'vehicle_id' => $this->vehicle->id,
+            'problem_type' => 'aki_mati',
+            'problem_description' => 'Aki drop.',
+            'pickup_address' => 'Jl. Pandanaran',
+            'pickup_latitude' => -6.9900,
+            'pickup_longitude' => 110.4200,
+            'call_fee' => 10000,
+        ]);
+
+        $fake->sent = [];
+        ServiceStatusLog::create([
+            'service_request_id' => $searchingOrder->id,
+            'status' => 'mencari_montir',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+
+        $fake->assertDataOnlySentTo($this->rider, fn (array $data) => ($data['type'] ?? null) === 'order_status_progress'
+            && ($data['status'] ?? null) === 'mencari_montir'
+            && ($data['workshop_name'] ?? null) === ''
+            && ($data['service_code'] ?? null) === 'MGK-20261130-SEARCH');
+    }
+
+    /**
+     * Issue #84: FcmService::sendDataOnlyToUser mengirim CloudMessage tanpa blok notification
+     * dengan Android priority high, sedangkan sendToUser tetap menyertakan blok notification.
+     */
+    public function test_fcm_service_send_data_only_omits_notification_block_and_uses_android_high_priority(): void
+    {
+        config(['services.fcm.credentials' => '{"type":"service_account","project_id":"mogokin-test"}']);
+
+        $capturedPayload = null;
+        $messagingMock = Mockery::mock(Messaging::class);
+        $messagingMock->shouldReceive('send')
+            ->once()
+            ->with(Mockery::on(function ($message) use (&$capturedPayload) {
+                $capturedPayload = method_exists($message, 'jsonSerialize')
+                    ? $message->jsonSerialize()
+                    : (is_array($message) ? $message : []);
+
+                return true;
+            }))
+            ->andReturn([]);
+
+        $service = new FcmService($messagingMock);
+        $sent = $service->sendDataOnlyToUser($this->rider, [
+            'type' => 'order_status_progress',
+            'title' => 'Montir Tiba di Lokasi',
+            'body' => 'Montir sudah tiba.',
+            'service_request_id' => $this->serviceRequest->id,
+            'service_code' => $this->serviceRequest->service_code,
+            'status' => 'tiba',
+            'workshop_name' => 'Bengkel Sejahtera',
+        ]);
+
+        $this->assertTrue($sent);
+        $this->assertIsArray($capturedPayload);
+        $this->assertArrayNotHasKey('notification', $capturedPayload);
+        $this->assertSame('high', $capturedPayload['android']['priority'] ?? null);
+        $this->assertArrayNotHasKey('notification', $capturedPayload['android'] ?? []);
+        $this->assertSame('order_status_progress', $capturedPayload['data']['type'] ?? null);
+        $this->assertSame((string) $this->serviceRequest->id, $capturedPayload['data']['service_request_id'] ?? null);
+        $this->assertSame('Bengkel Sejahtera', $capturedPayload['data']['workshop_name'] ?? null);
+
+        // Pastikan notifikasi umum via sendToUser tetap membawa blok notification (non-regresi).
+        $generalPayload = null;
+        $generalMock = Mockery::mock(Messaging::class);
+        $generalMock->shouldReceive('send')
+            ->once()
+            ->with(Mockery::on(function ($message) use (&$generalPayload) {
+                $generalPayload = method_exists($message, 'jsonSerialize')
+                    ? $message->jsonSerialize()
+                    : (is_array($message) ? $message : []);
+
+                return true;
+            }))
+            ->andReturn([]);
+
+        $generalService = new FcmService($generalMock);
+        $this->assertTrue($generalService->sendToUser(
+            $this->mitra,
+            'Pesan Baru',
+            'Halo montir',
+            ['type' => 'chat_message']
+        ));
+        $this->assertArrayHasKey('notification', $generalPayload);
+        $this->assertSame('Pesan Baru', $generalPayload['notification']['title'] ?? null);
     }
 }
