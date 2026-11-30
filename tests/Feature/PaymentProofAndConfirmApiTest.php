@@ -41,6 +41,10 @@ class PaymentProofAndConfirmApiTest extends TestCase
             'longitude' => 110.4225,
             'is_active' => true,
             'is_online' => true,
+            'qris_image' => 'mitra_qris/bengkel_konfirmasi.png',
+            'bank_name' => 'Bank BRI',
+            'bank_account_number' => '1234567890',
+            'bank_account_holder' => 'Montir Bayar',
         ]);
 
         Verification::create([
