@@ -13,10 +13,7 @@ const page = usePage();
 const errors = computed(() => page.props.errors ?? {});
 const initials = computed(() => String(props.user.name ?? '').trim().slice(0, 2).toUpperCase());
 const roleLabel = computed(() => props.user.role === 'mitra' ? 'Mitra Bengkel' : 'User');
-const statusLabel = computed(() => {
-    if (props.user.is_active) return 'Aktif';
-    return props.user.suspend_reason ? 'Suspended' : 'Nonaktif';
-});
+const statusLabel = computed(() => (props.user.is_active ? 'Aktif' : 'Suspended'));
 const operationalHours = computed(() => {
     const hours = props.user.operational_hours;
     if (!hours) return '-';
@@ -63,16 +60,16 @@ function deleteUser() {
             </div>
 
             <div
-                v-if="!user.is_active && user.suspend_reason"
+                v-if="!user.is_active"
                 class="flash-alert flash-alert-danger"
                 role="status"
                 style="display: block;"
             >
                 <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px;">
-                    Akun Ini Sedang Dinonaktifkan (Suspended)
+                    Akun Ini Sedang Suspended
                 </div>
                 <div style="font-size: 13px; line-height: 1.5; font-weight: 600;">
-                    “{{ user.suspend_reason }}”
+                    “{{ user.suspend_reason || 'Akun dibekukan oleh administrator.' }}”
                 </div>
                 <div style="font-size: 11px; margin-top: 8px;">
                     Tindakan oleh: <strong>{{ user.suspended_by || 'Admin Sistem' }}</strong>

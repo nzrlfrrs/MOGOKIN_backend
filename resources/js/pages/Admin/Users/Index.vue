@@ -175,15 +175,9 @@ onUnmounted(() => {
                     accent="amber"
                 />
                 <MetricCard
-                    label="Akun Dinonaktifkan"
-                    :value="Number(counts.inactive ?? 0).toLocaleString('id-ID')"
-                    subtitle="Akses diblokir sementara"
-                    accent="red"
-                />
-                <MetricCard
                     label="Suspended"
                     :value="Number(counts.suspended ?? 0).toLocaleString('id-ID')"
-                    subtitle="Tersuspend dengan alasan"
+                    subtitle="Akses akun dibekukan"
                     accent="red"
                 />
             </div>
@@ -216,7 +210,6 @@ onUnmounted(() => {
                         <select id="user-status" v-model="status" class="admin-input">
                             <option value="">Semua Status</option>
                             <option value="1">Aktif</option>
-                            <option value="0">Nonaktif</option>
                             <option value="suspended">Suspended</option>
                         </select>
                     </div>
@@ -277,7 +270,7 @@ onUnmounted(() => {
                                     </td>
                                     <td>
                                         <StatusPill
-                                            :label="user.is_active ? 'Aktif' : (user.suspend_reason ? 'Suspended' : 'Nonaktif')"
+                                            :label="user.is_active ? 'Aktif' : 'Suspended'"
                                             :variant="user.is_active ? 'success' : 'danger'"
                                             :title="user.suspend_reason || undefined"
                                             dot
