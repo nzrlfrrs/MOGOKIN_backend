@@ -2,14 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\MitraCommissionInvoice;
+use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Verification;
+use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Kreait\Firebase\Contract\Messaging;
 use Mockery;
 use Tests\TestCase;
@@ -376,5 +381,300 @@ class FcmNotificationTest extends TestCase
         $result = $service->sendToUser($this->rider, 'Judul', 'Pesan');
 
         $this->assertFalse($result);
+    }
+
+    public function test_new_order_sends_incoming_order_fcm_to_preferred_mitra_only(): void
+    {
+        $fake = FcmService::fake();
+
+        $preferredMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => true,
+            'latitude' => -6.9900,
+            'longitude' => 110.4230,
+            'fcm_token' => 'token-preferred',
+        ]);
+        Verification::create([
+            'user_id' => $preferredMitra->id,
+            'id_card_number' => '3301012345670099',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $otherMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => true,
+            'latitude' => -6.9901,
+            'longitude' => 110.4231,
+            'fcm_token' => 'token-other',
+        ]);
+        Verification::create([
+            'user_id' => $otherMitra->id,
+            'id_card_number' => '3301012345670098',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($this->rider, 'sanctum')
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $this->vehicle->id,
+                'preferred_mitra_id' => $preferredMitra->id,
+                'problem_type' => 'ban_bocor',
+                'problem_description' => 'Ban belakang kempes',
+                'pickup_address' => 'Jl. Pandanaran No. 5, Semarang',
+                'pickup_latitude' => -6.9897,
+                'pickup_longitude' => 110.4229,
+            ]);
+
+        $response->assertStatus(201);
+
+        $fake->assertSentTo($preferredMitra, fn ($t, $b, $d) => $d['type'] === 'incoming_order'
+            && $d['channel_id'] === FcmService::CHANNEL_EMERGENCY
+            && $d['problem_type'] === 'ban_bocor');
+        $fake->assertNotSentTo($otherMitra);
+    }
+
+    public function test_broadcast_order_notifies_only_nearby_online_approved_mitras(): void
+    {
+        $fake = FcmService::fake();
+
+        $nearbyMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => true,
+            'latitude' => -6.9910,
+            'longitude' => 110.4240,
+            'fcm_token' => 'token-nearby',
+        ]);
+        Verification::create([
+            'user_id' => $nearbyMitra->id,
+            'id_card_number' => '3301012345670011',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $farMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => true,
+            'latitude' => -7.7956, // Yogyakarta (> 80 km)
+            'longitude' => 110.3695,
+            'fcm_token' => 'token-far',
+        ]);
+        Verification::create([
+            'user_id' => $farMitra->id,
+            'id_card_number' => '3301012345670012',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $offlineMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => false,
+            'latitude' => -6.9910,
+            'longitude' => 110.4240,
+            'fcm_token' => 'token-offline',
+        ]);
+        Verification::create([
+            'user_id' => $offlineMitra->id,
+            'id_card_number' => '3301012345670013',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($this->rider, 'sanctum')
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $this->vehicle->id,
+                'problem_type' => 'aki_mati',
+                'problem_description' => 'Motor tidak bisa distarter',
+                'pickup_address' => 'Simpang Lima, Semarang',
+                'pickup_latitude' => -6.9903,
+                'pickup_longitude' => 110.4229,
+            ]);
+
+        $response->assertStatus(201);
+
+        $fake->assertSentTo($nearbyMitra, fn ($t, $b, $d) => $d['type'] === 'incoming_order');
+        $fake->assertNotSentTo($farMitra);
+        $fake->assertNotSentTo($offlineMitra);
+    }
+
+    public function test_chat_messages_send_two_way_fcm_to_counterpart_only(): void
+    {
+        $fake = FcmService::fake();
+
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $fake->sent = [];
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/messages", [
+                'body' => 'Halo mas, posisi saya dekat halte ya.',
+            ])
+            ->assertStatus(201);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'chat_message'
+            && $d['channel_id'] === FcmService::CHANNEL_CHAT
+            && str_contains($b, 'dekat halte'));
+        $fake->assertNotSentTo($this->rider);
+
+        $fake->sent = [];
+
+        $this->actingAs($this->mitra, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/messages", [
+                'body' => 'Siap kak, 5 menit lagi sampai.',
+            ])
+            ->assertStatus(201);
+
+        $fake->assertSentTo($this->rider, fn ($t, $b, $d) => $d['type'] === 'chat_message'
+            && str_contains($b, '5 menit lagi'));
+        $fake->assertNotSentTo($this->mitra);
+    }
+
+    public function test_payment_submission_sends_fcm_to_mitra(): void
+    {
+        Storage::fake('public');
+        $fake = FcmService::fake();
+
+        $this->serviceRequest->update(['total_amount' => 50000]);
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $fake->sent = [];
+
+        $response = $this->actingAs($this->rider, 'sanctum')
+            ->post("/api/service-requests/{$this->serviceRequest->id}/payment", [
+                'payment_method' => 'qris',
+                'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+            ]);
+
+        $response->assertStatus(201);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'payment_submitted'
+            && $d['payment_method'] === 'qris'
+            && $d['service_request_id'] === (string) $this->serviceRequest->id);
+    }
+
+    public function test_rider_cancellation_sends_fcm_to_assigned_mitra(): void
+    {
+        $fake = FcmService::fake();
+
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $fake->sent = [];
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/cancel", [
+                'reason' => 'Motor sudah hidup kembali.',
+            ])
+            ->assertStatus(200);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'order_cancelled_mitra'
+            && $d['reason'] === 'Motor sudah hidup kembali.');
+    }
+
+    public function test_commission_created_and_overdue_send_fcm_to_mitra(): void
+    {
+        $fake = FcmService::fake();
+
+        Payment::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'payment_method' => 'tunai',
+            'payment_status' => 'paid',
+            'amount' => 100000,
+            'platform_fee' => 10000,
+            'mitra_earnings' => 90000,
+            'paid_at' => now('Asia/Jakarta')->subMonthNoOverflow()->startOfMonth()->addDays(2),
+        ]);
+
+        $billing = app(CommissionBillingService::class);
+        $period = now('Asia/Jakarta')->subMonthNoOverflow()->format('Y-m');
+
+        $generated = $billing->generateForMonth($period);
+        $this->assertEquals(1, $generated);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'commission_created'
+            && $d['period_month'] === $period);
+
+        $fake->sent = [];
+        $invoice = MitraCommissionInvoice::where('mitra_id', $this->mitra->id)->firstOrFail();
+        $invoice->update(['due_date' => now('Asia/Jakarta')->subDay()->toDateString()]);
+
+        $overdueCount = $billing->enforceOverdue(now('Asia/Jakarta'));
+        $this->assertEquals(1, $overdueCount);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'commission_overdue'
+            && $d['invoice_id'] === (string) $invoice->id);
+    }
+
+    public function test_review_submission_sends_fcm_to_mitra(): void
+    {
+        $fake = FcmService::fake();
+
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'selesai',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $fake->sent = [];
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/review", [
+                'rating' => 5,
+                'comment' => 'Montir sangat cepat dan ramah!',
+            ])
+            ->assertStatus(201);
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'review_received'
+            && $d['rating'] === '5');
+    }
+
+    public function test_admin_suspend_and_reactivate_send_account_status_fcm(): void
+    {
+        $fake = FcmService::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $reason = config('suspend.reasons')[0];
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$this->mitra->id}/toggle-status", [
+                'is_active' => false,
+                'suspend_reason' => $reason,
+            ])
+            ->assertRedirect();
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'account_status'
+            && $d['is_active'] === 'false'
+            && str_contains($d['reason'], $reason));
+
+        $fake->sent = [];
+
+        $this->actingAs($admin, 'web')
+            ->patch("/admin/users/{$this->mitra->id}/toggle-status", [
+                'is_active' => true,
+            ])
+            ->assertRedirect();
+
+        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'account_status'
+            && $d['is_active'] === 'true');
     }
 }

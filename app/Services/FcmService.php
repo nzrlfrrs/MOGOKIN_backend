@@ -5,12 +5,19 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Kreait\Firebase\Contract\Messaging;
+use Kreait\Firebase\Messaging\AndroidConfig;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Messaging\Notification;
 use Throwable;
 
 class FcmService
 {
+    public const CHANNEL_EMERGENCY = 'mogokin_emergency_orders';
+
+    public const CHANNEL_CHAT = 'mogokin_chat';
+
+    public const CHANNEL_GENERAL = 'mogokin_general';
+
     protected ?Messaging $messaging = null;
 
     public function __construct($messaging = null)
@@ -18,6 +25,19 @@ class FcmService
         if ($messaging instanceof Messaging) {
             $this->messaging = $messaging;
         }
+    }
+
+    public static function resolveChannelId(array $data): string
+    {
+        if (! empty($data['channel_id']) && is_string($data['channel_id'])) {
+            return $data['channel_id'];
+        }
+
+        return match ((string) ($data['type'] ?? '')) {
+            'incoming_order' => self::CHANNEL_EMERGENCY,
+            'chat_message' => self::CHANNEL_CHAT,
+            default => self::CHANNEL_GENERAL,
+        };
     }
 
     /**
@@ -65,10 +85,12 @@ class FcmService
         try {
             $messaging = $this->messaging ?? app('firebase.messaging');
 
+            $channelId = self::resolveChannelId($data);
             $stringData = [];
             foreach ($data as $key => $value) {
                 $stringData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
             }
+            $stringData['channel_id'] ??= $channelId;
 
             $sentAny = false;
             foreach ($deviceTokens as $token) {
@@ -79,11 +101,24 @@ class FcmService
                             ->withNotification(Notification::create($title, $body))
                             ->withData($stringData);
 
+                        if (class_exists(AndroidConfig::class)) {
+                            $message = $message->withAndroidConfig(AndroidConfig::fromArray([
+                                'priority' => 'high',
+                                'notification' => [
+                                    'channel_id' => $channelId,
+                                ],
+                            ]));
+                        }
+
                         $messaging->send($message);
                     } else {
                         $messaging->send([
                             'token' => $token,
                             'notification' => ['title' => $title, 'body' => $body],
+                            'android' => [
+                                'priority' => 'high',
+                                'notification' => ['channel_id' => $channelId],
+                            ],
                             'data' => $stringData,
                         ]);
                     }
