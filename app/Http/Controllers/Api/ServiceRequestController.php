@@ -32,8 +32,8 @@ class ServiceRequestController extends Controller
         $query = ServiceRequest::where('user_id', $user->id)
             ->with([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
-                'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
+                'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
                 'serviceItems',
                 'payment',
@@ -232,7 +232,7 @@ class ServiceRequestController extends Controller
         $serviceRequest = $txResult['order'];
         $serviceRequest->load([
             'vehicle',
-            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'activeStatusLog',
         ]);
 
@@ -253,10 +253,10 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $order = ServiceRequest::with([
-            'user:id,name,phone,email',
+            'user:id,name,phone,email,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
-            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online,profile_photo',
             'preferredMitra.latestVerification',
             'serviceItems',
             'activeStatusLog',
@@ -357,7 +357,7 @@ class ServiceRequestController extends Controller
             $order->update(['cancellation_reason' => $reason]);
             $order->load([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
             ]);
 
