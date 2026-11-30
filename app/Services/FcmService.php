@@ -40,10 +40,7 @@ class FcmService
         };
     }
 
-    /**
-     * Kirim notifikasi push FCM ke user tertentu.
-     */
-    public function sendToUser(User $user, string $title, string $body, array $data = []): bool
+    protected function hasValidCredentials(): bool
     {
         $credentials = config('services.fcm.credentials')
             ?: config('services.firebase.credentials')
@@ -64,6 +61,14 @@ class FcmService
             }
         }
 
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function resolveDeviceTokens(User $user): array
+    {
         $deviceTokens = $user->tokens()
             ->whereNotNull('fcm_token')
             ->where('fcm_token', '!=', '')
@@ -74,7 +79,32 @@ class FcmService
             $deviceTokens[] = $user->fcm_token;
         }
 
-        $deviceTokens = array_values(array_unique(array_filter($deviceTokens)));
+        return array_values(array_unique(array_filter($deviceTokens)));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function stringifyData(array $data): array
+    {
+        $stringData = [];
+        foreach ($data as $key => $value) {
+            $stringData[(string) $key] = is_scalar($value) ? (string) $value : (string) json_encode($value);
+        }
+
+        return $stringData;
+    }
+
+    /**
+     * Kirim notifikasi push FCM ke user tertentu.
+     */
+    public function sendToUser(User $user, string $title, string $body, array $data = []): bool
+    {
+        if (! $this->hasValidCredentials()) {
+            return false;
+        }
+
+        $deviceTokens = $this->resolveDeviceTokens($user);
 
         if (empty($deviceTokens)) {
             Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
@@ -86,10 +116,7 @@ class FcmService
             $messaging = $this->messaging ?? app('firebase.messaging');
 
             $channelId = self::resolveChannelId($data);
-            $stringData = [];
-            foreach ($data as $key => $value) {
-                $stringData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
-            }
+            $stringData = $this->stringifyData($data);
             $stringData['channel_id'] ??= $channelId;
 
             $sentAny = false;
@@ -131,6 +158,66 @@ class FcmService
             return $sentAny;
         } catch (Throwable $e) {
             Log::warning("Gagal mengirim notifikasi FCM ke user [{$user->id}]: ".$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Kirim pesan FCM data-only (tanpa blok `notification`) dengan Android priority `high`
+     * agar background handler Android dapat merender custom Live Order Progress Notification.
+     */
+    public function sendDataOnlyToUser(User $user, array $data): bool
+    {
+        if (! $this->hasValidCredentials()) {
+            return false;
+        }
+
+        $deviceTokens = $this->resolveDeviceTokens($user);
+
+        if (empty($deviceTokens)) {
+            Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
+
+            return false;
+        }
+
+        try {
+            $messaging = $this->messaging ?? app('firebase.messaging');
+            $stringData = $this->stringifyData($data);
+
+            $sentAny = false;
+            foreach ($deviceTokens as $token) {
+                try {
+                    if (class_exists(CloudMessage::class)) {
+                        $message = CloudMessage::new()
+                            ->withToken($token)
+                            ->withData($stringData);
+
+                        if (class_exists(AndroidConfig::class)) {
+                            $message = $message->withAndroidConfig(AndroidConfig::fromArray([
+                                'priority' => 'high',
+                            ]));
+                        }
+
+                        $messaging->send($message);
+                    } else {
+                        $messaging->send([
+                            'token' => $token,
+                            'android' => [
+                                'priority' => 'high',
+                            ],
+                            'data' => $stringData,
+                        ]);
+                    }
+                    $sentAny = true;
+                } catch (Throwable $e) {
+                    Log::warning("Gagal mengirim FCM data-only ke perangkat user [{$user->id}]: ".$e->getMessage());
+                }
+            }
+
+            return $sentAny;
+        } catch (Throwable $e) {
+            Log::warning("Gagal mengirim FCM data-only ke user [{$user->id}]: ".$e->getMessage());
 
             return false;
         }
