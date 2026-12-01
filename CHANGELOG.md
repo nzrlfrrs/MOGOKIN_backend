@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-01
+
+### Changed
+- Added bounded 15-second SMTP connection timeout (`MAIL_TIMEOUT`) in `config/mail.php` and updated API health/sidebar version labels to `v1.5.2`.
+
+### Fixed
+- Prevented silent OTP failures when SMTP is enabled by rolling back OTP cache/rate-limit and password reset token state and returning HTTP `503` on delivery errors in `Api\AuthController::requestOtp()` and `forgotPassword()`, with regression test coverage in `AuthApiTest`.
+
 ## [1.5.1] - 2026-12-01
 
 ### Changed
