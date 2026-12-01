@@ -229,6 +229,38 @@ function buildMontirPopup(m) {
     return container;
 }
 
+function hasValidCoords(item) {
+    const lat = Number(item?.latitude);
+    const lng = Number(item?.longitude);
+    return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0;
+}
+
+function fitMapToPins(montirData = latestMontirData, ordersData = latestOrdersData) {
+    if (!map) return;
+
+    const list = Array.isArray(montirData) ? montirData.filter(hasValidCoords) : [];
+    const orders = Array.isArray(ordersData) ? ordersData.filter(hasValidCoords) : [];
+    const priorityCoords = [
+        ...list.filter((m) => m.is_online).map((m) => [Number(m.latitude), Number(m.longitude)]),
+        ...orders.map((o) => [Number(o.latitude), Number(o.longitude)]),
+    ];
+    const coords = priorityCoords.length > 0
+        ? priorityCoords
+        : list.map((m) => [Number(m.latitude), Number(m.longitude)]);
+
+    if (coords.length === 0) {
+        map.setView(semarangCenter, 13);
+        return;
+    }
+    if (coords.length === 1) {
+        map.setView(coords[0], 14);
+        return;
+    }
+
+    const bounds = L.latLngBounds(coords);
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
+}
+
 function updateMarkers(montirData, ordersData = latestOrdersData) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
@@ -307,9 +339,10 @@ onMounted(() => {
 
     markersLayer = L.layerGroup().addTo(map);
     updateMarkers(props.montirList, props.activeOrders);
+    fitMapToPins(props.montirList, props.activeOrders);
 
-    // Polling setiap 30 detik
-    pollTimer = setInterval(fetchMontirSebaran, 30000);
+    // Polling setiap 15 detik
+    pollTimer = setInterval(fetchMontirSebaran, 15000);
 });
 
 onUnmounted(() => {
@@ -488,7 +521,7 @@ onUnmounted(() => {
                     <div>
                         <h2 style="font-size: 16px; font-weight: 700; color: var(--color-navy); margin: 0 0 4px 0;">Peta Sebaran Montir &amp; Order Darurat (Real-time)</h2>
                         <div style="font-size: 12px; color: var(--color-neutral-500);">
-                            Diperbarui otomatis setiap 30 detik &bull; Terakhir diperbarui {{ lastUpdatedAt }} WIB
+                            Diperbarui otomatis setiap 15 detik &bull; Terakhir diperbarui {{ lastUpdatedAt }} WIB
                         </div>
                     </div>
 
@@ -506,6 +539,13 @@ onUnmounted(() => {
                             <span style="width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-brand-red); display: inline-block; border: 2px solid white; box-shadow: 0 0 0 1px var(--color-brand-red);"></span>
                             <span>Order Darurat (SOS){{ activeOrdersCount > 0 ? ` (${activeOrdersCount})` : '' }}</span>
                         </div>
+                        <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            @click="fitMapToPins(latestMontirData, latestOrdersData)"
+                        >
+                            <span>Fokus Pin</span>
+                        </button>
                         <button
                             type="button"
                             class="btn btn-outline btn-sm map-refresh-btn"

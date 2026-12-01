@@ -15,6 +15,7 @@ class AdminOverviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo(now()->setTime(12, 0));
         $this->seed(DatabaseSeeder::class);
     }
 
@@ -143,5 +144,24 @@ class AdminOverviewTest extends TestCase
         $this->assertEquals($initialServiceRequestCount, \App\Models\ServiceRequest::count(), 'ServiceRequest count should not increase on repeated seed.');
         $this->assertEquals($initialPaymentCount, \App\Models\Payment::count(), 'Payment count should not increase on repeated seed.');
         $this->assertEquals($initialReviewCount, \App\Models\Review::count(), 'Review count should not increase on repeated seed.');
+    }
+
+    public function test_montir_sebaran_only_includes_approved_mitras(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $approvedMitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $pendingMitra = User::where('email', 'mitra2@mogokin.id')->firstOrFail();
+
+        $pendingMitra->update([
+            'latitude' => -6.9950,
+            'longitude' => 110.4250,
+        ]);
+
+        $response = $this->actingAs($admin, 'web')->getJson('/admin/montir-sebaran');
+        $response->assertStatus(200);
+
+        $ids = collect($response->json('data'))->pluck('id')->all();
+        $this->assertContains($approvedMitra->id, $ids);
+        $this->assertNotContains($pendingMitra->id, $ids);
     }
 }

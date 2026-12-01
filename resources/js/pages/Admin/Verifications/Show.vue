@@ -85,7 +85,7 @@ function submitReject() {
 }
 
 function formatRupiah(value) {
-    return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+    return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0));
 }
 
 function formatProblemType(raw) {
@@ -264,7 +264,7 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <div style="display: flex; gap: 8px; border-bottom: 2px solid var(--color-neutral-200);">
+            <div class="verification-tabs" style="display: flex; gap: 8px; border-bottom: 2px solid var(--color-neutral-200);">
                 <button
                     type="button"
                     :style="{
@@ -301,7 +301,7 @@ onUnmounted(() => {
                 </button>
             </div>
 
-            <div v-show="activeTab === 'docs'" style="display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; align-items: start;">
+            <div v-show="activeTab === 'docs'" class="verification-doc-layout" style="display: grid; gap: 24px; align-items: start;">
                 <div class="admin-card" style="padding: 24px;">
                     <h2 style="font-size: 15px; font-weight: 700; color: var(--color-navy); margin-bottom: 20px; border-bottom: 1px solid var(--color-neutral-200); padding-bottom: 12px;">
                         Identitas Pemilik & Bengkel
@@ -575,3 +575,19 @@ onUnmounted(() => {
         </div>
     </AdminLayout>
 </template>
+
+<style scoped>
+.verification-doc-layout {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+}
+
+@media (max-width: 1024px) {
+    .verification-tabs {
+        flex-wrap: wrap;
+    }
+
+    .verification-doc-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

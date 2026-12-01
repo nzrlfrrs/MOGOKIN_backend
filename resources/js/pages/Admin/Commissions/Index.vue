@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
@@ -18,11 +18,14 @@ const selectedStatus = ref(props.filters.status ?? '');
 const selectedPeriod = ref(props.filters.period ?? '');
 const search = ref(props.filters.search ?? '');
 const isLoading = ref(false);
+const isRefreshing = ref(false);
 const rejectModalInvoice = ref(null);
 const rejectionNote = ref('');
 const rejectError = ref('');
 const proofPreviewUrl = ref(null);
 const isSubmitting = ref(false);
+let refreshTimer = null;
+let reloadInProgress = false;
 
 watch(
     () => props.filters,
@@ -42,7 +45,7 @@ const statusOptions = [
 ];
 
 function formatRupiah(amount) {
-    return 'Rp ' + Number(amount ?? 0).toLocaleString('id-ID');
+    return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(amount ?? 0));
 }
 
 function variantForStatus(status) {
@@ -78,6 +81,27 @@ function resetFilter() {
     router.get('/admin/komisi', {}, {
         preserveState: true,
         replace: true,
+    });
+}
+
+function refreshTable(manual = false) {
+    if (
+        reloadInProgress ||
+        isLoading.value ||
+        isSubmitting.value ||
+        rejectModalInvoice.value ||
+        proofPreviewUrl.value
+    ) return;
+
+    reloadInProgress = true;
+    isRefreshing.value = manual;
+    router.reload({
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            reloadInProgress = false;
+            isRefreshing.value = false;
+        },
     });
 }
 
@@ -133,6 +157,16 @@ function submitReject() {
         },
     });
 }
+
+onMounted(() => {
+    refreshTimer = window.setInterval(() => {
+        if (!document.hidden) refreshTable();
+    }, 30000);
+});
+
+onUnmounted(() => {
+    if (refreshTimer) window.clearInterval(refreshTimer);
+});
 </script>
 
 <template>
@@ -221,7 +255,17 @@ function submitReject() {
             </div>
 
             <section class="admin-card" style="padding: 20px;">
-                <h3 class="section-title">Daftar Tagihan Komisi Bulanan</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <h3 class="section-title" style="margin: 0;">Daftar Tagihan Komisi Bulanan</h3>
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        :disabled="isRefreshing || isLoading"
+                        @click="refreshTable(true)"
+                    >
+                        {{ isRefreshing ? 'Memuat...' : 'Muat ulang' }}
+                    </button>
+                </div>
                 <div class="admin-table-scroll">
                     <table class="admin-table">
                         <thead>

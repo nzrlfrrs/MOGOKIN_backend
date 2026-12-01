@@ -44,7 +44,8 @@ function formatDetail(metadata) {
         return `Periode ${metadata.period || '-'}: ${metadata.generated ?? 0} rekap, ${metadata.overdue ?? 0} overdue`;
     }
     if (metadata.commission_amount !== undefined) {
-        return `Komisi Rp ${Number(metadata.commission_amount).toLocaleString('id-ID')}`;
+        const amount = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(metadata.commission_amount));
+        return `Komisi Rp ${amount}`;
     }
     if (metadata.workshop_name) return `Bengkel: ${metadata.workshop_name}`;
     if (metadata.role) return `Peran: ${metadata.role}`;
