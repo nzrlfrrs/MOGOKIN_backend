@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-01
+
+### Changed
+- Increased default `SESSION_LIFETIME` from `120` to `1440` minutes (24 hours) in `config/session.php` and `.env.production.example`, and updated API health/sidebar version labels to `v1.5.1`.
+
+### Fixed
+- Prevented manual `/admin/logout` and non-admin guard rejections in `Admin\AuthController` from cycling the shared admin `users.remember_token` across other browsers/tabs by using `Auth::guard('web')->logoutCurrentDevice()`, preserved `old('remember')` state in the admin login form, and added regression coverage in `AdminAuthWebTest`.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added
