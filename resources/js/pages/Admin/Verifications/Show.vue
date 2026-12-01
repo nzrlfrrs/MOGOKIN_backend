@@ -485,22 +485,6 @@ onUnmounted(() => {
                                             <div style="font-weight: 700; color: var(--color-navy);">{{ formatRupiah(order.payment.amount) }}</div>
                                             <div style="font-size: 11px; color: var(--color-neutral-500); text-transform: uppercase;">{{ order.payment.payment_method }}</div>
                                         </template>
-
-                                        <style scoped>
-                                        .verification-doc-layout {
-                                            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-                                        }
-
-                                        @media (max-width: 1024px) {
-                                            .verification-tabs {
-                                                flex-wrap: wrap;
-                                            }
-
-                                            .verification-doc-layout {
-                                                grid-template-columns: minmax(0, 1fr);
-                                            }
-                                        }
-                                        </style>
                                         <span v-else style="color: var(--color-neutral-400); font-size: 12px;">-</span>
                                     </td>
                                     <td>
@@ -591,3 +575,19 @@ onUnmounted(() => {
         </div>
     </AdminLayout>
 </template>
+
+<style scoped>
+.verification-doc-layout {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+}
+
+@media (max-width: 1024px) {
+    .verification-tabs {
+        flex-wrap: wrap;
+    }
+
+    .verification-doc-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
