@@ -2,7 +2,25 @@
 
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.5.0] - 2026-12-01
+
+### Added
+- Dispatched `order_status_progress` data-only high-priority FCM payloads from `ServiceStatusLogObserver` via `FcmService::sendDataOnlyToUser()` to power Live Order Progress Notifications on Android (#84, PR #98).
+- Exposed `profile_photo` paths for workshops and customers across `GET /api/mitra` and service-request order APIs (#99).
+- Added manual and automatic data-table refresh controls across Web Admin SPA modules (#94, PR #105).
+
+### Changed
+- Filtered the Web Admin real-time fleet map (`/admin/overview`) to approved mechanics only with automatic `fitBounds()` framing and 15-second live polling (#100).
+- Simplified Web Admin user management filters and status metrics to a clean 2-state model (`Aktif` / `Suspended`) (#89, PR #96).
+- Removed unnecessary decimal digits on Web Admin nominal displays (#87, PR #101) and updated sidebar version label to `v1.5.0`.
+
+### Fixed
+- Added server-side static QRIS/bank guards, orphan `payment_proof` cleanup, and online verification guard for `preferred_mitra_id` orders (#90, #91, PR #97).
+- Enforced a 24-hour post-completion deadline for submitting order reviews (#88, PR #102).
+- Improved mobile responsiveness for verification document grids in `Verifications/Show.vue` (#93, PR #104) and froze simulated clock time in `AdminOverviewTest` (#92, PR #103).
 
 ## [1.4.4] - 2026-11-30
 
