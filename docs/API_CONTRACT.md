@@ -461,7 +461,14 @@ Semua endpoint mobile mengembalikan format JSON standar:
     "comment": "Montir ramah, penanganan cepat dan motor kembali normal."
   }
   ```
-- **Aturan:** Hanya boleh untuk pesanan berstatus `selesai` dan maksimal 1 ulasan per pesanan.
+- **Aturan:** Hanya boleh untuk pesanan berstatus `selesai`, maksimal 1 ulasan per pesanan, dan hanya dalam 24 jam sejak waktu status `selesai`.
+- **Response Batas Waktu Terlewati (422 Unprocessable Entity):**
+  ```json
+  {
+    "success": false,
+    "message": "Batas waktu ulasan adalah 24 jam setelah pesanan selesai."
+  }
+  ```
 - **Response Sukses (201 Created):** Data ulasan tersimpan.
 
 #### C. `GET /api/mitra/earnings` — Ringkasan Pendapatan Mitra

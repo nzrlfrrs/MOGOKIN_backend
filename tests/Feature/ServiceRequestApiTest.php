@@ -541,6 +541,57 @@ class ServiceRequestApiTest extends TestCase
             ]);
     }
 
+    public function test_review_must_be_submitted_within_24_hours_of_completion()
+    {
+        $this->travelTo(now()->setTime(12, 0));
+
+        $user = User::where('email', 'user@mogokin.id')->first();
+        $mitra = User::where('email', 'mitra@mogokin.id')->first();
+        $token = $user->createToken('user_token')->plainTextToken;
+        $vehicle = $user->vehicles()->first();
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261025-7780',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'pickup_address' => 'Simpang Lima',
+            'pickup_latitude' => -6.9902,
+            'pickup_longitude' => 110.4228,
+            'call_fee' => 20000,
+            'service_fee' => 30000,
+            'total_amount' => 50000,
+        ]);
+        $completedStatus = ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'selesai',
+            'is_active' => true,
+            'status_at' => now()->subHours(25),
+            'notes' => 'Servis selesai.',
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 5,
+                'comment' => 'Terlambat memberi ulasan.',
+            ])
+            ->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Batas waktu ulasan adalah 24 jam setelah pesanan selesai.',
+            ]);
+
+        $completedStatus->update(['status_at' => now()->subHours(24)]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson("/api/service-requests/{$order->id}/review", [
+                'rating' => 5,
+                'comment' => 'Masih tepat di batas waktu.',
+            ])
+            ->assertStatus(201);
+    }
+
     public function test_malformed_json_payload_returns_400_bad_request()
     {
         $response = $this->call(
