@@ -18,7 +18,7 @@
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
     <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Admin_SPA-Inertia_+_Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="Inertia Vue 3" /></a>
     <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
-    <img src="https://img.shields.io/badge/PHPUnit-236%2F236_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 236 Passed" />
+    <img src="https://img.shields.io/badge/PHPUnit-274%2F274_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 274 Passed" />
     <a href="https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1"><img src="https://img.shields.io/badge/UI%2FUX-Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" /></a>
     <img src="https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge" alt="License MIT" />
   </p>
@@ -47,7 +47,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured live from the production deployment (`v1.4.1`) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.4.4` live / `v1.5.0` pre-release on `develop`) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -82,8 +82,9 @@ Captured live from the production deployment (`v1.4.1`) at [mogokin-api.indonesi
 
 ### 📍 Geo-Spatial Dispatch &amp; Order State Machine
 - **Haversine Proximity Radar (`GET /api/mitra/orders/nearby`)**: Computes real-time distances from online verified mechanics with per-partner decline filtering and 60-minute radar TTL.
-- **Preferred Workshop Priority (`preferred_mitra_id`)**: Grants a 45-second exclusive offer window to a rider's chosen workshop before automatically falling back to nearby broadcast if declined, offline, unverified, or timed out.
-- **Race-Safe 7-Step Lifecycle**: Enforces sequential state transitions (`mencari_montir` &rarr; `diterima` &rarr; `menuju_lokasi` &rarr; `tiba` &rarr; `inspeksi` &rarr; `menunggu_pembayaran` &rarr; `selesai`) inside `DB::transaction` + `lockForUpdate()`, blocking concurrent double active orders for both riders and mechanics and preventing mechanic cancellation once billing starts.
+- **Preferred Workshop Priority (`preferred_mitra_id`)**: Grants a 45-second exclusive offer window to a rider's chosen **online & verified** workshop before automatically falling back to nearby broadcast if declined, offline, unverified, or timed out.
+- **Race-Safe 7-Step Lifecycle & 24-Hour Review Window**: Enforces sequential state transitions (`mencari_montir` &rarr; `diterima` &rarr; `menuju_lokasi` &rarr; `tiba` &rarr; `inspeksi` &rarr; `menunggu_pembayaran` &rarr; `selesai`) inside `DB::transaction` + `lockForUpdate()`, prevents concurrent double active orders, enforces static QRIS/bank guards, and limits review submission to 24 hours after completion (`422` thereafter).
+- **Live Order Notification FCM (`data-only`) &amp; Photo Exposure**: Dispatches high-priority `order_status_progress` FCM payloads via `ServiceStatusLogObserver` for custom Android progress notifications and exposes workshop/customer `profile_photo` paths across dispatch &amp; order endpoints.
 - **Two-Way Order Chat &amp; Decline Signaling**: Dedicated `order_messages` endpoints restricted strictly to active ongoing orders (`422` when completed/cancelled) plus `all_mitras_declined` real-time fallback signaling.
 
 ### 🔐 Multi-Role Auth, Multi-Device Sync &amp; Hardening
@@ -97,7 +98,7 @@ Captured live from the production deployment (`v1.4.1`) at [mogokin-api.indonesi
 - **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard**: Zero-reload SPA covering Overview + SOS Leaflet Map, Order Timeline Details, Workshop Verification, Transaction Reconciliation (CSV export + Print PDF), User Management (accessible suspend modal + preset reasons), Notification Center, Commission Billing (`/admin/komisi`), and Admin Activity Audit Trail (`/admin/aktivitas`).
+- **Inertia v3 + Vue 3 Dashboard (`v1.5.0`)**: Zero-reload SPA covering Overview + real-time approved-mechanic SOS Leaflet Map (`fitBounds`, 15s polling), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (exact integer Rupiah formatting, CSV export + Print PDF), 2-state User Management (`Aktif` / `Suspended`), Notification Center, Commission Billing (`/admin/komisi`), auto/manual table refresh, and Admin Activity Audit Trail (`/admin/aktivitas`).
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---
@@ -129,7 +130,7 @@ graph TD
 | **Database** | PostgreSQL 16 (SQLite for fast tests) | Relational persistence with row-level `lockForUpdate()` concurrency control |
 | **Notifications** | Firebase Cloud Messaging (FCM) + SMTP | Multi-device push status alerts &amp; HTML email OTP verification |
 | **Cloud &amp; DevOps** | Docker Compose, Dokploy, Azure VPS (Jakarta) | Automated Git deployments, Let's Encrypt SSL, `/up` healthcheck, daily `pg_dump` cron |
-| **Quality Assurance** | PHPUnit (`236` tests, `1,784` assertions) | End-to-end API, security hardening, billing, and Web Admin regression coverage |
+| **Quality Assurance** | PHPUnit (`274` tests, `2,074` assertions) | End-to-end API, security hardening, billing, and Web Admin regression coverage |
 
 ---
 
@@ -161,7 +162,7 @@ mogokin_backend/
 │   └── pages/Admin/                 # 8 Inertia Vue 3 modules (Overview, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
 ├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
 ├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
-├── tests/Feature/                   # 236 automated PHPUnit feature & security tests
+├── tests/Feature/                   # 274 automated PHPUnit feature, security & regression tests
 ├── Dockerfile                       # Multi-stage PHP 8.4-FPM Alpine + Vite 8 production build
 └── docker-compose.yml               # App + PostgreSQL 16 stack with healthchecks & persistent volumes
 ```
@@ -210,7 +211,7 @@ docker compose exec app php artisan db:seed --force
 
 ### Verification &amp; Default Demo Accounts
 ```bash
-# Run full automated test suite (236 tests, 1,784 assertions)
+# Run full automated test suite (274 tests, 2,074 assertions)
 php artisan test
 ```
 
