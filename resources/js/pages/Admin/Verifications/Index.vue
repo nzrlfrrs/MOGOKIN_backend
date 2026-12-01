@@ -18,6 +18,9 @@ const props = defineProps({
 const search = ref(props.filters?.search ?? '');
 const previewItem = ref(null);
 const isLoading = ref(false);
+const isRefreshing = ref(false);
+let refreshTimer = null;
+let reloadInProgress = false;
 
 function visitWithParams(params) {
     const clean = {};
@@ -48,6 +51,21 @@ function resetSearch() {
     visitWithParams({ status: props.filters?.status ?? '', search: '' });
 }
 
+function refreshTable(manual = false) {
+    if (reloadInProgress || isLoading.value || previewItem.value) return;
+
+    reloadInProgress = true;
+    isRefreshing.value = manual;
+    router.reload({
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            reloadInProgress = false;
+            isRefreshing.value = false;
+        },
+    });
+}
+
 function truncate(text, max = 45) {
     if (!text) return 'Alamat belum diatur';
     return text.length > max ? text.slice(0, max) + '...' : text;
@@ -75,10 +93,14 @@ function onKeydown(e) {
 
 onMounted(() => {
     document.addEventListener('keydown', onKeydown);
+    refreshTimer = window.setInterval(() => {
+        if (!document.hidden) refreshTable();
+    }, 30000);
 });
 
 onUnmounted(() => {
     document.removeEventListener('keydown', onKeydown);
+    if (refreshTimer) window.clearInterval(refreshTimer);
 });
 </script>
 
@@ -267,6 +289,15 @@ onUnmounted(() => {
                         Reset
                     </button>
                 </form>
+
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    :disabled="isRefreshing || isLoading"
+                    @click="refreshTable(true)"
+                >
+                    {{ isRefreshing ? 'Memuat...' : 'Muat ulang' }}
+                </button>
             </div>
 
             <div class="admin-table-container">

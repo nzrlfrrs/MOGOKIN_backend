@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
@@ -85,6 +85,9 @@ const exportQueryString = computed(() => {
 });
 
 const isLoading = ref(false);
+const isRefreshing = ref(false);
+let refreshTimer = null;
+let reloadInProgress = false;
 
 function submitFilter() {
     router.get('/admin/transaksi', buildQueryParams(), {
@@ -98,6 +101,31 @@ function submitFilter() {
         },
     });
 }
+
+function refreshTable(manual = false) {
+    if (reloadInProgress || isLoading.value) return;
+
+    reloadInProgress = true;
+    isRefreshing.value = manual;
+    router.reload({
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            reloadInProgress = false;
+            isRefreshing.value = false;
+        },
+    });
+}
+
+onMounted(() => {
+    refreshTimer = window.setInterval(() => {
+        if (!document.hidden) refreshTable();
+    }, 30000);
+});
+
+onUnmounted(() => {
+    if (refreshTimer) window.clearInterval(refreshTimer);
+});
 
 function resetFilter() {
     form.start_date = '';
@@ -257,6 +285,17 @@ function statusMeta(status) {
                     subtitle="Rekonsiliasi presisi riil"
                     accent="blue"
                 />
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-bottom: -12px;">
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    :disabled="isRefreshing || isLoading"
+                    @click="refreshTable(true)"
+                >
+                    {{ isRefreshing ? 'Memuat...' : 'Muat ulang' }}
+                </button>
             </div>
 
             <div class="admin-table-container">
