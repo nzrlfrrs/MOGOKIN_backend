@@ -85,7 +85,7 @@ function submitReject() {
 }
 
 function formatRupiah(value) {
-    return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+    return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0));
 }
 
 function formatProblemType(raw) {

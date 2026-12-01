@@ -16,7 +16,7 @@ const mapContainer = ref(null);
 let map = null;
 
 function formatRupiah(value) {
-    return new Intl.NumberFormat('id-ID').format(Math.round(value || 0));
+    return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(value || 0));
 }
 
 onMounted(() => {
