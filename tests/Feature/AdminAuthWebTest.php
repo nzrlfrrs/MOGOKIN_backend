@@ -109,4 +109,50 @@ class AdminAuthWebTest extends TestCase
         $response->assertRedirect('/admin/login');
         $this->assertGuest('web');
     }
+
+    public function test_admin_remember_me_survives_logout_from_another_session()
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->first();
+        $recallerName = auth()->guard('web')->getRecallerName();
+
+        $loginResponse = $this->post('/admin/login', [
+            'email' => 'admin@mogokin.id',
+            'password' => 'password123',
+            'remember' => '1',
+        ]);
+
+        $loginResponse->assertRedirect('/admin/overview');
+        $rawRecallerCookie = $loginResponse->getCookie($recallerName, false);
+        $this->assertNotNull($rawRecallerCookie, 'Cookie remember_web harus diterbitkan saat Ingat sesi saya dicentang.');
+
+        $originalRememberToken = $admin->fresh()->remember_token;
+        $this->assertNotEmpty($originalRememberToken);
+
+        // Simulasikan perangkat/tab lain menekan Keluar (/admin/logout)
+        auth()->forgetGuards();
+        $this->app['session']->flush();
+
+        $otherLogout = $this->actingAs($admin->fresh(), 'web')->post('/admin/logout');
+        $otherLogout->assertRedirect('/admin/login');
+
+        // Token remember_token di DB tidak boleh di-rotate oleh logout perangkat lain
+        $this->assertSame($originalRememberToken, $admin->fresh()->remember_token);
+
+        // Saat browser asli membuka kembali /admin/login hanya membawa cookie remember_web
+        auth()->forgetGuards();
+        $this->app['session']->flush();
+
+        $revisitLogin = $this->withCredentials()
+            ->withUnencryptedCookie($recallerName, $rawRecallerCookie->getValue())
+            ->get('/admin/login');
+        $revisitLogin->assertRedirect('/admin/overview');
+
+        auth()->forgetGuards();
+        $this->app['session']->flush();
+
+        $revisitOverview = $this->withCredentials()
+            ->withUnencryptedCookie($recallerName, $rawRecallerCookie->getValue())
+            ->get('/admin/overview');
+        $revisitOverview->assertStatus(200);
+    }
 }

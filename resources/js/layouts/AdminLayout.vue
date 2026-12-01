@@ -271,7 +271,7 @@ onUnmounted(() => {
             </nav>
 
             <div style="padding: 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.5.0</div>
+                <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.5.1</div>
                 <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
             </div>
         </aside>
