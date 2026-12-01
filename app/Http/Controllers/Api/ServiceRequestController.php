@@ -643,6 +643,14 @@ class ServiceRequestController extends Controller
             ], 409);
         }
 
+        $completedAt = $order->activeStatusLog?->status_at;
+        if (! $completedAt || now()->greaterThan($completedAt->copy()->addHours(24))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Batas waktu ulasan adalah 24 jam setelah pesanan selesai.',
+            ], 422);
+        }
+
         $review = Review::create([
             'service_request_id' => $order->id,
             'user_id' => $user->id,
