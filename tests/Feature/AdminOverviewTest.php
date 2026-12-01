@@ -15,6 +15,7 @@ class AdminOverviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo(now()->setTime(12, 0));
         $this->seed(DatabaseSeeder::class);
     }
 
