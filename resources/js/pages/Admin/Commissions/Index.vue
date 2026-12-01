@@ -42,7 +42,7 @@ const statusOptions = [
 ];
 
 function formatRupiah(amount) {
-    return 'Rp ' + Number(amount ?? 0).toLocaleString('id-ID');
+    return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(amount ?? 0));
 }
 
 function variantForStatus(status) {
