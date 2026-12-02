@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- Exposed eager-loaded `statusLogs` on `GET /api/service-requests` (`ServiceRequestController::index()`) so mobile order history details render status timelines immediately without pop-in delay (#107, PR #108).
+- Added reusable `AdminSelect.vue` dropdown control and expanded `config/suspend.php` preset suspension reasons across Web Admin SPA tables (#109, PR #110).
+
+### Changed
+- Upgraded Web Admin Overview dashboard (`Overview.vue`, `OverviewController`) charts/metrics and aligned dropdown/filter controls across Users, Transactions, Commissions, Notifications, and Activity Logs (`v1.6.0`) (#109, PR #110).
+- Allowed optional `payment_proof` uploads on `StorePaymentRequest` and synchronized mechanic live status/location telemetry endpoints (`#107`, PR `#108`).
+
+### Fixed
+- Synced `ServiceStatusLog` ordering and FCM notification dispatch guards alongside updated feature test coverage in `PaymentProofAndConfirmApiTest`, `FcmNotificationTest`, `AdminUserManagementTest`, and `AdminUserSuspensionTest` (#107, #109).
+
 ## [1.5.2] - 2026-12-01
 
 ### Changed
