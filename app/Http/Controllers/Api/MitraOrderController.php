@@ -289,6 +289,7 @@ class MitraOrderController extends Controller
             'vehicle',
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'activeStatusLog',
+            'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
 
         return response()->json([
@@ -549,7 +550,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'activeStatusLog',
             'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
@@ -662,9 +663,10 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'serviceItems',
             'activeStatusLog',
+            'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
 
         return response()->json([
@@ -769,7 +771,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'serviceItems',
             'activeStatusLog',
             'statusLogs' => function ($q) {
