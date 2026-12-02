@@ -650,7 +650,7 @@ class MitraOrderController extends Controller
             if (! $payment) {
                 return [
                     'status' => 422,
-                    'error' => 'Belum ada bukti pembayaran yang diunggah pengendara.',
+                    'error' => 'Belum ada permintaan pembayaran dari pengendara.',
                 ];
             }
 
@@ -707,7 +707,11 @@ class MitraOrderController extends Controller
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'serviceItems',
             'activeStatusLog',
+            'statusLogs' => function ($q) {
+                $q->orderBy('status_at', 'desc')->orderBy('id', 'desc');
+            },
             'payment',
+            'review',
         ]);
 
         return response()->json([

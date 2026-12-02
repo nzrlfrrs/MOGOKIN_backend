@@ -316,6 +316,8 @@ class AuthController extends Controller
             return array_merge($baseData, [
                 'workshop_name' => $user->workshop_name,
                 'workshop_address' => $user->workshop_address,
+                'latitude' => $user->latitude !== null ? (float) $user->latitude : null,
+                'longitude' => $user->longitude !== null ? (float) $user->longitude : null,
                 'is_online' => (bool) $user->is_online,
                 'rating' => $avgRating,
                 'rating_count' => $ratingCount,

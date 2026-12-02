@@ -25,7 +25,7 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'payment_method' => 'required|in:cash,tunai,qris,transfer_bank',
-            'payment_proof' => 'required_if:payment_method,qris,transfer_bank|nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'payment_proof' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ];
     }
 
@@ -37,7 +37,6 @@ class StorePaymentRequest extends FormRequest
         return [
             'payment_method.required' => 'Metode pembayaran wajib dipilih.',
             'payment_method.in' => 'Metode pembayaran yang dipilih tidak valid. Pilihan: cash, qris, transfer_bank.',
-            'payment_proof.required_if' => 'Bukti pembayaran wajib diunggah untuk metode QRIS atau Transfer Bank.',
             'payment_proof.image' => 'Bukti pembayaran harus berupa berkas gambar yang valid.',
             'payment_proof.mimes' => 'Format bukti pembayaran harus jpg, jpeg, png, atau webp.',
             'payment_proof.max' => 'Ukuran foto bukti pembayaran maksimal 5 MB.',
