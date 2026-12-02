@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
@@ -59,6 +60,26 @@ watch(
 const hasActiveFilter = computed(() =>
     Boolean(form.start_date || form.end_date || form.status || form.method || form.mitra_id || form.search)
 );
+
+const paymentStatusOptions = [
+    { value: '', label: 'Semua Status' },
+    { value: 'paid', label: 'Lunas' },
+    { value: 'pending_confirmation', label: 'Menunggu Konfirmasi' },
+    { value: 'pending', label: 'Menunggu' },
+    { value: 'failed', label: 'Gagal' },
+];
+
+const paymentMethodOptions = [
+    { value: '', label: 'Semua Metode' },
+    { value: 'qris', label: 'QRIS' },
+    { value: 'transfer_bank', label: 'Transfer Bank' },
+    { value: 'tunai', label: 'Tunai' },
+];
+
+const mitraOptions = computed(() => [
+    { value: '', label: 'Semua Bengkel' },
+    ...props.mitras.map((m) => ({ value: String(m.id), label: m.label })),
+]);
 
 function buildQueryParams() {
     const params = {};
@@ -175,33 +196,36 @@ function statusMeta(status) {
 
                     <div>
                         <label for="status" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Status Bayar</label>
-                        <select id="status" v-model="form.status" class="admin-input">
-                            <option value="">Semua Status</option>
-                            <option value="paid">Lunas</option>
-                            <option value="pending_confirmation">Menunggu Konfirmasi</option>
-                            <option value="pending">Menunggu</option>
-                            <option value="failed">Gagal</option>
-                        </select>
+                        <AdminSelect
+                            id="status"
+                            v-model="form.status"
+                            :options="paymentStatusOptions"
+                            placeholder="Semua Status"
+                            min-width="175px"
+                        />
                     </div>
 
                     <div>
                         <label for="method" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Metode</label>
-                        <select id="method" v-model="form.method" class="admin-input">
-                            <option value="">Semua Metode</option>
-                            <option value="qris">QRIS</option>
-                            <option value="transfer_bank">Transfer Bank</option>
-                            <option value="tunai">Tunai</option>
-                        </select>
+                        <AdminSelect
+                            id="method"
+                            v-model="form.method"
+                            :options="paymentMethodOptions"
+                            placeholder="Semua Metode"
+                            min-width="160px"
+                        />
                     </div>
 
                     <div>
                         <label for="mitra_id" style="display: block; font-size: 11px; font-weight: 700; color: var(--color-neutral-500); text-transform: uppercase; margin-bottom: 6px;">Bengkel Mitra</label>
-                        <select id="mitra_id" v-model="form.mitra_id" class="admin-input" style="max-width: 220px;">
-                            <option value="">Semua Bengkel</option>
-                            <option v-for="m in mitras" :key="m.id" :value="String(m.id)">
-                                {{ m.label }}
-                            </option>
-                        </select>
+                        <AdminSelect
+                            id="mitra_id"
+                            v-model="form.mitra_id"
+                            :options="mitraOptions"
+                            placeholder="Semua Bengkel"
+                            min-width="190px"
+                            max-width="230px"
+                        />
                     </div>
 
                     <div style="flex-grow: 1; min-width: 200px;">

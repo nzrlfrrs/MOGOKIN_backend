@@ -1,7 +1,8 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
@@ -91,6 +92,11 @@ function resetFilter() {
 
 const hasActiveFilters = () =>
     Boolean(selectedAction.value || dateFrom.value || dateTo.value || search.value.trim());
+
+const actionFilterOptions = computed(() => [
+    { value: '', label: 'Semua Aksi' },
+    ...props.actionOptions,
+]);
 </script>
 
 <template>
@@ -101,18 +107,15 @@ const hasActiveFilters = () =>
                     style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;"
                     @submit.prevent="submitFilter"
                 >
-                    <div style="min-width: 210px;">
+                    <div style="min-width: 220px;">
                         <label for="audit-action" class="form-label">Jenis Aksi</label>
-                        <select id="audit-action" v-model="selectedAction" class="admin-input">
-                            <option value="">Semua Aksi</option>
-                            <option
-                                v-for="item in actionOptions"
-                                :key="item.value"
-                                :value="item.value"
-                            >
-                                {{ item.label }}
-                            </option>
-                        </select>
+                        <AdminSelect
+                            id="audit-action"
+                            v-model="selectedAction"
+                            :options="actionFilterOptions"
+                            placeholder="Semua Aksi"
+                            min-width="220px"
+                        />
                     </div>
                     <div>
                         <label for="audit-date-from" class="form-label">Dari Tanggal</label>

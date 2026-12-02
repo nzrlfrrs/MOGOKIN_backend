@@ -87,6 +87,7 @@ class UserController extends Controller
                 'search' => $search,
             ],
             'suspendReasons' => config('suspend.reasons'),
+            'suspendReasonsByRole' => config('suspend.reasons_by_role'),
         ]);
     }
 
@@ -157,6 +158,7 @@ class UserController extends Controller
                 'average_rating' => $averageRating === null ? null : (float) $averageRating,
             ],
             'suspendReasons' => config('suspend.reasons'),
+            'suspendReasonsByRole' => config('suspend.reasons_by_role'),
         ]);
     }
 
@@ -189,11 +191,13 @@ class UserController extends Controller
         }
 
         if (!$isActive) {
+            $allowedReasons = config("suspend.reasons_by_role.{$user->role}", config('suspend.reasons'));
+
             $validated = $request->validate([
                 'suspend_reason' => [
                     'required',
                     'string',
-                    Rule::in(config('suspend.reasons')),
+                    Rule::in($allowedReasons),
                 ],
                 'suspend_note' => [
                     Rule::requiredIf($request->input('suspend_reason') === 'Lainnya'),
