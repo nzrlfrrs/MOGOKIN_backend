@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 import TableSkeleton from '../../../components/admin/TableSkeleton.vue';
@@ -29,6 +30,13 @@ const statusOptions = [
 ];
 
 const statusLabels = Object.fromEntries(statusOptions.map((item) => [item.value, item.label]));
+const statusFilterOptions = [{ value: '', label: 'Semua Status' }, ...statusOptions];
+const limitOptions = [
+    { value: 50, label: '50 riwayat' },
+    { value: 100, label: '100 riwayat' },
+    { value: 250, label: '250 riwayat' },
+    { value: 500, label: '500 riwayat' },
+];
 
 function labelFor(statusValue) {
     return statusLabels[statusValue] ?? statusValue;
@@ -76,25 +84,23 @@ function resetFilter() {
                 >
                     <div>
                         <label for="notification-status" class="form-label">Status Notifikasi</label>
-                        <select id="notification-status" v-model="selectedStatus" class="admin-input">
-                            <option value="">Semua Status</option>
-                            <option
-                                v-for="item in statusOptions"
-                                :key="item.value"
-                                :value="item.value"
-                            >
-                                {{ item.label }}
-                            </option>
-                        </select>
+                        <AdminSelect
+                            id="notification-status"
+                            v-model="selectedStatus"
+                            :options="statusFilterOptions"
+                            placeholder="Semua Status"
+                            min-width="200px"
+                        />
                     </div>
                     <div>
                         <label for="notification-limit" class="form-label">Jumlah Riwayat</label>
-                        <select id="notification-limit" v-model.number="selectedLimit" class="admin-input">
-                            <option :value="50">50</option>
-                            <option :value="100">100</option>
-                            <option :value="250">250</option>
-                            <option :value="500">500</option>
-                        </select>
+                        <AdminSelect
+                            id="notification-limit"
+                            v-model="selectedLimit"
+                            :options="limitOptions"
+                            placeholder="100 riwayat"
+                            min-width="140px"
+                        />
                     </div>
                     <div style="display: flex; gap: 8px;">
                         <button type="submit" class="btn btn-outline">Terapkan</button>
