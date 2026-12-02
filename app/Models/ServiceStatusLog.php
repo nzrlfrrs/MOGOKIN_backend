@@ -114,6 +114,8 @@ class ServiceStatusLog extends Model
                 'service_code' => (string) ($order->service_code ?? ''),
                 'status' => (string) $this->status,
                 'workshop_name' => $workshopName,
+                'mechanic_name' => (string) ($order->mitra?->name ?: ''),
+                'total_amount' => (string) ($order->total_amount ?? 0),
             ]
         );
     }

@@ -92,6 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'deleteQris']);
             Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
             Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
+            Route::patch('/location', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateLocation']);
             Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
             Route::get('/notifications', [\App\Http\Controllers\Api\MitraNotificationController::class, 'index']);
             Route::patch('/notifications/read', [\App\Http\Controllers\Api\MitraNotificationController::class, 'markRead']);

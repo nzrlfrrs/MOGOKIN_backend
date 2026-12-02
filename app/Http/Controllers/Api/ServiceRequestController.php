@@ -35,6 +35,7 @@ class ServiceRequestController extends Controller
                 'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
                 'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
+                'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
                 'serviceItems',
                 'payment',
                 'review',
@@ -458,7 +459,7 @@ class ServiceRequestController extends Controller
                     'status' => 409,
                     'response' => [
                         'success' => false,
-                        'message' => 'Bukti pembayaran sudah dikirim dan sedang menunggu konfirmasi montir.',
+                        'message' => 'Permintaan konfirmasi pembayaran sudah dikirim dan sedang menunggu konfirmasi montir.',
                     ],
                 ];
             }
@@ -522,15 +523,20 @@ class ServiceRequestController extends Controller
             );
 
             if ($requiresConfirmation) {
+                $pendingMessage = $uploadedProofPath !== null
+                    ? 'Bukti pembayaran berhasil dikirim. Menunggu konfirmasi montir.'
+                    : 'Permintaan konfirmasi pembayaran berhasil dikirim. Menunggu konfirmasi montir.';
+
                 return [
                     'status' => 201,
                     'order_id' => $order->id,
                     'mitra_id' => $order->mitra_id,
                     'service_code' => $order->service_code,
                     'amount' => $split['amount'],
+                    'has_proof' => $uploadedProofPath !== null,
                     'response' => [
                         'success' => true,
-                        'message' => 'Bukti pembayaran berhasil dikirim. Menunggu konfirmasi montir.',
+                        'message' => $pendingMessage,
                         'data' => $paymentRecord,
                     ],
                 ];
@@ -580,11 +586,14 @@ class ServiceRequestController extends Controller
                     $amount = (float) ($result['amount'] ?? 0);
                     $formatted = number_format($amount, 0, ',', '.');
                     $methodLabel = strtoupper(str_replace('_', ' ', $method));
+                    $hasProof = (bool) ($result['has_proof'] ?? false);
                     $title = $requiresConfirmation
-                        ? 'Bukti Pembayaran Diterima'
+                        ? ($hasProof ? 'Bukti Pembayaran Diterima' : 'Konfirmasi Pembayaran Masuk')
                         : 'Pembayaran Tunai Diterima';
                     $body = $requiresConfirmation
-                        ? "Pengendara mengunggah bukti bayar ({$methodLabel}) untuk {$result['service_code']} sebesar Rp {$formatted}. Segera konfirmasi lunas."
+                        ? ($hasProof
+                            ? "Pengendara mengunggah bukti bayar ({$methodLabel}) untuk {$result['service_code']} sebesar Rp {$formatted}. Segera konfirmasi lunas."
+                            : "Pengendara menyatakan telah membayar ({$methodLabel}) untuk {$result['service_code']} sebesar Rp {$formatted}. Cek mutasi lalu konfirmasi lunas.")
                         : "Pengendara membayar tunai untuk {$result['service_code']} sebesar Rp {$formatted}. Pesanan selesai.";
 
                     app(FcmService::class)->sendToUser(

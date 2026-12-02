@@ -67,11 +67,8 @@ class MitraStatusController extends Controller
             'is_online' => $request->boolean('is_online'),
         ];
 
-        if ($request->has('latitude')) {
+        if ($request->filled('latitude') && $request->filled('longitude')) {
             $updateData['latitude'] = $request->input('latitude');
-        }
-
-        if ($request->has('longitude')) {
             $updateData['longitude'] = $request->input('longitude');
         }
 
@@ -85,8 +82,60 @@ class MitraStatusController extends Controller
                 'name' => $user->name,
                 'workshop_name' => $user->workshop_name,
                 'is_online' => (bool) $user->is_online,
-                'latitude' => $user->latitude ? (float) $user->latitude : null,
-                'longitude' => $user->longitude ? (float) $user->longitude : null,
+                'latitude' => $user->latitude !== null ? (float) $user->latitude : null,
+                'longitude' => $user->longitude !== null ? (float) $user->longitude : null,
+                'updated_at' => $user->updated_at->toIso8601String(),
+            ],
+        ], 200);
+    }
+
+    /**
+     * Perbarui koordinat GPS realtime mitra tanpa mengubah status is_online.
+     */
+    public function updateLocation(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun mitra yang dapat memperbarui lokasi realtime.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ], [
+            'latitude.required' => 'Latitude wajib diisi.',
+            'latitude.numeric' => 'Latitude harus berupa angka koordinat.',
+            'latitude.between' => 'Latitude harus berada dalam rentang -90 hingga 90.',
+            'longitude.required' => 'Longitude wajib diisi.',
+            'longitude.numeric' => 'Longitude harus berupa angka koordinat.',
+            'longitude.between' => 'Longitude harus berada dalam rentang -180 hingga 180.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi koordinat gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $user->update([
+            'latitude' => (float) $request->input('latitude'),
+            'longitude' => (float) $request->input('longitude'),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Lokasi realtime mitra berhasil diperbarui.',
+            'data' => [
+                'id' => $user->id,
+                'is_online' => (bool) $user->is_online,
+                'latitude' => (float) $user->latitude,
+                'longitude' => (float) $user->longitude,
                 'updated_at' => $user->updated_at->toIso8601String(),
             ],
         ], 200);
