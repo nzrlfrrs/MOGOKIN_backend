@@ -1,128 +1,205 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" role="img" aria-label="MOGOKIN Backend API &amp; Web Admin SPA Banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" role="img" aria-label="MOGOKIN Backend API &amp; Web Admin SPA Banner v1.6.0">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B1220"/>
-      <stop offset="55%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#1E293B"/>
+    <linearGradient id="bg-be" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090F1C"/>
+      <stop offset="52%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1A2538"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="accent-be" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#DC2626"/>
-      <stop offset="100%" stop-color="#F97316"/>
+      <stop offset="50%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#10B981"/>
     </linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94A3B8" stroke-opacity="0.08" stroke-width="1"/>
+    <linearGradient id="sweep-be" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="badge-red-be" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+    <linearGradient id="radar-cone-be" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow-red-be" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#DC2626" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#DC2626" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-green-be" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-be" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#94A3B8" stroke-opacity="0.07" stroke-width="1"/>
     </pattern>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="4" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <clipPath id="card-clip-be">
+      <rect width="1200" height="280" rx="20"/>
+    </clipPath>
+    <filter id="soft-glow-be" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
     </filter>
   </defs>
 
   <style>
-    .radar-ring {
-      transform-origin: 965px 142px;
-      animation: pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    @keyframes dashMoveBe {
+      to { stroke-dashoffset: -32; }
     }
-    .radar-ring-2 {
-      transform-origin: 965px 142px;
-      animation: pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) 1.4s infinite;
+    @keyframes pulseDotBe {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
     }
-    .route-dash {
-      stroke-dasharray: 10 8;
-      animation: flow 1.8s linear infinite;
+    @keyframes radarRingBe {
+      0% { transform: scale(0.55); opacity: 0.72; }
+      100% { transform: scale(2.15); opacity: 0; }
     }
-    .live-dot {
-      animation: blink 1.6s ease-in-out infinite;
+    @keyframes shimmerSweepBe {
+      0% { transform: translateX(-300px); opacity: 0; }
+      15% { opacity: 0.85; }
+      85% { opacity: 0.85; }
+      100% { transform: translateX(1250px); opacity: 0; }
     }
-    .float-card {
-      animation: floatY 4s ease-in-out infinite;
+    @keyframes barPulse {
+      0%, 100% { opacity: 0.9; transform: scaleY(1); }
+      50% { opacity: 0.45; transform: scaleY(0.65); }
     }
-    @keyframes pulse {
-      0%   { transform: scale(0.35); opacity: 0.9; }
-      100% { transform: scale(1.65); opacity: 0; }
-    }
-    @keyframes flow {
-      0%   { stroke-dashoffset: 36; }
-      100% { stroke-dashoffset: 0; }
-    }
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50%      { opacity: 0.35; }
-    }
-    @keyframes floatY {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-5px); }
-    }
+    .route-dash-be { stroke-dasharray: 9 6; animation: dashMoveBe 1.4s linear infinite; }
+    .pulse-live-be { transform-box: fill-box; transform-origin: center; animation: pulseDotBe 1.8s ease-in-out infinite; }
+    .ping-ring-be { transform-box: fill-box; transform-origin: center; animation: radarRingBe 2.5s ease-out infinite; }
+    .ping-ring-be-2 { transform-box: fill-box; transform-origin: center; animation: radarRingBe 2.5s ease-out 1.25s infinite; }
+    .top-sweep-be { animation: shimmerSweepBe 4.5s ease-in-out infinite; }
+    .kpi-bar { transform-box: fill-box; transform-origin: bottom; animation: barPulse 2.2s ease-in-out infinite; }
+    .kpi-bar-2 { transform-box: fill-box; transform-origin: bottom; animation: barPulse 2.2s ease-in-out 0.4s infinite; }
+    .kpi-bar-3 { transform-box: fill-box; transform-origin: bottom; animation: barPulse 2.2s ease-in-out 0.8s infinite; }
   </style>
 
-  <!-- Base Surface -->
-  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
-  <rect width="1200" height="280" rx="18" fill="url(#grid)"/>
-  <rect x="0.75" y="0.75" width="1198.5" height="278.5" rx="17.5" fill="none" stroke="#334155" stroke-opacity="0.65" stroke-width="1.5"/>
+  <g clip-path="url(#card-clip-be)">
+    <!-- Canvas & Ambient Glows -->
+    <rect width="1200" height="280" fill="url(#bg-be)"/>
+    <rect width="1200" height="280" fill="url(#grid-be)"/>
+    <circle cx="150" cy="110" r="210" fill="url(#glow-red-be)"/>
+    <circle cx="980" cy="140" r="240" fill="url(#glow-green-be)"/>
 
-  <!-- Left Brand Emblem & Copy -->
-  <g transform="translate(56, 48)">
-    <!-- Pill Status -->
-    <rect x="0" y="0" width="232" height="28" rx="14" fill="#DC2626" fill-opacity="0.16" stroke="#DC2626" stroke-opacity="0.45"/>
-    <circle cx="16" cy="14" r="4.5" fill="#22C55E" class="live-dot"/>
-    <text x="29" y="18.5" fill="#E2E8F0" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.6">LIVE 24/7 ON AZURE · v1.4.1</text>
+    <!-- Top Animated Accent Line -->
+    <rect x="0" y="0" width="1200" height="4" fill="url(#accent-be)"/>
+    <rect class="top-sweep-be" x="0" y="0" width="220" height="4" fill="url(#sweep-be)"/>
+    <rect x="0.5" y="0.5" width="1199" height="279" rx="20" fill="none" stroke="#334155" stroke-width="1"/>
 
-    <!-- Brand Mark + Title -->
-    <rect x="0" y="46" width="52" height="52" rx="13" fill="#DC2626"/>
-    <text x="26" y="81" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="28" font-weight="800">M.</text>
+    <!-- Top Status Pills -->
+    <rect x="44" y="30" width="242" height="28" rx="14" fill="#0F172A" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+    <circle class="pulse-live-be" cx="62" cy="44" r="4.5" fill="#22C55E"/>
+    <text x="76" y="48" class="font-mono" font-size="11.5" font-weight="700" fill="#E2E8F0" letter-spacing="0.4">LIVE 24/7 ON AZURE · v1.6.0</text>
 
-    <text x="68" y="72" fill="#FFFFFF" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5">MOGOKIN Backend</text>
-    <text x="68" y="96" fill="#94A3B8" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14.5" font-weight="500">REST API Engine &amp; Web Admin SPA (Laravel 12 · Vue 3 · PostgreSQL 16)</text>
+    <rect x="296" y="30" width="130" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <text x="361" y="48" text-anchor="middle" class="font-mono" font-size="11" font-weight="700" fill="#38BDF8">DOKPLOY HTTPS</text>
 
-    <!-- Divider -->
-    <rect x="0" y="118" width="140" height="3.5" rx="2" fill="url(#accent)"/>
-
-    <!-- Feature Chips -->
-    <g transform="translate(0, 140)" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="12" font-weight="600">
-      <rect x="0" y="0" width="148" height="30" rx="8" fill="#1E293B" stroke="#334155"/>
-      <text x="74" y="19.5" text-anchor="middle" fill="#CBD5E1">Sanctum FIFO (3 Dev)</text>
-
-      <rect x="158" y="0" width="142" height="30" rx="8" fill="#1E293B" stroke="#334155"/>
-      <text x="229" y="19.5" text-anchor="middle" fill="#CBD5E1">Haversine Dispatch</text>
-
-      <rect x="310" y="0" width="148" height="30" rx="8" fill="#1E293B" stroke="#334155"/>
-      <text x="384" y="19.5" text-anchor="middle" fill="#CBD5E1">10%/90% Split Billing</text>
-
-      <rect x="468" y="0" width="136" height="30" rx="8" fill="#1E293B" stroke="#334155"/>
-      <text x="536" y="19.5" text-anchor="middle" fill="#CBD5E1">236 PHPUnit Pass</text>
-    </g>
-  </g>
-
-  <!-- Right Animated Dispatch Radar Visualization -->
-  <g>
-    <!-- Subtle Map Box -->
-    <rect x="740" y="32" width="408" height="216" rx="16" fill="#0B1220" fill-opacity="0.7" stroke="#334155" stroke-opacity="0.8"/>
-
-    <!-- Road Grid Lines -->
-    <path d="M 760 80 L 1128 80 M 760 142 L 1128 142 M 760 202 L 1128 202 M 840 50 L 840 230 M 965 50 L 965 230 M 1065 50 L 1065 230"
-          stroke="#1E293B" stroke-width="2"/>
-
-    <!-- Animated OSRM Rescue Route -->
-    <path d="M 815 196 L 840 196 L 840 142 L 965 142" fill="none" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="route-dash" filter="url(#glow)"/>
-
-    <!-- Mechanic Origin Node -->
-    <circle cx="815" cy="196" r="10" fill="#10B981" fill-opacity="0.22"/>
-    <circle cx="815" cy="196" r="5.5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>
-
-    <!-- Pulsing SOS Radar Rings -->
-    <circle cx="965" cy="142" r="54" fill="none" stroke="#DC2626" stroke-width="2.2" class="radar-ring"/>
-    <circle cx="965" cy="142" r="54" fill="none" stroke="#EF4444" stroke-width="1.8" class="radar-ring-2"/>
-    <circle cx="965" cy="142" r="15" fill="#DC2626" filter="url(#glow)"/>
-    <text x="965" y="146" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, sans-serif" font-size="9.5" font-weight="800">SOS</text>
-
-    <!-- Floating Telemetry Card -->
-    <g class="float-card">
-      <rect x="998" y="48" width="136" height="58" rx="10" fill="#1E293B" stroke="#475569" stroke-opacity="0.7"/>
-      <text x="1010" y="68" fill="#94A3B8" font-family="Segoe UI, Inter, sans-serif" font-size="9.5" font-weight="600">API TELEMETRY</text>
-      <text x="1010" y="88" fill="#22C55E" font-family="Consolas, monospace" font-size="13" font-weight="700">200 OK · 1.4.1</text>
+    <!-- Brand Mark & Headlines -->
+    <g transform="translate(44, 80)">
+      <rect width="62" height="62" rx="16" fill="url(#badge-red-be)" filter="url(#soft-glow-be)"/>
+      <rect x="1" y="1" width="60" height="60" rx="15" fill="none" stroke="#FCA5A5" stroke-opacity="0.35"/>
+      <text x="31" y="42" text-anchor="middle" class="font-sans" font-size="31" font-weight="900" fill="#FFFFFF">M.</text>
     </g>
 
-    <!-- Bottom Caption inside Radar -->
-    <text x="760" y="232" fill="#64748B" font-family="Consolas, monospace" font-size="10.5">GET /api/mitra/orders/nearby  ·  POST /api/service-requests</text>
+    <text x="124" y="108" class="font-sans" font-size="32" font-weight="800" fill="#F8FAFC" letter-spacing="-0.4">MOGOKIN Backend</text>
+    <text x="124" y="135" class="font-sans" font-size="14.5" fill="#94A3B8">REST API Engine &amp; Web Admin SPA (Laravel 12 · Vue 3 · PostgreSQL 16)</text>
+
+    <!-- Feature Telemetry Chips -->
+    <g transform="translate(44, 174)">
+      <rect x="0" y="0" width="160" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <circle cx="16" cy="16" r="3.5" fill="#38BDF8"/>
+      <text x="28" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">Sanctum FIFO (3 Dev)</text>
+
+      <rect x="170" y="0" width="156" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <circle cx="186" cy="16" r="3.5" fill="#F59E0B"/>
+      <text x="198" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">FCM Data-Only Push</text>
+
+      <rect x="336" y="0" width="158" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <circle cx="352" cy="16" r="3.5" fill="#EF4444"/>
+      <text x="364" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">10%/90% Split Billing</text>
+
+      <rect x="504" y="0" width="162" height="32" rx="9" fill="#052E16" fill-opacity="0.88" stroke="#10B981" stroke-opacity="0.7"/>
+      <circle class="pulse-live-be" cx="520" cy="16" r="3.5" fill="#22C55E"/>
+      <text x="532" y="20" class="font-sans" font-size="12" font-weight="700" fill="#6EE7B7">278/278 PHPUnit Pass</text>
+    </g>
+
+    <!-- Bottom Architecture Tag -->
+    <text x="44" y="242" class="font-mono" font-size="11.5" fill="#64748B">Inertia Vue 3 Admin · Haversine Radius Lock · 2,099 Assertions Verified</text>
+
+    <!-- Right Control-Tower Panel -->
+    <rect x="726" y="26" width="430" height="228" rx="16" fill="#0B1220" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.5"/>
+    <line x1="810" y1="26" x2="810" y2="210" stroke="#1E293B" stroke-width="1"/>
+    <line x1="894" y1="26" x2="894" y2="210" stroke="#1E293B" stroke-width="1"/>
+    <line x1="978" y1="26" x2="978" y2="210" stroke="#1E293B" stroke-width="1"/>
+    <line x1="1062" y1="26" x2="1062" y2="210" stroke="#1E293B" stroke-width="1"/>
+    <line x1="726" y1="74" x2="1156" y2="74" stroke="#1E293B" stroke-width="1"/>
+    <line x1="726" y1="122" x2="1156" y2="122" stroke="#1E293B" stroke-width="1"/>
+    <line x1="726" y1="170" x2="1156" y2="170" stroke="#1E293B" stroke-width="1"/>
+
+    <!-- Rotating Haversine Radar Cone around SOS Pin (864, 114) -->
+    <g transform="translate(864, 114)">
+      <circle cx="0" cy="0" r="46" fill="none" stroke="#EF4444" stroke-opacity="0.2" stroke-dasharray="3 4"/>
+      <g>
+        <path d="M 0 0 L 42 -16 A 45 45 0 0 1 42 16 Z" fill="url(#radar-cone-be)"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5.5s" repeatCount="indefinite"/>
+      </g>
+    </g>
+
+    <!-- Animated Dispatch Pipeline Path -->
+    <path d="M 762 166 L 818 166 L 818 114 L 864 114 L 938 82" fill="none" stroke="#EF4444" stroke-width="5" stroke-opacity="0.14" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="route-dash-be" d="M 762 166 L 818 166 L 818 114 L 864 114 L 938 82" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft-glow-be)"/>
+
+    <!-- Moving Payload Dot along API Route -->
+    <circle r="4.5" fill="#F8FAFC" stroke="#EF4444" stroke-width="2" filter="url(#soft-glow-be)">
+      <animateMotion dur="3.2s" repeatCount="indefinite" path="M 762 166 L 818 166 L 818 114 L 864 114 L 938 82"/>
+    </circle>
+
+    <!-- Mitra Node -->
+    <circle cx="762" cy="166" r="9.5" fill="#22C55E" fill-opacity="0.25"/>
+    <circle cx="762" cy="166" r="5" fill="#22C55E" stroke="#F8FAFC" stroke-width="1.5"/>
+    <text x="762" y="185" text-anchor="middle" class="font-mono" font-size="9" fill="#94A3B8">MITRA</text>
+
+    <!-- SOS Dispatch Node -->
+    <circle class="ping-ring-be" cx="864" cy="114" r="24" fill="none" stroke="#EF4444" stroke-width="1.5"/>
+    <circle class="ping-ring-be-2" cx="864" cy="114" r="24" fill="none" stroke="#EF4444" stroke-width="1.2"/>
+    <circle cx="864" cy="114" r="12.5" fill="#EF4444" filter="url(#soft-glow-be)"/>
+    <text x="864" y="117.5" text-anchor="middle" class="font-sans" font-size="8.5" font-weight="800" fill="#FFFFFF">SOS</text>
+
+    <!-- API Gateway Node -->
+    <circle cx="938" cy="82" r="9" fill="#38BDF8" fill-opacity="0.22"/>
+    <circle cx="938" cy="82" r="5" fill="#38BDF8" stroke="#F8FAFC" stroke-width="1.5"/>
+    <text x="938" y="66" text-anchor="middle" class="font-mono" font-size="9" fill="#7DD3FC">API</text>
+
+    <!-- API Telemetry Card -->
+    <rect x="986" y="42" width="154" height="62" rx="10" fill="#0F172A" stroke="#334155"/>
+    <circle class="pulse-live-be" cx="1000" cy="59" r="3.5" fill="#22C55E"/>
+    <text x="1010" y="63" class="font-mono" font-size="10" font-weight="700" fill="#94A3B8">API TELEMETRY</text>
+    <text x="998" y="84" class="font-mono" font-size="13.5" font-weight="700" fill="#22C55E">200 OK · v1.6.0</text>
+    <text x="998" y="97" class="font-mono" font-size="9.5" fill="#64748B">2,099 Assertions</text>
+
+    <!-- Mini Live Throughput Bars -->
+    <rect x="986" y="116" width="154" height="66" rx="10" fill="#0F172A" stroke="#1E293B"/>
+    <text x="998" y="133" class="font-mono" font-size="9.5" font-weight="700" fill="#64748B">QUEUE &amp; FCM SYNC</text>
+    <g transform="translate(998, 140)">
+      <rect class="kpi-bar" x="0" y="12" width="9" height="18" rx="2" fill="#38BDF8"/>
+      <rect class="kpi-bar-2" x="15" y="6" width="9" height="24" rx="2" fill="#22C55E"/>
+      <rect class="kpi-bar-3" x="30" y="10" width="9" height="20" rx="2" fill="#38BDF8"/>
+      <rect class="kpi-bar" x="45" y="3" width="9" height="27" rx="2" fill="#22C55E"/>
+      <rect class="kpi-bar-2" x="60" y="9" width="9" height="21" rx="2" fill="#F59E0B"/>
+      <rect class="kpi-bar-3" x="75" y="5" width="9" height="25" rx="2" fill="#22C55E"/>
+      <rect class="kpi-bar" x="90" y="11" width="9" height="19" rx="2" fill="#EF4444"/>
+      <rect class="kpi-bar-2" x="105" y="4" width="9" height="26" rx="2" fill="#22C55E"/>
+      <rect class="kpi-bar-3" x="120" y="8" width="9" height="22" rx="2" fill="#38BDF8"/>
+    </g>
+
+    <!-- Bottom Endpoint Ticker -->
+    <rect x="742" y="200" width="398" height="36" rx="9" fill="#0F172A" fill-opacity="0.95" stroke="#1E293B"/>
+    <text x="941" y="222" text-anchor="middle" class="font-mono" font-size="10.5" fill="#94A3B8">GET /api/mitra/orders/nearby · POST /api/service-requests</text>
   </g>
 </svg>
