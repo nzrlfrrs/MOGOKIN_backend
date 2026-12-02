@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-02
+
+### Changed
+- Updated API health endpoint (`routes/api.php`) and Web Admin sidebar version label (`AdminLayout.vue`) to `v1.6.1`.
+
+### Fixed
+- Filtered `all_mitras_declined` candidate calculation to the 15 km service radius and dispatched fallback broadcast FCM notifications when a preferred workshop declines an order (#119, PR #125).
+- Displayed inline validation error feedback in `Admin/Users/Show.vue` when clicking Suspend Account without selecting a reason (#120, PR #123).
+- Moved `ServiceStatusLogObserver` FCM dispatch into `DB::afterCommit()` and standardized order eager-loading in `MitraOrderController` (#121, PR #126).
+- Included `menunggu_pembayaran` orders in the Overview SOS map and synchronized active online mechanic / pending verification metric counts (#122, PR #124).
+
 ## [1.6.0] - 2026-12-02
 
 ### Added

@@ -3,13 +3,10 @@
 namespace App\Observers;
 
 use App\Models\ServiceStatusLog;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
-class ServiceStatusLogObserver
+class ServiceStatusLogObserver implements ShouldHandleEventsAfterCommit
 {
-    /**
-     * Tangani event "created" pada model ServiceStatusLog.
-     * Dipanggil dari satu titik untuk setiap transisi status.
-     */
     public function created(ServiceStatusLog $serviceStatusLog): void
     {
         $serviceStatusLog->sendStatusNotification();

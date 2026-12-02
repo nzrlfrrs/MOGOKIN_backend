@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
+use App\Models\Verification;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,9 +44,7 @@ class HandleInertiaRequests extends Middleware
             'csrfToken' => fn () => csrf_token(),
             'currentRoute' => fn () => $request->route()?->getName(),
             'pendingVerificationsCount' => fn () => ($user && $user->role === 'admin')
-                ? User::where('role', 'mitra')
-                    ->whereHas('verifications', fn ($q) => $q->where('verification_status', 'pending'))
-                    ->count()
+                ? Verification::where('verification_status', 'pending')->count()
                 : 0,
         ];
     }

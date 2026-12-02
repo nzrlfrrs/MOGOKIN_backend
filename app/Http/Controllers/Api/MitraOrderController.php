@@ -8,6 +8,8 @@ use App\Http\Requests\Api\UpdateStatusRequest;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
+use App\Models\User;
+use App\Services\FcmService;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -287,6 +289,7 @@ class MitraOrderController extends Controller
             'vehicle',
             'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'activeStatusLog',
+            'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
 
         return response()->json([
@@ -361,18 +364,41 @@ class MitraOrderController extends Controller
             Cache::put("order_last_decline_reason_{$order->id}", $trimmedReason, now()->addHours(24));
         }
 
-        $remainingOnlineMitras = \App\Models\User::where('role', 'mitra')
+        $pickupLat = $order->pickup_latitude !== null ? (float) $order->pickup_latitude : null;
+        $pickupLng = $order->pickup_longitude !== null ? (float) $order->pickup_longitude : null;
+        $radiusKm = 15.0;
+
+        $remainingCandidates = User::where('role', 'mitra')
             ->where('is_active', true)
             ->where('is_online', true)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
             ->whereHas('latestVerification', fn ($q) => $q->where('verification_status', 'approved'))
             ->whereNotIn('id', $declinedIds)
-            ->count();
+            ->get()
+            ->filter(function (User $candidate) use ($pickupLat, $pickupLng, $radiusKm) {
+                if ($pickupLat === null || $pickupLng === null) {
+                    return true;
+                }
 
-        $allMitrasDeclined = $remainingOnlineMitras === 0;
+                return $this->haversineKm(
+                    $pickupLat,
+                    $pickupLng,
+                    (float) $candidate->latitude,
+                    (float) $candidate->longitude
+                ) <= $radiusKm;
+            })
+            ->values();
+
+        $allMitrasDeclined = $remainingCandidates->isEmpty();
         if ($allMitrasDeclined) {
             Cache::put("order_all_mitras_declined_{$order->id}", true, now()->addHours(24));
         } else {
             Cache::forget("order_all_mitras_declined_{$order->id}");
+
+            if ((int) $order->preferred_mitra_id === (int) $user->id) {
+                $this->notifyFallbackBroadcastMitras($order, $remainingCandidates);
+            }
         }
 
         $order->setAttribute('all_mitras_declined', $allMitrasDeclined);
@@ -385,6 +411,46 @@ class MitraOrderController extends Controller
             'message' => 'Pesanan berhasil ditolak. Pesanan tetap tersedia untuk mitra lain.',
             'data' => $order,
         ], 200);
+    }
+
+    private function notifyFallbackBroadcastMitras(ServiceRequest $order, $candidates): void
+    {
+        try {
+            $fcmService = app(FcmService::class);
+            $pickupAddress = trim((string) ($order->pickup_address ?? 'lokasi pelanggan'));
+            $problemLabel = ucwords(str_replace('_', ' ', (string) $order->problem_type));
+
+            $payload = [
+                'type' => 'incoming_order',
+                'service_request_id' => (string) $order->id,
+                'service_code' => (string) $order->service_code,
+                'problem_type' => (string) $order->problem_type,
+                'pickup_address' => $pickupAddress,
+                'channel_id' => FcmService::CHANNEL_EMERGENCY,
+            ];
+
+            foreach ($candidates as $mitra) {
+                $fcmService->sendToUser(
+                    $mitra,
+                    'Pesanan Darurat Baru',
+                    "{$problemLabel} di {$pickupAddress} ({$order->service_code}). Segera buka aplikasi untuk menerima.",
+                    $payload
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim FCM fallback broadcast order [{$order->id}]: ".$e->getMessage());
+        }
+    }
+
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return $earthRadius * 2 * atan2(sqrt($a), sqrt(max(0.0, 1 - $a)));
     }
 
     /**
@@ -484,7 +550,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'activeStatusLog',
             'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
@@ -597,9 +663,10 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'serviceItems',
             'activeStatusLog',
+            'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
 
         return response()->json([
@@ -704,7 +771,7 @@ class MitraOrderController extends Controller
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'serviceItems',
             'activeStatusLog',
             'statusLogs' => function ($q) {
