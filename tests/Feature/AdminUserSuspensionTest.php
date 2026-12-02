@@ -281,7 +281,7 @@ class AdminUserSuspensionTest extends TestCase
         $this->actingAs($admin, 'web')
             ->patch("/admin/users/{$mitra->id}/toggle-status", [
                 'is_active' => 0,
-                'suspend_reason' => 'Pelanggaran tarif atau perilaku',
+                'suspend_reason' => config('suspend.reasons_by_role.mitra')[3],
             ])
             ->assertRedirect()
             ->assertSessionHas('success');

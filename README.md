@@ -47,7 +47,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured from the Web Admin SPA deployment (`v1.5.2` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.6.0` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -98,7 +98,7 @@ Captured from the Web Admin SPA deployment (`v1.5.2` live) at [mogokin-api.indon
 - **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard (`v1.5.2`)**: Zero-reload SPA covering Overview + real-time approved-mechanic SOS Leaflet Map (`fitBounds`, 15s polling), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (exact integer Rupiah formatting, CSV export + Print PDF), 2-state User Management (`Aktif` / `Suspended`), Notification Center, Commission Billing (`/admin/komisi`), auto/manual table refresh, and Admin Activity Audit Trail (`/admin/aktivitas`).
+- **Inertia v3 + Vue 3 Dashboard (`v1.6.0`)**: Zero-reload SPA covering Overview + real-time approved-mechanic SOS Leaflet Map (`fitBounds`, 15s polling), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (exact integer Rupiah formatting, CSV export + Print PDF), 2-state User Management (`Aktif` / `Suspended`), Notification Center, Commission Billing (`/admin/komisi`), auto/manual table refresh, and Admin Activity Audit Trail (`/admin/aktivitas`).
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---

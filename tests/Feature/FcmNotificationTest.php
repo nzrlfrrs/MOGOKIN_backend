@@ -658,7 +658,7 @@ class FcmNotificationTest extends TestCase
     {
         $fake = FcmService::fake();
         $admin = User::factory()->create(['role' => 'admin']);
-        $reason = config('suspend.reasons')[0];
+        $reason = config('suspend.reasons_by_role.mitra')[0];
 
         $this->actingAs($admin, 'web')
             ->patch("/admin/users/{$this->mitra->id}/toggle-status", [

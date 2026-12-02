@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
@@ -38,11 +39,17 @@ watch(
 );
 
 const statusOptions = [
+    { value: '', label: 'Semua Status' },
     { value: 'unpaid', label: 'Belum Dibayar' },
     { value: 'pending_review', label: 'Menunggu Verifikasi' },
     { value: 'overdue', label: 'Menunggak' },
     { value: 'paid', label: 'Lunas' },
 ];
+
+const periodOptions = computed(() => [
+    { value: '', label: 'Semua Periode' },
+    ...props.periods.map((p) => ({ value: p, label: p })),
+]);
 
 function formatRupiah(amount) {
     return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(amount ?? 0));
@@ -207,19 +214,23 @@ onUnmounted(() => {
                     <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; flex: 1;">
                         <div>
                             <label for="comm-status" class="form-label">Status</label>
-                            <select id="comm-status" v-model="selectedStatus" class="admin-input">
-                                <option value="">Semua Status</option>
-                                <option v-for="opt in statusOptions" :key="opt.value" :value="opt.value">
-                                    {{ opt.label }}
-                                </option>
-                            </select>
+                            <AdminSelect
+                                id="comm-status"
+                                v-model="selectedStatus"
+                                :options="statusOptions"
+                                placeholder="Semua Status"
+                                min-width="180px"
+                            />
                         </div>
                         <div>
                             <label for="comm-period" class="form-label">Periode Bulan</label>
-                            <select id="comm-period" v-model="selectedPeriod" class="admin-input">
-                                <option value="">Semua Periode</option>
-                                <option v-for="p in periods" :key="p" :value="p">{{ p }}</option>
-                            </select>
+                            <AdminSelect
+                                id="comm-period"
+                                v-model="selectedPeriod"
+                                :options="periodOptions"
+                                placeholder="Semua Periode"
+                                min-width="160px"
+                            />
                         </div>
                         <div style="flex: 1; min-width: 200px;">
                             <label for="comm-search" class="form-label">Cari Mitra / Bengkel</label>

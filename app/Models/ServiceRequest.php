@@ -13,7 +13,7 @@ class ServiceRequest extends Model
      * Durasi prioritas eksklusif (detik) untuk bengkel pilihan pelanggan sebelum
      * pesanan otomatis di-broadcast ke semua mitra terdekat yang daring.
      */
-    public const PREFERRED_MITRA_EXCLUSIVE_SECONDS = 45;
+    public const PREFERRED_MITRA_EXCLUSIVE_SECONDS = 55;
 
     protected $fillable = [
         'service_code',
