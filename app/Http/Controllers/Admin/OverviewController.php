@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Verification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,23 +19,21 @@ class OverviewController extends Controller
      */
     public function index(Request $request): Response
     {
+        Verification::autoRejectExpired();
         $period = $request->query('period', 'today'); // default: Hari ini
 
         // 1. Montir Aktif (siaga online)
         $montirAktifCount = User::where('role', 'mitra')
             ->where('is_active', true)
             ->where('is_online', true)
+            ->whereHas('latestVerification', fn ($query) => $query->where('verification_status', 'approved'))
             ->count();
 
         // Montir Terdaftar (total seluruh akun mitra bengkel)
         $montirTerdaftarCount = User::where('role', 'mitra')->count();
 
-        // Montir Menunggu Acc (mitra dengan verifikasi status pending)
-        $montirMenungguAccCount = User::where('role', 'mitra')
-            ->whereHas('verifications', function ($q) {
-                $q->where('verification_status', 'pending');
-            })
-            ->count();
+        // Samakan metrik dengan jumlah pengajuan pada tabel Verifikasi.
+        $montirMenungguAccCount = Verification::where('verification_status', 'pending')->count();
 
         // Rentang waktu metrik dalam zona waktu WIB (Asia/Jakarta), dikonversi ke UTC untuk query DB
         $now = Carbon::now('Asia/Jakarta');
@@ -138,6 +137,7 @@ class OverviewController extends Controller
             'menuju_lokasi' => 'Montir Menuju Lokasi',
             'tiba' => 'Montir Tiba',
             'inspeksi' => 'Sedang Inspeksi',
+            'menunggu_pembayaran' => 'Menunggu Pembayaran',
         ];
 
         return ServiceRequest::query()

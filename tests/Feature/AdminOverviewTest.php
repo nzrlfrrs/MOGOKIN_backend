@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\ServiceRequest;
+use App\Models\ServiceStatusLog;
 use App\Models\User;
+use App\Models\Verification;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,8 +36,11 @@ class AdminOverviewTest extends TestCase
         $admin = User::where('email', 'admin@mogokin.id')->first();
 
         $expectedMontirTerdaftar = User::where('role', 'mitra')->count();
-        $expectedMontirMenungguAcc = User::where('role', 'mitra')
-            ->whereHas('verifications', fn($q) => $q->where('verification_status', 'pending'))
+        $expectedMontirMenungguAcc = Verification::where('verification_status', 'pending')->count();
+        $expectedMontirAktif = User::where('role', 'mitra')
+            ->where('is_active', true)
+            ->where('is_online', true)
+            ->whereHas('latestVerification', fn ($query) => $query->where('verification_status', 'approved'))
             ->count();
 
         $this->assertEquals(5, $expectedMontirTerdaftar);
@@ -45,7 +51,7 @@ class AdminOverviewTest extends TestCase
         $response->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Overview')
-                ->where('montirAktifCount', 2)
+                ->where('montirAktifCount', $expectedMontirAktif)
                 ->where('montirTerdaftarCount', $expectedMontirTerdaftar)
                 ->where('montirMenungguAccCount', $expectedMontirMenungguAcc)
                 ->where('volumeTransaksi', 320000)
@@ -55,6 +61,34 @@ class AdminOverviewTest extends TestCase
                 ->where('pendingVerificationsCount', $expectedMontirMenungguAcc)
                 ->has('montirList')
                 ->has('activeOrders')
+            );
+    }
+
+    public function test_pending_verification_metric_counts_each_application(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $pendingVerification = Verification::where('verification_status', 'pending')
+            ->firstOrFail();
+        $duplicateVerification = $pendingVerification->replicate();
+        $duplicateVerification->id_card_number = '9999999999999999';
+        while (
+            Verification::where('id_card_number', $duplicateVerification->id_card_number)
+                ->exists()
+        ) {
+            $duplicateVerification->id_card_number = (string) ((int) $duplicateVerification->id_card_number - 1);
+        }
+        $duplicateVerification->save();
+        $expectedPendingApplications = Verification::where(
+            'verification_status',
+            'pending'
+        )->count();
+
+        $response = $this->actingAs($admin, 'web')->get('/admin/overview');
+
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('montirMenungguAccCount', $expectedPendingApplications)
+                ->where('pendingVerificationsCount', $expectedPendingApplications)
             );
     }
 
@@ -108,7 +142,7 @@ class AdminOverviewTest extends TestCase
             $this->assertArrayHasKey('problem_label', $order);
             $this->assertArrayHasKey('status_label', $order);
             $this->assertArrayHasKey('detail_url', $order);
-            $this->assertNotContains($order['status'], ['selesai', 'dibatalkan', 'menunggu_pembayaran']);
+            $this->assertNotContains($order['status'], ['selesai', 'dibatalkan']);
         }
     }
 
@@ -163,5 +197,31 @@ class AdminOverviewTest extends TestCase
         $ids = collect($response->json('data'))->pluck('id')->all();
         $this->assertContains($approvedMitra->id, $ids);
         $this->assertNotContains($pendingMitra->id, $ids);
+    }
+
+    public function test_montir_sebaran_includes_orders_waiting_for_payment(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $order = ServiceRequest::whereNotNull('pickup_latitude')
+            ->whereNotNull('pickup_longitude')
+            ->whereHas('activeStatusLog')
+            ->firstOrFail();
+
+        $order->activeStatusLog()->update(['is_active' => false]);
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin, 'web')->getJson('/admin/montir-sebaran');
+
+        $response->assertStatus(200);
+        $matchingOrder = collect($response->json('active_orders'))
+            ->firstWhere('id', $order->id);
+        $this->assertNotNull($matchingOrder);
+        $this->assertSame('menunggu_pembayaran', $matchingOrder['status']);
+        $this->assertSame('Menunggu Pembayaran', $matchingOrder['status_label']);
     }
 }
