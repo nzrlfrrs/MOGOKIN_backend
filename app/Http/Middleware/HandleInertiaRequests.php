@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
 use App\Models\Verification;
 use Illuminate\Http\Request;
 use Inertia\Middleware;

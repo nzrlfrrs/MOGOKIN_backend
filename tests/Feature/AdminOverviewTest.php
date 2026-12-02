@@ -69,7 +69,15 @@ class AdminOverviewTest extends TestCase
         $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
         $pendingVerification = Verification::where('verification_status', 'pending')
             ->firstOrFail();
-        $pendingVerification->replicate()->save();
+        $duplicateVerification = $pendingVerification->replicate();
+        $duplicateVerification->id_card_number = '9999999999999999';
+        while (
+            Verification::where('id_card_number', $duplicateVerification->id_card_number)
+                ->exists()
+        ) {
+            $duplicateVerification->id_card_number = (string) ((int) $duplicateVerification->id_card_number - 1);
+        }
+        $duplicateVerification->save();
         $expectedPendingApplications = Verification::where(
             'verification_status',
             'pending'
