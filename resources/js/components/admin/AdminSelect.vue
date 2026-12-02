@@ -66,7 +66,7 @@ function updateMenuPosition() {
         position: 'fixed',
         left: `${clampedLeft}px`,
         width: `${Math.min(width, viewportWidth - 24)}px`,
-        zIndex: 200,
+        zIndex: 10050,
     };
 
     if (flipUp) {

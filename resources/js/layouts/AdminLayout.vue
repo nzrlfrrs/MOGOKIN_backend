@@ -8,8 +8,13 @@ const props = defineProps({
     pageTitle: { type: String, default: 'Dashboard' },
 });
 
+const SIDEBAR_COLLAPSE_STORAGE_KEY = 'mogokin_admin_sidebar_collapsed';
+
 const page = usePage();
 const sidebarOpen = ref(false);
+const sidebarCollapsed = ref(
+    typeof window !== 'undefined' && window.localStorage?.getItem(SIDEBAR_COLLAPSE_STORAGE_KEY) === '1'
+);
 const profileMenuOpen = ref(false);
 const profileMenuRef = ref(null);
 
@@ -102,6 +107,23 @@ function toggleSidebar() {
     sidebarOpen.value = !sidebarOpen.value;
 }
 
+function toggleSidebarCollapse() {
+    sidebarCollapsed.value = !sidebarCollapsed.value;
+    if (typeof window !== 'undefined') {
+        try {
+            window.localStorage?.setItem(
+                SIDEBAR_COLLAPSE_STORAGE_KEY,
+                sidebarCollapsed.value ? '1' : '0'
+            );
+        } catch {
+            // Abaikan jika storage tidak tersedia (mis. mode privat)
+        }
+        window.setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+        }, 260);
+    }
+}
+
 function closeProfileMenu() {
     profileMenuOpen.value = false;
 }
@@ -163,7 +185,7 @@ onUnmounted(() => {
 <template>
     <Head :title="title || pageTitle" />
 
-    <div class="admin-shell">
+    <div class="admin-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
         <div
             class="sidebar-backdrop"
             :class="{ active: sidebarOpen }"
@@ -178,20 +200,24 @@ onUnmounted(() => {
             aria-label="Navigasi Utama"
         >
             <div class="sidebar-brand">
-                <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="sidebar-brand-inner">
                     <img
                         src="/images/logo.png"
                         alt="MOGOKIN Logo"
-                        style="width: 28px; height: 28px; object-fit: contain;"
+                        width="28"
+                        height="28"
+                        style="width: 28px; height: 28px; object-fit: contain; flex-shrink: 0;"
                     >
-                    <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">
-                        MOGOKIN
-                    </span>
-                    <span
-                        style="background-color: var(--color-brand-red); color: #FFFFFF; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;"
-                    >
-                        ADMIN
-                    </span>
+                    <div class="sidebar-brand-text">
+                        <span style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">
+                            MOGOKIN
+                        </span>
+                        <span
+                            style="background-color: var(--color-brand-red); color: #FFFFFF; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;"
+                        >
+                            ADMIN
+                        </span>
+                    </div>
                 </div>
                 <button
                     type="button"
@@ -215,32 +241,34 @@ onUnmounted(() => {
                         :href="item.href"
                         class="nav-link-item"
                         :class="{ active: isActive(item.routePrefix) }"
+                        :title="sidebarCollapsed ? item.label : undefined"
+                        :aria-label="sidebarCollapsed ? item.label : undefined"
                         @click="closeSidebar"
                     >
-                        <svg v-if="item.icon === 'overview'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-if="item.icon === 'overview'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="3" y="3" width="7" height="7" rx="1.5" />
                             <rect x="14" y="3" width="7" height="7" rx="1.5" />
                             <rect x="14" y="14" width="7" height="7" rx="1.5" />
                             <rect x="3" y="14" width="7" height="7" rx="1.5" />
                         </svg>
-                        <svg v-else-if="item.icon === 'bengkel'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-else-if="item.icon === 'bengkel'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
                         </svg>
-                        <svg v-else-if="item.icon === 'transaksi'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-else-if="item.icon === 'transaksi'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M7 10h14l-4-4" />
                             <path d="M17 14H3l4 4" />
                         </svg>
-                        <svg v-else-if="item.icon === 'komisi'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-else-if="item.icon === 'komisi'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
                             <path d="M9 15l6-6" />
                             <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor" />
                             <circle cx="14.5" cy="14.5" r="0.8" fill="currentColor" />
                         </svg>
-                        <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-else class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                             <path d="M10 21h4" />
                         </svg>
-                        <span style="flex: 1;">{{ item.label }}</span>
+                        <span class="nav-label-text" style="flex: 1;">{{ item.label }}</span>
                         <span
                             v-if="item.icon === 'bengkel' && pendingVerificationsCount > 0"
                             class="sidebar-pending-badge"
@@ -259,26 +287,31 @@ onUnmounted(() => {
                         :href="item.href"
                         class="nav-link-item"
                         :class="{ active: isActive(item.routePrefix) }"
+                        :title="sidebarCollapsed ? item.label : undefined"
+                        :aria-label="sidebarCollapsed ? item.label : undefined"
                         @click="closeSidebar"
                     >
-                        <svg v-if="item.icon === 'users'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-if="item.icon === 'users'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                             <circle cx="9" cy="7" r="4" />
                             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                         </svg>
-                        <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg v-else class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                             <path d="m9 12 2 2 4-4" />
                         </svg>
-                        <span>{{ item.label }}</span>
+                        <span class="nav-label-text">{{ item.label }}</span>
                     </component>
                 </template>
             </nav>
 
-            <div style="padding: 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.2</div>
-                <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-full">
+                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.2</div>
+                    <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
+                </div>
+                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.2">v1.6.2</div>
             </div>
         </aside>
 
@@ -297,6 +330,26 @@ onUnmounted(() => {
                             <line x1="3" y1="12" x2="21" y2="12" />
                             <line x1="3" y1="6" x2="21" y2="6" />
                             <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        class="sidebar-collapse-btn"
+                        :aria-label="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
+                        :title="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
+                        :aria-expanded="sidebarCollapsed ? 'false' : 'true'"
+                        aria-controls="admin-sidebar"
+                        @click="toggleSidebarCollapse"
+                    >
+                        <svg v-if="!sidebarCollapsed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <line x1="9" y1="3" x2="9" y2="21" />
+                            <polyline points="15 9 12 12 15 15" />
+                        </svg>
+                        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <line x1="9" y1="3" x2="9" y2="21" />
+                            <polyline points="13 9 16 12 13 15" />
                         </svg>
                     </button>
                     <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy); margin: 0;">
