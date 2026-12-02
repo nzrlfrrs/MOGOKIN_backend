@@ -143,5 +143,11 @@ class AdminUserManagementTest extends TestCase
         $this->assertStringContainsString('status-modal-backdrop', $usersVue);
         $this->assertStringContainsString('EmptyState', $usersVue);
         $this->assertStringContainsString('TableSkeleton', $usersVue);
+
+        $userDetailVue = file_get_contents(resource_path('js/pages/Admin/Users/Show.vue'));
+        $this->assertStringContainsString('Pilih alasan suspend terlebih dahulu.', $userDetailVue);
+        $this->assertStringContainsString('Catatan wajib diisi untuk alasan Lainnya.', $userDetailVue);
+        $this->assertStringContainsString('@update:model-value="formError = \'\'"', $userDetailVue);
+        $this->assertStringContainsString('@input="formError = \'\'"', $userDetailVue);
     }
 }

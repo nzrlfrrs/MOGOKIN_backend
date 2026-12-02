@@ -18,6 +18,7 @@ const roleLabel = computed(() => props.user.role === 'mitra' ? 'Mitra Bengkel' :
 const statusLabel = computed(() => (props.user.is_active ? 'Aktif' : 'Suspended'));
 const selectedSuspendReason = ref('');
 const suspendNote = ref('');
+const formError = ref('');
 const operationalHours = computed(() => {
     const hours = props.user.operational_hours;
     if (!hours) return '-';
@@ -39,8 +40,15 @@ const roleSuspendReasonOptions = computed(() => {
 });
 
 function toggleStatus() {
-    if (!selectedSuspendReason.value) return;
-    if (selectedSuspendReason.value === 'Lainnya' && !suspendNote.value.trim()) return;
+    if (!selectedSuspendReason.value) {
+        formError.value = 'Pilih alasan suspend terlebih dahulu.';
+        return;
+    }
+    if (selectedSuspendReason.value === 'Lainnya' && !suspendNote.value.trim()) {
+        formError.value = 'Catatan wajib diisi untuk alasan Lainnya.';
+        return;
+    }
+    formError.value = '';
     if (!window.confirm(`Yakin ingin menonaktifkan akun ${roleLabel.value} ini?`)) return;
 
     const payload = {
@@ -53,6 +61,9 @@ function toggleStatus() {
 
     router.patch(`/admin/users/${props.user.id}/toggle-status`, payload, {
         preserveScroll: true,
+        onError: (validationErrors) => {
+            formError.value = Object.values(validationErrors).flat()[0] ?? 'Periksa kembali data suspend.';
+        },
     });
 }
 
@@ -139,6 +150,7 @@ function deleteUser() {
                     <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
                         <AdminSelect
                             v-model="selectedSuspendReason"
+                            @update:model-value="formError = ''"
                             name="suspend_reason"
                             aria-label="Alasan Suspend"
                             :options="roleSuspendReasonOptions"
@@ -159,13 +171,16 @@ function deleteUser() {
                             maxlength="500"
                             aria-label="Catatan Suspend"
                             :placeholder="selectedSuspendReason === 'Lainnya' ? 'Catatan wajib diisi...' : 'Catatan (wajib untuk Lainnya)'"
-                            :required="selectedSuspendReason === 'Lainnya'"
+                            @input="formError = ''"
                         >
                         <span v-if="errors.suspend_note" class="field-error">
                             {{ errors.suspend_note }}
                         </span>
                     </div>
                     <button type="submit" class="btn btn-danger">Suspend Akun</button>
+                    <span v-if="formError" class="field-error" role="alert" style="flex-basis: 100%;">
+                        {{ formError }}
+                    </span>
                 </form>
 
                 <button type="button" class="btn btn-danger" @click="deleteUser">
