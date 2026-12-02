@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-12-03
+
+### Added
+- Added `PUT /api/service-requests/{id}/review` endpoint (`ServiceRequestController::updateReview`) allowing customers to edit their review within 24 hours of order completion.
+- Exposed `unread_messages_count` on `GET /api/service-requests/{id}` to power two-way unread chat badges for both User and Mitra apps.
+- Added reusable animated `AdminConfirmModal.vue` component across Web Admin SPA with reduced-motion and Escape-key support.
+
+### Changed
+- Replaced all remaining native browser `window.confirm()` / `confirm()` dialogs in Web Admin (`Verifications/Show.vue`, `Users/Show.vue`, `Commissions/Index.vue`) with `AdminConfirmModal.vue`.
+- Redesigned and polished `Admin/Users/Show.vue` (moved Suspend Account form into modal to eliminate header layout jump, upgraded hero profile card, contact/workshop tiles, activity KPI grid, and moderation summary).
+- Updated API health endpoint (`routes/api.php`) and Web Admin sidebar version label (`AdminLayout.vue`) to `v1.6.2`.
+
 ## [1.6.1] - 2026-12-02
 
 ### Changed
