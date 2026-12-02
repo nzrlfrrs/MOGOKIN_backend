@@ -18,7 +18,7 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.1',
+        'version' => '1.6.2',
         'server_time' => now()->toIso8601String(),
     ]);
 });
@@ -78,6 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/service-requests/{id}/cancel', [\App\Http\Controllers\Api\ServiceRequestController::class, 'cancel']);
         Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
         Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
+        Route::put('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'updateReview']);
 
         // Chat 2 Arah Pengendara <-> Montir
         Route::get('/messages', [\App\Http\Controllers\Api\MessageController::class, 'conversations']);
