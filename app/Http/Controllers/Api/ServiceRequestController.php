@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StorePaymentRequest;
 use App\Http\Requests\Api\StoreReviewRequest;
 use App\Http\Requests\Api\StoreServiceRequestRequest;
+use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceRequest;
@@ -288,9 +289,15 @@ class ServiceRequestController extends Controller
             && $order->preferred_mitra_id !== null
             && ! $order->isPreferredMitraExclusiveActive($declinedIds);
 
+        $unreadMessagesCount = OrderMessage::where('service_request_id', $order->id)
+            ->where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')
+            ->count();
+
         $order->setAttribute('all_mitras_declined', $allMitrasDeclined);
         $order->setAttribute('last_decline_reason', $lastDeclineReason);
         $order->setAttribute('is_broadcast_fallback', $isBroadcastFallback);
+        $order->setAttribute('unread_messages_count', (int) $unreadMessagesCount);
 
         return response()->json([
             'success' => true,
@@ -694,6 +701,56 @@ class ServiceRequestController extends Controller
             'message' => 'Ulasan kepuasan layanan berhasil disimpan.',
             'data' => $review,
         ], 201);
+    }
+
+    /**
+     * Pelanggan mengubah ulasan & rating bintang dalam batas waktu maksimal 24 jam (2x12 jam).
+     */
+    public function updateReview(StoreReviewRequest $request, $id)
+    {
+        $user = $request->user();
+        $order = ServiceRequest::with(['activeStatusLog', 'review'])->findOrFail($id);
+
+        if ($order->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk mengubah ulasan pada pesanan ini.',
+            ], 403);
+        }
+
+        if ($order->activeStatusLog?->status !== 'selesai') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ulasan hanya dapat diubah untuk pesanan yang telah selesai.',
+            ], 422);
+        }
+
+        $review = $order->review;
+        if (! $review) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ulasan belum ditemukan untuk pesanan ini.',
+            ], 404);
+        }
+
+        $completedAt = $order->activeStatusLog?->status_at ?? $review->created_at;
+        if (! $completedAt || now()->greaterThan($completedAt->copy()->addHours(24))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Batas waktu edit ulasan adalah 24 jam setelah pesanan selesai.',
+            ], 422);
+        }
+
+        $review->update([
+            'rating' => $request->rating,
+            'comment' => $request->comment,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ulasan berhasil diperbarui.',
+            'data' => $review->fresh(),
+        ], 200);
     }
 
     /**

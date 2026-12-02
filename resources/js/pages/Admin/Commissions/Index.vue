@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminConfirmModal from '../../../components/admin/AdminConfirmModal.vue';
 import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
@@ -20,6 +21,7 @@ const selectedPeriod = ref(props.filters.period ?? '');
 const search = ref(props.filters.search ?? '');
 const isLoading = ref(false);
 const isRefreshing = ref(false);
+const approveModalInvoice = ref(null);
 const rejectModalInvoice = ref(null);
 const rejectionNote = ref('');
 const rejectError = ref('');
@@ -123,12 +125,17 @@ function triggerGenerate() {
 }
 
 function approveInvoice(invoice) {
-    if (!confirm(`Verifikasi lunas tagihan ${invoice.period_label} untuk ${invoice.mitra.workshop_name || invoice.mitra.name}?`)) {
-        return;
-    }
+    approveModalInvoice.value = invoice;
+}
+
+function confirmApproveInvoice() {
+    if (!approveModalInvoice.value) return;
     isSubmitting.value = true;
-    router.post(`/admin/komisi/${invoice.id}/approve`, {}, {
+    router.post(`/admin/komisi/${approveModalInvoice.value.id}/approve`, {}, {
         preserveScroll: true,
+        onSuccess: () => {
+            approveModalInvoice.value = null;
+        },
         onFinish: () => {
             isSubmitting.value = false;
         },
@@ -398,6 +405,21 @@ onUnmounted(() => {
                 <img :src="proofPreviewUrl" alt="Bukti Setor Komisi" style="width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px;">
             </div>
         </div>
+
+        <AdminConfirmModal
+            :open="Boolean(approveModalInvoice)"
+            variant="success"
+            title="Verifikasi Lunas Tagihan Komisi?"
+            :description="
+                approveModalInvoice
+                    ? `Tagihan periode ${approveModalInvoice.period_label} untuk ${approveModalInvoice.mitra.workshop_name || approveModalInvoice.mitra.name} akan ditandai lunas.`
+                    : ''
+            "
+            :confirm-label="isSubmitting ? 'Memproses...' : 'Ya, Tandai Lunas'"
+            :loading="isSubmitting"
+            @close="approveModalInvoice = null"
+            @confirm="confirmApproveInvoice"
+        />
 
         <div
             v-if="rejectModalInvoice"

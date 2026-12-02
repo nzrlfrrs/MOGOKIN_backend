@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminConfirmModal from '../../../components/admin/AdminConfirmModal.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 
@@ -15,6 +16,7 @@ const props = defineProps({
 });
 
 const activeTab = ref('docs');
+const approveModalOpen = ref(false);
 const rejectModalOpen = ref(false);
 const approving = ref(false);
 
@@ -61,13 +63,19 @@ function startSlaTimer() {
     }, 1000);
 }
 
-function approveVerification() {
-    if (!window.confirm('Apakah Anda yakin ingin MENYETUJUI verifikasi bengkel ini?')) return;
+function openApproveModal() {
+    approveModalOpen.value = true;
+}
+
+function confirmApprove() {
     approving.value = true;
     router.post(
         `/admin/bengkel/${props.verification.id}/approve`,
         {},
         {
+            onSuccess: () => {
+                approveModalOpen.value = false;
+            },
             onFinish: () => {
                 approving.value = false;
             },
@@ -349,7 +357,7 @@ onUnmounted(() => {
                             class="btn btn-success"
                             style="width: 100%; justify-content: center; padding: 12px;"
                             :disabled="approving"
-                            @click="approveVerification"
+                            @click="openApproveModal"
                         >
                             <span>{{ approving ? 'Memproses...' : 'Setujui Pengajuan' }}</span>
                         </button>
@@ -526,53 +534,61 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <div
-            v-if="rejectModalOpen"
-            style="position: fixed; inset: 0; background-color: rgba(11, 27, 51, 0.6); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;"
-            @click.self="rejectModalOpen = false"
+        <AdminConfirmModal
+            :open="approveModalOpen"
+            variant="success"
+            title="Setujui Verifikasi Bengkel?"
+            description="Bengkel mitra akan langsung aktif dan dapat menerima panggilan darurat dari pengguna MOGOKIN."
+            :confirm-label="approving ? 'Menyetujui...' : 'Ya, Setujui Bengkel'"
+            :loading="approving"
+            @close="approveModalOpen = false"
+            @confirm="confirmApprove"
         >
-            <div style="background: #FFFFFF; border-radius: 16px; max-width: 500px; width: 100%; padding: 28px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                    <h3 style="font-size: 16px; font-weight: 700; color: var(--color-navy); margin: 0;">Tolak Pengajuan Bengkel Mitra</h3>
-                    <button
-                        type="button"
-                        style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--color-neutral-500);"
-                        @click="rejectModalOpen = false"
-                    >
-                        &times;
-                    </button>
+            <div style="padding: 14px 16px; border-radius: 12px; background: #F0FDF4; border: 1px solid #BBF7D0; display: flex; flex-direction: column; gap: 6px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
+                    <span style="color: #166534;">Nama Bengkel</span>
+                    <strong style="color: #14532D; text-align: right;">{{ verification.user.workshop_name || '-' }}</strong>
                 </div>
-                <p style="font-size: 13px; color: var(--color-neutral-600); margin-bottom: 16px; line-height: 1.5;">
-                    Tuliskan alasan penolakan secara jelas agar mitra dapat memperbaiki dokumen berkasnya (misal: foto buram, NIB tidak valid).
-                </p>
-
-                <form @submit.prevent="submitReject">
-                    <div style="margin-bottom: 20px;">
-                        <label for="rejection_reason" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">
-                            Alasan Penolakan <span style="color: var(--color-brand-red);">*</span>
-                        </label>
-                        <textarea
-                            id="rejection_reason"
-                            v-model="rejectForm.rejection_reason"
-                            rows="4"
-                            required
-                            placeholder="Contoh: Foto KTP dan NIB yang diunggah buram dan tidak terbaca."
-                            class="admin-input"
-                        />
-                        <div v-if="rejectForm.errors.rejection_reason" style="color: var(--color-brand-red); font-size: 12px; margin-top: 6px;">
-                            {{ rejectForm.errors.rejection_reason }}
-                        </div>
-                    </div>
-
-                    <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                        <button type="button" class="btn btn-outline" @click="rejectModalOpen = false">Batal</button>
-                        <button type="submit" class="btn btn-danger" :disabled="rejectForm.processing">
-                            {{ rejectForm.processing ? 'Mengirim...' : 'Kirim Penolakan' }}
-                        </button>
-                    </div>
-                </form>
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
+                    <span style="color: #166534;">Pemilik</span>
+                    <strong style="color: #14532D; text-align: right;">{{ verification.user.name }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
+                    <span style="color: #166534;">NIK Terdaftar</span>
+                    <strong style="color: #14532D; font-family: monospace; text-align: right;">{{ verification.id_card_number || '-' }}</strong>
+                </div>
             </div>
-        </div>
+        </AdminConfirmModal>
+
+        <AdminConfirmModal
+            :open="rejectModalOpen"
+            variant="danger"
+            title="Tolak Pengajuan Bengkel Mitra"
+            description="Tuliskan alasan penolakan secara jelas agar mitra dapat memperbaiki dokumen berkasnya (misal: foto buram, NIK tidak sesuai)."
+            :confirm-label="rejectForm.processing ? 'Mengirim...' : 'Kirim Penolakan'"
+            :loading="rejectForm.processing"
+            :confirm-disabled="!rejectForm.rejection_reason.trim()"
+            max-width="500px"
+            @close="rejectModalOpen = false"
+            @confirm="submitReject"
+        >
+            <form @submit.prevent="submitReject">
+                <label for="rejection_reason" style="display: block; font-size: 13px; font-weight: 600; color: var(--color-neutral-700); margin-bottom: 8px;">
+                    Alasan Penolakan <span style="color: var(--color-brand-red);">*</span>
+                </label>
+                <textarea
+                    id="rejection_reason"
+                    v-model="rejectForm.rejection_reason"
+                    rows="4"
+                    required
+                    placeholder="Contoh: Foto KTP dan foto fisik bengkel yang diunggah buram dan tidak terbaca."
+                    class="admin-input"
+                />
+                <div v-if="rejectForm.errors.rejection_reason" style="color: var(--color-brand-red); font-size: 12px; margin-top: 6px;">
+                    {{ rejectForm.errors.rejection_reason }}
+                </div>
+            </form>
+        </AdminConfirmModal>
     </AdminLayout>
 </template>
 
