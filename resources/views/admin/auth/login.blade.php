@@ -324,7 +324,7 @@
                 <!-- Ingat Saya -->
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
                     <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-neutral-600); cursor: pointer;">
-                        <input type="checkbox" name="remember" value="1" style="width: 16px; height: 16px; accent-color: var(--color-navy); border-radius: 4px;">
+                        <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }} style="width: 16px; height: 16px; accent-color: var(--color-navy); border-radius: 4px;">
                         <span>Ingat sesi saya</span>
                     </label>
                 </div>

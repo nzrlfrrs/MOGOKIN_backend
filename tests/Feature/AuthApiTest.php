@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -576,6 +577,27 @@ class AuthApiTest extends TestCase
                 'success' => false,
                 'message' => 'Mohon tunggu 1 menit sebelum meminta kode verifikasi baru.',
             ]);
+    }
+
+    public function test_otp_request_returns_503_and_clears_rate_limit_when_smtp_fails()
+    {
+        config(['mail.default' => 'smtp']);
+
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('user@mogokin.id')
+            ->andThrow(new \RuntimeException('SMTP connection timed out'));
+
+        $response = $this->postJson('/api/otp/request', ['email' => 'user@mogokin.id']);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Gagal mengirim kode OTP ke email. Silakan coba lagi beberapa saat atau masuk dengan kata sandi.',
+            ]);
+
+        $this->assertFalse(Cache::has('otp_user@mogokin.id'));
+        $this->assertFalse(Cache::has('otp_rate_user@mogokin.id'));
     }
 
     // =========================================================================

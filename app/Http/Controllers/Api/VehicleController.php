@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ServiceRequest;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -189,11 +191,31 @@ class VehicleController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $vehicle = $request->user()->vehicles()->findOrFail($id);
+        $user = $request->user();
+        $vehicle = $user->vehicles()->findOrFail($id);
 
-        $this->deleteVehiclePhoto($vehicle->photo);
+        if (ServiceRequest::where('vehicle_id', $vehicle->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kendaraan tidak dapat dihapus karena masih memiliki riwayat pesanan servis.',
+            ], 409);
+        }
 
-        $vehicle->delete();
+        $photoPath = $vehicle->photo;
+        $wasPrimary = (bool) $vehicle->is_primary;
+
+        DB::transaction(function () use ($user, $vehicle, $wasPrimary) {
+            $vehicle->delete();
+
+            if ($wasPrimary) {
+                $nextPrimary = $user->vehicles()->latest('id')->first();
+                if ($nextPrimary) {
+                    $nextPrimary->update(['is_primary' => true]);
+                }
+            }
+        });
+
+        $this->deleteVehiclePhoto($photoPath);
 
         return response()->json([
             'success' => true,

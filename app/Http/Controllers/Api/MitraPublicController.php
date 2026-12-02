@@ -70,6 +70,7 @@ class MitraPublicController extends Controller
                 'rating_count'        => $ratingCount,
                 'services'            => $mitra->description ?: null,
                 'verification_status' => 'approved',
+                'profile_photo'       => $mitra->profile_photo ?: null,
                 'distance_km'         => $distanceKm,
             ];
         })->values();

@@ -70,9 +70,9 @@ class MitraOrderController extends Controller
                 ]);
             })
             ->with([
-                'user:id,name,phone',
+                'user:id,name,phone,profile_photo',
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
                 'serviceItems',
                 'activeStatusLog',
                 'statusLogs',
@@ -127,10 +127,10 @@ class MitraOrderController extends Controller
                     ->where('status_at', '>=', $cutoff);
             })
             ->with([
-                'user:id,name,phone',
+                'user:id,name,phone,profile_photo',
                 'vehicle',
                 'activeStatusLog',
-                'preferredMitra:id,name,workshop_name,is_active,is_online',
+                'preferredMitra:id,name,workshop_name,is_active,is_online,profile_photo',
                 'preferredMitra.latestVerification',
             ])
             ->get()
@@ -283,9 +283,9 @@ class MitraOrderController extends Controller
         $accepted = $txResult['order'];
 
         $accepted->load([
-            'user:id,name,phone',
+            'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
             'activeStatusLog',
         ]);
 
@@ -313,7 +313,7 @@ class MitraOrderController extends Controller
         ]);
 
         $order = ServiceRequest::with([
-            'user:id,name,phone',
+            'user:id,name,phone,profile_photo',
             'vehicle',
             'preferredMitra:id,is_active,is_online',
             'preferredMitra.latestVerification',
@@ -482,9 +482,9 @@ class MitraOrderController extends Controller
 
         $order = $result['order'];
         $order->load([
-            'user:id,name,phone',
+            'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'activeStatusLog',
             'statusLogs' => fn ($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
         ]);
@@ -595,9 +595,9 @@ class MitraOrderController extends Controller
 
         $order = $result['order'];
         $order->load([
-            'user:id,name,phone',
+            'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'serviceItems',
             'activeStatusLog',
         ]);
@@ -650,7 +650,7 @@ class MitraOrderController extends Controller
             if (! $payment) {
                 return [
                     'status' => 422,
-                    'error' => 'Belum ada bukti pembayaran yang diunggah pengendara.',
+                    'error' => 'Belum ada permintaan pembayaran dari pengendara.',
                 ];
             }
 
@@ -702,12 +702,16 @@ class MitraOrderController extends Controller
 
         $order = $result['order'];
         $order->load([
-            'user:id,name,phone',
+            'user:id,name,phone,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'serviceItems',
             'activeStatusLog',
+            'statusLogs' => function ($q) {
+                $q->orderBy('status_at', 'desc')->orderBy('id', 'desc');
+            },
             'payment',
+            'review',
         ]);
 
         return response()->json([
@@ -737,7 +741,7 @@ class MitraOrderController extends Controller
             })
             ->with([
                 'payment',
-                'user:id,name',
+                'user:id,name,profile_photo',
                 'vehicle:id,name,plate',
             ])
             ->orderBy('id', 'desc')

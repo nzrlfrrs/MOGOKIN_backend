@@ -41,6 +41,10 @@ class PaymentProofAndConfirmApiTest extends TestCase
             'longitude' => 110.4225,
             'is_active' => true,
             'is_online' => true,
+            'qris_image' => 'mitra_qris/bengkel_konfirmasi.png',
+            'bank_name' => 'Bank BRI',
+            'bank_account_number' => '1234567890',
+            'bank_account_holder' => 'Montir Bayar',
         ]);
 
         Verification::create([
@@ -115,6 +119,51 @@ class PaymentProofAndConfirmApiTest extends TestCase
         $this->assertSame('selesai', $order->fresh()->activeStatusLog->status);
     }
 
+    public function test_qris_and_transfer_allow_optional_proof_and_mitra_confirms(): void
+    {
+        Storage::fake('public');
+        [$rider, $mitra, $order] = $this->createOrderFixture();
+        $riderToken = $rider->createToken('rider-no-proof')->plainTextToken;
+        $mitraToken = $mitra->createToken('mitra-no-proof')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $riderToken)
+            ->postJson("/api/service-requests/{$order->id}/payment", [
+                'payment_method' => 'qris',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.payment_status', 'pending_confirmation')
+            ->assertJsonPath('data.payment_method', 'qris')
+            ->assertJsonPath('data.payment_proof', null);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $mitraToken)
+            ->postJson("/api/mitra/orders/{$order->id}/confirm-payment")
+            ->assertOk()
+            ->assertJsonPath('data.payment.payment_status', 'paid')
+            ->assertJsonPath('data.active_status_log.status', 'selesai');
+    }
+
+    public function test_mitra_location_endpoint_updates_coordinates_without_changing_online_status(): void
+    {
+        [, $mitra] = $this->createOrderFixture();
+        $mitra->update(['is_online' => false]);
+        $mitraToken = $mitra->createToken('mitra-loc')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $mitraToken)
+            ->patchJson('/api/mitra/location', [
+                'latitude' => -7.012345,
+                'longitude' => 110.456789,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.is_online', false);
+
+        $mitra->refresh();
+        $this->assertFalse((bool) $mitra->is_online);
+        $this->assertEqualsWithDelta(-7.012345, (float) $mitra->latitude, 0.0001);
+        $this->assertEqualsWithDelta(110.456789, (float) $mitra->longitude, 0.0001);
+    }
+
     public function test_qris_and_transfer_require_proof_go_to_pending_confirmation_and_mitra_confirms(): void
     {
         Storage::fake('public');
@@ -122,15 +171,7 @@ class PaymentProofAndConfirmApiTest extends TestCase
         $riderToken = $rider->createToken('rider')->plainTextToken;
         $mitraToken = $mitra->createToken('mitra')->plainTextToken;
 
-        // 1. Tanpa payment_proof -> 422
-        $this->withHeader('Authorization', 'Bearer ' . $riderToken)
-            ->postJson("/api/service-requests/{$order->id}/payment", [
-                'payment_method' => 'qris',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['payment_proof']);
-
-        // 2. Dengan payment_proof gambar valid -> 201 pending_confirmation (order belum selesai)
+        // 1. Dengan payment_proof gambar valid -> 201 pending_confirmation (order belum selesai)
         $onePxPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
         $proofFile = UploadedFile::fake()->createWithContent('bukti-qris.png', $onePxPng);
         $payRes = $this->withHeader('Authorization', 'Bearer ' . $riderToken)

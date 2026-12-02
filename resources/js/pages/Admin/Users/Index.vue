@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import MetricCard from '../../../components/admin/MetricCard.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
@@ -16,7 +17,20 @@ const props = defineProps({
         default: () => ({ role: '', status: '', search: '' }),
     },
     suspendReasons: { type: Array, required: true },
+    suspendReasonsByRole: { type: Object, default: () => ({}) },
 });
+
+const roleFilterOptions = [
+    { value: '', label: 'Semua Peran' },
+    { value: 'user', label: 'Pengendara (User)' },
+    { value: 'mitra', label: 'Mitra Bengkel' },
+];
+
+const statusFilterOptions = [
+    { value: '', label: 'Semua Status' },
+    { value: '1', label: 'Aktif' },
+    { value: 'suspended', label: 'Suspended' },
+];
 
 const page = usePage();
 const search = ref(props.filters.search ?? '');
@@ -33,6 +47,23 @@ const modalError = ref('');
 const isSubmittingStatus = ref(false);
 
 const isSuspendingTarget = computed(() => Boolean(targetUser.value?.is_active));
+const targetRoleLabel = computed(() =>
+    targetUser.value?.role === 'mitra' ? 'Mitra Bengkel' : 'Pengendara',
+);
+const activeSuspendReasonOptions = computed(() => {
+    const roleKey = targetUser.value?.role;
+    const roleReasons = roleKey && Array.isArray(props.suspendReasonsByRole?.[roleKey])
+        ? props.suspendReasonsByRole[roleKey]
+        : props.suspendReasons;
+
+    return [
+        { value: '', label: 'Pilih alasan suspend' },
+        ...roleReasons.map((reason) => ({
+            value: reason,
+            label: reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : reason,
+        })),
+    ];
+});
 
 function submitFilter() {
     const filters = {
@@ -175,15 +206,9 @@ onUnmounted(() => {
                     accent="amber"
                 />
                 <MetricCard
-                    label="Akun Dinonaktifkan"
-                    :value="Number(counts.inactive ?? 0).toLocaleString('id-ID')"
-                    subtitle="Akses diblokir sementara"
-                    accent="red"
-                />
-                <MetricCard
                     label="Suspended"
                     :value="Number(counts.suspended ?? 0).toLocaleString('id-ID')"
-                    subtitle="Tersuspend dengan alasan"
+                    subtitle="Akses akun dibekukan"
                     accent="red"
                 />
             </div>
@@ -203,22 +228,25 @@ onUnmounted(() => {
                             placeholder="Cari nama, email, no HP, atau bengkel..."
                         >
                     </div>
-                    <div style="min-width: 160px;">
+                    <div style="min-width: 175px;">
                         <label for="user-role" class="form-label">Peran (Role)</label>
-                        <select id="user-role" v-model="role" class="admin-input">
-                            <option value="">Semua Peran</option>
-                            <option value="user">User (Pengendara)</option>
-                            <option value="mitra">Mitra Bengkel</option>
-                        </select>
+                        <AdminSelect
+                            id="user-role"
+                            v-model="role"
+                            :options="roleFilterOptions"
+                            placeholder="Semua Peran"
+                            min-width="175px"
+                        />
                     </div>
-                    <div style="min-width: 150px;">
+                    <div style="min-width: 160px;">
                         <label for="user-status" class="form-label">Status Akun</label>
-                        <select id="user-status" v-model="status" class="admin-input">
-                            <option value="">Semua Status</option>
-                            <option value="1">Aktif</option>
-                            <option value="0">Nonaktif</option>
-                            <option value="suspended">Suspended</option>
-                        </select>
+                        <AdminSelect
+                            id="user-status"
+                            v-model="status"
+                            :options="statusFilterOptions"
+                            placeholder="Semua Status"
+                            min-width="160px"
+                        />
                     </div>
                     <div style="display: flex; gap: 8px;">
                         <button type="submit" class="btn btn-navy">Filter</button>
@@ -277,7 +305,7 @@ onUnmounted(() => {
                                     </td>
                                     <td>
                                         <StatusPill
-                                            :label="user.is_active ? 'Aktif' : (user.suspend_reason ? 'Suspended' : 'Nonaktif')"
+                                            :label="user.is_active ? 'Aktif' : 'Suspended'"
                                             :variant="user.is_active ? 'success' : 'danger'"
                                             :title="user.suspend_reason || undefined"
                                             dot
@@ -343,7 +371,7 @@ onUnmounted(() => {
                 <div class="status-modal-header">
                     <div>
                         <h3 class="status-modal-title">
-                            {{ isSuspendingTarget ? 'Suspend Akun Pengguna' : 'Aktifkan Kembali Akun' }}
+                            {{ isSuspendingTarget ? `Suspend Akun ${targetRoleLabel}` : 'Aktifkan Kembali Akun' }}
                         </h3>
                         <p class="status-modal-subtitle">
                             {{ targetUser.name }} ({{ targetUser.email }})
@@ -374,23 +402,17 @@ onUnmounted(() => {
                             </p>
 
                             <div style="margin-bottom: 14px;">
-                                <label for="modal-suspend-reason" class="form-label">Alasan Suspend</label>
-                                <select
+                                <label for="modal-suspend-reason" class="form-label">
+                                    Alasan Suspend {{ targetRoleLabel }}
+                                </label>
+                                <AdminSelect
                                     id="modal-suspend-reason"
                                     v-model="selectedReason"
-                                    class="admin-input"
-                                    style="width: 100%;"
+                                    :options="activeSuspendReasonOptions"
+                                    placeholder="Pilih alasan suspend"
                                     required
-                                >
-                                    <option value="">Pilih alasan suspend</option>
-                                    <option
-                                        v-for="reason in suspendReasons"
-                                        :key="reason"
-                                        :value="reason"
-                                    >
-                                        {{ reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : reason }}
-                                    </option>
-                                </select>
+                                    min-width="100%"
+                                />
                             </div>
 
                             <div>

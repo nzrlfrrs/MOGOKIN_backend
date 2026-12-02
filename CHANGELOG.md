@@ -2,7 +2,59 @@
 
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.6.0] - 2026-12-02
+
+### Added
+- Exposed eager-loaded `statusLogs` on `GET /api/service-requests` (`ServiceRequestController::index()`) so mobile order history details render status timelines immediately without pop-in delay (#107, PR #108).
+- Added reusable `AdminSelect.vue` dropdown control and expanded `config/suspend.php` preset suspension reasons across Web Admin SPA tables (#109, PR #110).
+
+### Changed
+- Upgraded Web Admin Overview dashboard (`Overview.vue`, `OverviewController`) charts/metrics and aligned dropdown/filter controls across Users, Transactions, Commissions, Notifications, and Activity Logs (`v1.6.0`) (#109, PR #110).
+- Allowed optional `payment_proof` uploads on `StorePaymentRequest` and synchronized mechanic live status/location telemetry endpoints (`#107`, PR `#108`).
+
+### Fixed
+- Synced `ServiceStatusLog` ordering and FCM notification dispatch guards alongside updated feature test coverage in `PaymentProofAndConfirmApiTest`, `FcmNotificationTest`, `AdminUserManagementTest`, and `AdminUserSuspensionTest` (#107, #109).
+
+## [1.5.2] - 2026-12-01
+
+### Changed
+- Added bounded 15-second SMTP connection timeout (`MAIL_TIMEOUT`) in `config/mail.php` and updated API health/sidebar version labels to `v1.5.2`.
+
+### Fixed
+- Prevented silent OTP failures when SMTP is enabled by rolling back OTP cache/rate-limit and password reset token state and returning HTTP `503` on delivery errors in `Api\AuthController::requestOtp()` and `forgotPassword()`, with regression test coverage in `AuthApiTest`.
+
+## [1.5.1] - 2026-12-01
+
+### Changed
+- Increased default `SESSION_LIFETIME` from `120` to `1440` minutes (24 hours) in `config/session.php` and `.env.production.example`, and updated API health/sidebar version labels to `v1.5.1`.
+
+### Fixed
+- Prevented manual `/admin/logout` and non-admin guard rejections in `Admin\AuthController` from cycling the shared admin `users.remember_token` across other browsers/tabs by using `Auth::guard('web')->logoutCurrentDevice()`, preserved `old('remember')` state in the admin login form, and added regression coverage in `AdminAuthWebTest`.
+
+## [1.5.0] - 2026-12-01
+
+### Added
+- Dispatched `order_status_progress` data-only high-priority FCM payloads from `ServiceStatusLogObserver` via `FcmService::sendDataOnlyToUser()` to power Live Order Progress Notifications on Android (#84, PR #98).
+- Exposed `profile_photo` paths for workshops and customers across `GET /api/mitra` and service-request order APIs (#99).
+- Added manual and automatic data-table refresh controls across Web Admin SPA modules (#94, PR #105).
+
+### Changed
+- Filtered the Web Admin real-time fleet map (`/admin/overview`) to approved mechanics only with automatic `fitBounds()` framing and 15-second live polling (#100).
+- Simplified Web Admin user management filters and status metrics to a clean 2-state model (`Aktif` / `Suspended`) (#89, PR #96).
+- Removed unnecessary decimal digits on Web Admin nominal displays (#87, PR #101) and updated sidebar version label to `v1.5.0`.
+
+### Fixed
+- Added server-side static QRIS/bank guards, orphan `payment_proof` cleanup, and online verification guard for `preferred_mitra_id` orders (#90, #91, PR #97).
+- Enforced a 24-hour post-completion deadline for submitting order reviews (#88, PR #102).
+- Improved mobile responsiveness for verification document grids in `Verifications/Show.vue` (#93, PR #104) and froze simulated clock time in `AdminOverviewTest` (#92, PR #103).
+
+## [1.4.4] - 2026-11-30
+
+### Fixed
+- Prevented deleting vehicles with existing `service_requests` history (HTTP `409`) in `VehicleController::destroy()` to protect order, payment, review, and commission records from `cascadeOnDelete()`, wrapped vehicle deletion and automatic `is_primary` promotion of the newest remaining vehicle inside `DB::transaction`, moved photo deletion after transaction commit, and added `VehicleDeleteGuardTest` (#85).
 
 ## [1.4.3] - 2026-11-29
 

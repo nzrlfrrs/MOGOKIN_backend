@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\User;
+use App\Services\FcmService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,14 +37,12 @@ class UserController extends Controller
             $query->where('role', $role);
         }
 
-        // Filter berdasarkan status keaktifan
+        // Filter berdasarkan status keaktifan (hanya 2 status: Aktif & Suspended)
         if ($status !== '' && in_array($status, ['1', '0', 'active', 'inactive', 'suspended'], true)) {
             if (in_array($status, ['1', 'active'], true)) {
                 $query->where('is_active', true);
-            } elseif (in_array($status, ['0', 'inactive'], true)) {
-                $query->where('is_active', false)->whereNull('suspend_reason');
-            } elseif ($status === 'suspended') {
-                $query->where('is_active', false)->whereNotNull('suspend_reason');
+            } else {
+                $query->where('is_active', false);
             }
         }
 
@@ -75,8 +74,8 @@ class UserController extends Controller
             'all' => User::whereIn('role', ['user', 'mitra'])->count(),
             'user' => User::where('role', 'user')->count(),
             'mitra' => User::where('role', 'mitra')->count(),
-            'inactive' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNull('suspend_reason')->count(),
-            'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->whereNotNull('suspend_reason')->count(),
+            'active' => User::whereIn('role', ['user', 'mitra'])->where('is_active', true)->count(),
+            'suspended' => User::whereIn('role', ['user', 'mitra'])->where('is_active', false)->count(),
         ];
 
         return Inertia::render('Admin/Users/Index', [
@@ -88,6 +87,7 @@ class UserController extends Controller
                 'search' => $search,
             ],
             'suspendReasons' => config('suspend.reasons'),
+            'suspendReasonsByRole' => config('suspend.reasons_by_role'),
         ]);
     }
 
@@ -158,6 +158,7 @@ class UserController extends Controller
                 'average_rating' => $averageRating === null ? null : (float) $averageRating,
             ],
             'suspendReasons' => config('suspend.reasons'),
+            'suspendReasonsByRole' => config('suspend.reasons_by_role'),
         ]);
     }
 
@@ -190,11 +191,13 @@ class UserController extends Controller
         }
 
         if (!$isActive) {
+            $allowedReasons = config("suspend.reasons_by_role.{$user->role}", config('suspend.reasons'));
+
             $validated = $request->validate([
                 'suspend_reason' => [
                     'required',
                     'string',
-                    Rule::in(config('suspend.reasons')),
+                    Rule::in($allowedReasons),
                 ],
                 'suspend_note' => [
                     Rule::requiredIf($request->input('suspend_reason') === 'Lainnya'),
@@ -219,6 +222,23 @@ class UserController extends Controller
             $user->suspended_by = Auth::user()->name;
             $user->suspended_at = now();
             $user->save();
+
+            // Kirim push pemberitahuan SEBELUM token Sanctum / fcm_token dicabut
+            try {
+                app(FcmService::class)->sendToUser(
+                    $user,
+                    'Akun Dinonaktifkan Sementara',
+                    "Akun Anda dinonaktifkan sementara oleh Admin. Alasan: {$suspendReason}",
+                    [
+                        'type' => 'account_status',
+                        'is_active' => 'false',
+                        'reason' => (string) $suspendReason,
+                        'channel_id' => FcmService::CHANNEL_GENERAL,
+                    ]
+                );
+            } catch (\Throwable $e) {
+                Log::warning("Gagal mengirim notifikasi FCM suspend user [{$user->id}]: ".$e->getMessage());
+            }
 
             $user->tokens()->delete();
 
@@ -245,6 +265,22 @@ class UserController extends Controller
         $user->suspended_by = null;
         $user->suspended_at = null;
         $user->save();
+
+        try {
+            app(FcmService::class)->sendToUser(
+                $user,
+                'Akun Diaktifkan Kembali',
+                'Akun Anda telah diaktifkan kembali oleh Admin. Anda dapat kembali menggunakan layanan MOGOKIN.',
+                [
+                    'type' => 'account_status',
+                    'is_active' => 'true',
+                    'reason' => '',
+                    'channel_id' => FcmService::CHANNEL_GENERAL,
+                ]
+            );
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim notifikasi FCM aktivasi user [{$user->id}]: ".$e->getMessage());
+        }
 
         AdminActivityLog::record(
             action: 'user.activated',

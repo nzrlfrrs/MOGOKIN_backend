@@ -316,6 +316,8 @@ class AuthController extends Controller
             return array_merge($baseData, [
                 'workshop_name' => $user->workshop_name,
                 'workshop_address' => $user->workshop_address,
+                'latitude' => $user->latitude !== null ? (float) $user->latitude : null,
+                'longitude' => $user->longitude !== null ? (float) $user->longitude : null,
                 'is_online' => (bool) $user->is_online,
                 'rating' => $avgRating,
                 'rating_count' => $ratingCount,
@@ -627,7 +629,17 @@ class AuthController extends Controller
         try {
             Mail::to($user->email)->send(new \App\Mail\OtpVerificationMail($code, $user->name, $user->email, 'login'));
         } catch (\Throwable $e) {
-            Log::warning("Gagal mengirim email OTP: " . $e->getMessage());
+            Log::error("Gagal mengirim email OTP untuk [{$user->email}]: " . $e->getMessage());
+
+            if (config('mail.default') === 'smtp') {
+                Cache::forget('otp_' . $email);
+                Cache::forget($rateKey);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal mengirim kode OTP ke email. Silakan coba lagi beberapa saat atau masuk dengan kata sandi.',
+                ], 503);
+            }
         }
 
         return response()->json([
@@ -827,7 +839,20 @@ class AuthController extends Controller
                 10
             ));
         } catch (\Throwable $e) {
-            Log::warning("Gagal mengirim email OTP reset password: " . $e->getMessage());
+            Log::error("Gagal mengirim email OTP reset password untuk [{$user->email}]: " . $e->getMessage());
+
+            if (config('mail.default') === 'smtp') {
+                DB::table('password_reset_tokens')
+                    ->where('email', $email)
+                    ->where('purpose', 'reset_password')
+                    ->delete();
+                RateLimiter::clear($rateKey);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal mengirim kode OTP reset sandi ke email. Silakan coba lagi beberapa saat.',
+                ], 503);
+            }
         }
 
         return response()->json([

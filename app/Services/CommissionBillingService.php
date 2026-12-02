@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CommissionBillingService
 {
@@ -67,8 +68,9 @@ class CommissionBillingService
             }
 
             $status = $existing?->status ?? MitraCommissionInvoice::STATUS_UNPAID;
+            $isNewlyCreated = $existing === null;
 
-            MitraCommissionInvoice::updateOrCreate(
+            $invoice = MitraCommissionInvoice::updateOrCreate(
                 [
                     'mitra_id' => (int) $row->mitra_id,
                     'period_month' => $periodKey,
@@ -81,6 +83,29 @@ class CommissionBillingService
                     'status' => $status,
                 ]
             );
+
+            if ($isNewlyCreated) {
+                try {
+                    $invoice->loadMissing('mitra');
+                    if ($invoice->mitra) {
+                        $formatted = number_format((float) $invoice->commission_amount, 0, ',', '.');
+                        app(FcmService::class)->sendToUser(
+                            $invoice->mitra,
+                            'Tagihan Komisi 10% Terbit',
+                            "Tagihan komisi periode {$invoice->periodLabel()} sebesar Rp {$formatted} telah terbit. Jatuh tempo {$dueDate->format('d M Y')}.",
+                            [
+                                'type' => 'commission_created',
+                                'invoice_id' => (string) $invoice->id,
+                                'period_month' => (string) $invoice->period_month,
+                                'commission_amount' => (string) $invoice->commission_amount,
+                                'channel_id' => FcmService::CHANNEL_GENERAL,
+                            ]
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal mengirim notifikasi FCM tagihan komisi baru [{$invoice->id}]: ".$e->getMessage());
+                }
+            }
 
             $count++;
         }
@@ -118,6 +143,27 @@ class CommissionBillingService
                 $affected++;
             }
         });
+
+        foreach ($overdueInvoices as $invoice) {
+            try {
+                if ($invoice->mitra) {
+                    app(FcmService::class)->sendToUser(
+                        $invoice->mitra,
+                        'Tagihan Komisi Jatuh Tempo',
+                        "Tagihan komisi periode {$invoice->periodLabel()} melewati jatuh tempo. Akun sementara dibatasi hingga pelunasan diverifikasi.",
+                        [
+                            'type' => 'commission_overdue',
+                            'invoice_id' => (string) $invoice->id,
+                            'period_month' => (string) $invoice->period_month,
+                            'commission_amount' => (string) $invoice->commission_amount,
+                            'channel_id' => FcmService::CHANNEL_GENERAL,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gagal mengirim notifikasi FCM komisi overdue [{$invoice->id}]: ".$e->getMessage());
+            }
+        }
 
         return $affected;
     }

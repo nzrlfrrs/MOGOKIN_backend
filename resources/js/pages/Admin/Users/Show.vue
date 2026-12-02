@@ -1,36 +1,59 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
 
 const props = defineProps({
     user: { type: Object, required: true },
     suspendReasons: { type: Array, required: true },
+    suspendReasonsByRole: { type: Object, default: () => ({}) },
 });
 
 const page = usePage();
 const errors = computed(() => page.props.errors ?? {});
 const initials = computed(() => String(props.user.name ?? '').trim().slice(0, 2).toUpperCase());
-const roleLabel = computed(() => props.user.role === 'mitra' ? 'Mitra Bengkel' : 'User');
-const statusLabel = computed(() => {
-    if (props.user.is_active) return 'Aktif';
-    return props.user.suspend_reason ? 'Suspended' : 'Nonaktif';
-});
+const roleLabel = computed(() => props.user.role === 'mitra' ? 'Mitra Bengkel' : 'Pengendara');
+const statusLabel = computed(() => (props.user.is_active ? 'Aktif' : 'Suspended'));
+const selectedSuspendReason = ref('');
+const suspendNote = ref('');
 const operationalHours = computed(() => {
     const hours = props.user.operational_hours;
     if (!hours) return '-';
     return typeof hours === 'string' ? hours : JSON.stringify(hours);
 });
 
-function toggleStatus(event) {
-    if (!window.confirm('Yakin ingin mengubah status akun ini?')) return;
+const roleSuspendReasonOptions = computed(() => {
+    const roleReasons = Array.isArray(props.suspendReasonsByRole?.[props.user.role])
+        ? props.suspendReasonsByRole[props.user.role]
+        : props.suspendReasons;
 
-    router.patch(
-        `/admin/users/${props.user.id}/toggle-status`,
-        Object.fromEntries(new FormData(event.currentTarget).entries()),
-        { preserveScroll: true },
-    );
+    return [
+        { value: '', label: 'Pilih alasan suspend' },
+        ...roleReasons.map((reason) => ({
+            value: reason,
+            label: reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : reason,
+        })),
+    ];
+});
+
+function toggleStatus() {
+    if (!selectedSuspendReason.value) return;
+    if (selectedSuspendReason.value === 'Lainnya' && !suspendNote.value.trim()) return;
+    if (!window.confirm(`Yakin ingin menonaktifkan akun ${roleLabel.value} ini?`)) return;
+
+    const payload = {
+        is_active: 0,
+        suspend_reason: selectedSuspendReason.value,
+    };
+    if (suspendNote.value.trim()) {
+        payload.suspend_note = suspendNote.value.trim();
+    }
+
+    router.patch(`/admin/users/${props.user.id}/toggle-status`, payload, {
+        preserveScroll: true,
+    });
 }
 
 function activateUser() {
@@ -63,16 +86,16 @@ function deleteUser() {
             </div>
 
             <div
-                v-if="!user.is_active && user.suspend_reason"
+                v-if="!user.is_active"
                 class="flash-alert flash-alert-danger"
                 role="status"
                 style="display: block;"
             >
                 <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px;">
-                    Akun Ini Sedang Dinonaktifkan (Suspended)
+                    Akun Ini Sedang Suspended
                 </div>
                 <div style="font-size: 13px; line-height: 1.5; font-weight: 600;">
-                    “{{ user.suspend_reason }}”
+                    “{{ user.suspend_reason || 'Akun dibekukan oleh administrator.' }}”
                 </div>
                 <div style="font-size: 11px; margin-top: 8px;">
                     Tindakan oleh: <strong>{{ user.suspended_by || 'Admin Sistem' }}</strong>
@@ -113,34 +136,30 @@ function deleteUser() {
                     @submit.prevent="toggleStatus"
                 >
                     <input type="hidden" name="is_active" value="0">
-                    <div style="display: flex; flex-direction: column; gap: 6px;">
-                        <select
+                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 240px;">
+                        <AdminSelect
+                            v-model="selectedSuspendReason"
                             name="suspend_reason"
                             aria-label="Alasan Suspend"
-                            class="admin-input"
+                            :options="roleSuspendReasonOptions"
+                            placeholder="Pilih alasan suspend"
                             required
-                        >
-                            <option value="">Pilih alasan suspend</option>
-                            <option
-                                v-for="reason in suspendReasons"
-                                :key="reason"
-                                :value="reason"
-                            >
-                                {{ reason === 'Lainnya' ? 'Lainnya (catatan wajib)' : reason }}
-                            </option>
-                        </select>
+                            min-width="240px"
+                        />
                         <span v-if="errors.suspend_reason" class="field-error">
                             {{ errors.suspend_reason }}
                         </span>
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                         <input
+                            v-model="suspendNote"
                             class="admin-input"
                             name="suspend_note"
                             type="text"
                             maxlength="500"
                             aria-label="Catatan Suspend"
-                            placeholder="Catatan (wajib untuk Lainnya)"
+                            :placeholder="selectedSuspendReason === 'Lainnya' ? 'Catatan wajib diisi...' : 'Catatan (wajib untuk Lainnya)'"
+                            :required="selectedSuspendReason === 'Lainnya'"
                         >
                         <span v-if="errors.suspend_note" class="field-error">
                             {{ errors.suspend_note }}

@@ -12,10 +12,12 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\FcmService;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ServiceRequestController extends Controller
@@ -30,9 +32,10 @@ class ServiceRequestController extends Controller
         $query = ServiceRequest::where('user_id', $user->id)
             ->with([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
-                'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
+                'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
+                'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
                 'serviceItems',
                 'payment',
                 'review',
@@ -87,6 +90,16 @@ class ServiceRequestController extends Controller
                     'message' => 'Bengkel mitra yang dipilih belum terverifikasi atau sedang tidak aktif.',
                     'errors' => [
                         'preferred_mitra_id' => ['Bengkel mitra yang dipilih belum terverifikasi atau sedang tidak aktif.'],
+                    ],
+                ], 422);
+            }
+
+            if (! $preferredMitra->is_online) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bengkel mitra yang dipilih sedang offline. Pilih bengkel lain atau cari montir terdekat.',
+                    'errors' => [
+                        'preferred_mitra_id' => ['Bengkel mitra yang dipilih sedang offline.'],
                     ],
                 ], 422);
             }
@@ -220,9 +233,11 @@ class ServiceRequestController extends Controller
         $serviceRequest = $txResult['order'];
         $serviceRequest->load([
             'vehicle',
-            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
             'activeStatusLog',
         ]);
+
+        $this->notifyMitrasForIncomingOrder($serviceRequest, $preferredMitra);
 
         return response()->json([
             'success' => true,
@@ -239,10 +254,10 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $order = ServiceRequest::with([
-            'user:id,name,phone,email',
+            'user:id,name,phone,email,profile_photo',
             'vehicle',
-            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
-            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online',
+            'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
+            'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,is_active,is_online,profile_photo',
             'preferredMitra.latestVerification',
             'serviceItems',
             'activeStatusLog',
@@ -343,12 +358,13 @@ class ServiceRequestController extends Controller
             $order->update(['cancellation_reason' => $reason]);
             $order->load([
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
             ]);
 
             return [
                 'status' => 200,
+                'order' => $order,
                 'response' => [
                     'success' => true,
                     'message' => 'Pesanan darurat berhasil dibatalkan.',
@@ -356,6 +372,32 @@ class ServiceRequestController extends Controller
                 ],
             ];
         });
+
+        if (($result['status'] ?? 500) === 200 && isset($result['order'])) {
+            /** @var ServiceRequest $cancelledOrder */
+            $cancelledOrder = $result['order'];
+            if ($cancelledOrder->mitra_id) {
+                try {
+                    $mitra = User::find($cancelledOrder->mitra_id);
+                    if ($mitra) {
+                        app(FcmService::class)->sendToUser(
+                            $mitra,
+                            'Pesanan Dibatalkan Pengendara',
+                            "Pesanan {$cancelledOrder->service_code} dibatalkan pengendara: {$reason}",
+                            [
+                                'type' => 'order_cancelled_mitra',
+                                'service_request_id' => (string) $cancelledOrder->id,
+                                'service_code' => (string) $cancelledOrder->service_code,
+                                'reason' => (string) $reason,
+                                'channel_id' => FcmService::CHANNEL_GENERAL,
+                            ]
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal mengirim notifikasi FCM pembatalan ke mitra order [{$cancelledOrder->id}]: ".$e->getMessage());
+                }
+            }
+        }
 
         return response()->json($result['response'], $result['status']);
     }
@@ -383,11 +425,11 @@ class ServiceRequestController extends Controller
             $uploadedProofPath = $file->storeAs('payment_proofs', $fileName, 'public');
         }
 
-        $result = DB::transaction(function () use ($id, $user, $method, $requiresConfirmation, $uploadedProofPath) {
-            // Kunci baris order dengan lockForUpdate untuk mencegah race condition double-submit paralel
-            $order = ServiceRequest::with(['activeStatusLog', 'payment'])
-                ->lockForUpdate()
-                ->findOrFail($id);
+        try {
+            $result = DB::transaction(function () use ($id, $user, $method, $requiresConfirmation, $uploadedProofPath) {
+                $order = ServiceRequest::with(['activeStatusLog', 'payment', 'mitra'])
+                    ->lockForUpdate()
+                    ->findOrFail($id);
 
             // Otorisasi: hanya pemilik pesanan (pelanggan) yang berhak bayar
             if ($order->user_id !== $user->id) {
@@ -417,7 +459,7 @@ class ServiceRequestController extends Controller
                     'status' => 409,
                     'response' => [
                         'success' => false,
-                        'message' => 'Bukti pembayaran sudah dikirim dan sedang menunggu konfirmasi montir.',
+                        'message' => 'Permintaan konfirmasi pembayaran sudah dikirim dan sedang menunggu konfirmasi montir.',
                     ],
                 ];
             }
@@ -434,13 +476,32 @@ class ServiceRequestController extends Controller
                 ];
             }
 
-            // Validasi: Total tagihan harus > 0
             if ((float) $order->total_amount <= 0) {
                 return [
                     'status' => 422,
                     'response' => [
                         'success' => false,
                         'message' => 'Total tagihan belum ditentukan atau bernilai 0.',
+                    ],
+                ];
+            }
+
+            if ($method === 'qris' && trim((string) ($order->mitra?->qris_image ?? '')) === '') {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'QRIS bengkel belum tersedia. Silakan pilih metode pembayaran lain.',
+                    ],
+                ];
+            }
+
+            if ($method === 'transfer_bank' && trim((string) ($order->mitra?->bank_account_number ?? '')) === '') {
+                return [
+                    'status' => 422,
+                    'response' => [
+                        'success' => false,
+                        'message' => 'Nomor rekening bengkel belum tersedia. Silakan pilih metode pembayaran lain.',
                     ],
                 ];
             }
@@ -462,11 +523,20 @@ class ServiceRequestController extends Controller
             );
 
             if ($requiresConfirmation) {
+                $pendingMessage = $uploadedProofPath !== null
+                    ? 'Bukti pembayaran berhasil dikirim. Menunggu konfirmasi montir.'
+                    : 'Permintaan konfirmasi pembayaran berhasil dikirim. Menunggu konfirmasi montir.';
+
                 return [
                     'status' => 201,
+                    'order_id' => $order->id,
+                    'mitra_id' => $order->mitra_id,
+                    'service_code' => $order->service_code,
+                    'amount' => $split['amount'],
+                    'has_proof' => $uploadedProofPath !== null,
                     'response' => [
                         'success' => true,
-                        'message' => 'Bukti pembayaran berhasil dikirim. Menunggu konfirmasi montir.',
+                        'message' => $pendingMessage,
                         'data' => $paymentRecord,
                     ],
                 ];
@@ -487,16 +557,63 @@ class ServiceRequestController extends Controller
 
             return [
                 'status' => 201,
+                'order_id' => $order->id,
+                'mitra_id' => $order->mitra_id,
+                'service_code' => $order->service_code,
+                'amount' => $split['amount'],
                 'response' => [
                     'success' => true,
                     'message' => 'Pembayaran berhasil diproses. Pesanan servis telah selesai.',
                     'data' => $paymentRecord,
                 ],
             ];
-        });
+            });
+        } catch (\Throwable $e) {
+            if ($uploadedProofPath) {
+                Storage::disk('public')->delete($uploadedProofPath);
+            }
+            throw $e;
+        }
 
         if ($result['status'] >= 400 && $uploadedProofPath) {
             Storage::disk('public')->delete($uploadedProofPath);
+        }
+
+        if (($result['status'] ?? 500) === 201 && ! empty($result['mitra_id'])) {
+            try {
+                $mitra = User::find($result['mitra_id']);
+                if ($mitra) {
+                    $amount = (float) ($result['amount'] ?? 0);
+                    $formatted = number_format($amount, 0, ',', '.');
+                    $methodLabel = strtoupper(str_replace('_', ' ', $method));
+                    $hasProof = (bool) ($result['has_proof'] ?? false);
+                    $title = $requiresConfirmation
+                        ? ($hasProof ? 'Bukti Pembayaran Diterima' : 'Konfirmasi Pembayaran Masuk')
+                        : 'Pembayaran Tunai Diterima';
+                    $body = $requiresConfirmation
+                        ? ($hasProof
+                            ? "Pengendara mengunggah bukti bayar ({$methodLabel}) untuk {$result['service_code']} sebesar Rp {$formatted}. Segera konfirmasi lunas."
+                            : "Pengendara menyatakan telah membayar ({$methodLabel}) untuk {$result['service_code']} sebesar Rp {$formatted}. Cek mutasi lalu konfirmasi lunas.")
+                        : "Pengendara membayar tunai untuk {$result['service_code']} sebesar Rp {$formatted}. Pesanan selesai.";
+
+                    app(FcmService::class)->sendToUser(
+                        $mitra,
+                        $title,
+                        $body,
+                        [
+                            'type' => 'payment_submitted',
+                            'service_request_id' => (string) $result['order_id'],
+                            'service_code' => (string) ($result['service_code'] ?? ''),
+                            'payment_method' => (string) $method,
+                            'payment_status' => $requiresConfirmation ? 'pending_confirmation' : 'paid',
+                            'amount' => (string) $amount,
+                            'channel_id' => FcmService::CHANNEL_GENERAL,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gagal mengirim notifikasi FCM pembayaran order [{$result['order_id']}]: ".$e->getMessage());
+            }
         }
 
         return response()->json($result['response'], $result['status']);
@@ -535,6 +652,14 @@ class ServiceRequestController extends Controller
             ], 409);
         }
 
+        $completedAt = $order->activeStatusLog?->status_at;
+        if (! $completedAt || now()->greaterThan($completedAt->copy()->addHours(24))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Batas waktu ulasan adalah 24 jam setelah pesanan selesai.',
+            ], 422);
+        }
+
         $review = Review::create([
             'service_request_id' => $order->id,
             'user_id' => $user->id,
@@ -542,10 +667,111 @@ class ServiceRequestController extends Controller
             'comment' => $request->comment,
         ]);
 
+        if ($order->mitra_id) {
+            try {
+                $mitra = User::find($order->mitra_id);
+                if ($mitra) {
+                    app(FcmService::class)->sendToUser(
+                        $mitra,
+                        'Ulasan Baru Diterima',
+                        "Pelanggan memberi rating {$review->rating}/5 untuk pesanan {$order->service_code}.",
+                        [
+                            'type' => 'review_received',
+                            'service_request_id' => (string) $order->id,
+                            'service_code' => (string) $order->service_code,
+                            'rating' => (string) $review->rating,
+                            'channel_id' => FcmService::CHANNEL_GENERAL,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gagal mengirim notifikasi FCM ulasan order [{$order->id}]: ".$e->getMessage());
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Ulasan kepuasan layanan berhasil disimpan.',
             'data' => $review,
         ], 201);
+    }
+
+    /**
+     * Kirim push FCM incoming_order ke mitra pilihan atau broadcast ke mitra online terverifikasi dalam radius 15 km.
+     */
+    private function notifyMitrasForIncomingOrder(ServiceRequest $order, ?User $preferredMitra): void
+    {
+        try {
+            $fcmService = app(FcmService::class);
+            $pickupAddress = trim((string) ($order->pickup_address ?? 'lokasi pelanggan'));
+            $problemLabel = ucwords(str_replace('_', ' ', (string) $order->problem_type));
+
+            $payload = [
+                'type' => 'incoming_order',
+                'service_request_id' => (string) $order->id,
+                'service_code' => (string) $order->service_code,
+                'problem_type' => (string) $order->problem_type,
+                'pickup_address' => $pickupAddress,
+                'channel_id' => FcmService::CHANNEL_EMERGENCY,
+            ];
+
+            if ($preferredMitra) {
+                $fcmService->sendToUser(
+                    $preferredMitra,
+                    'Pesanan Darurat Khusus Bengkel Anda',
+                    "{$problemLabel} di {$pickupAddress} ({$order->service_code}). Segera buka aplikasi untuk menerima.",
+                    $payload
+                );
+
+                return;
+            }
+
+            $pickupLat = $order->pickup_latitude !== null ? (float) $order->pickup_latitude : null;
+            $pickupLng = $order->pickup_longitude !== null ? (float) $order->pickup_longitude : null;
+            $radiusKm = 15.0;
+
+            $candidates = User::query()
+                ->where('role', 'mitra')
+                ->where('is_active', true)
+                ->where('is_online', true)
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->whereHas('latestVerification', fn ($q) => $q->where('verification_status', 'approved'))
+                ->get();
+
+            foreach ($candidates as $mitra) {
+                if ($pickupLat !== null && $pickupLng !== null) {
+                    $distance = $this->haversineKm(
+                        $pickupLat,
+                        $pickupLng,
+                        (float) $mitra->latitude,
+                        (float) $mitra->longitude
+                    );
+                    if ($distance > $radiusKm) {
+                        continue;
+                    }
+                }
+
+                $fcmService->sendToUser(
+                    $mitra,
+                    'Pesanan Darurat Baru',
+                    "{$problemLabel} di {$pickupAddress} ({$order->service_code}). Segera buka aplikasi untuk menerima.",
+                    $payload
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim notifikasi FCM order baru [{$order->id}]: ".$e->getMessage());
+        }
+    }
+
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return $earthRadius * 2 * atan2(sqrt($a), sqrt(max(0.0, 1 - $a)));
     }
 }

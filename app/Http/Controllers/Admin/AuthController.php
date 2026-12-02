@@ -37,31 +37,31 @@ class AuthController extends Controller
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors([
                 'email' => 'Email atau kata sandi salah.',
-            ])->onlyInput('email');
+            ])->onlyInput('email', 'remember');
         }
 
         $user = Auth::user();
 
         // Tolak jika bukan role admin
         if ($user->role !== 'admin') {
-            Auth::logout();
+            Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()->withErrors([
                 'email' => 'Akses ditolak. Akun Anda bukan akun administrator.',
-            ])->onlyInput('email');
+            ])->onlyInput('email', 'remember');
         }
 
         // Tolak jika akun dinonaktifkan
         if (! $user->is_active) {
-            Auth::logout();
+            Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()->withErrors([
                 'email' => 'Akun administrator Anda sedang dinonaktifkan.',
-            ])->onlyInput('email');
+            ])->onlyInput('email', 'remember');
         }
 
         $request->session()->regenerate();
@@ -70,11 +70,11 @@ class AuthController extends Controller
     }
 
     /**
-     * Keluar dari sesi admin.
+     * Keluar dari sesi admin pada perangkat saat ini tanpa memutus remember_token perangkat lain.
      */
     public function logout(Request $request)
     {
-        Auth::logout();
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

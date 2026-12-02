@@ -93,7 +93,7 @@ class ServiceStatusLog extends Model
      */
     public function sendStatusNotification(): bool
     {
-        $this->loadMissing('serviceRequest.user');
+        $this->loadMissing(['serviceRequest.user', 'serviceRequest.mitra']);
         $order = $this->serviceRequest;
 
         if (! $order || ! $order->user) {
@@ -101,16 +101,21 @@ class ServiceStatusLog extends Model
         }
 
         $message = $this->getNotificationMessage();
+        $workshopName = (string) ($order->mitra?->workshop_name ?: $order->mitra?->name ?: '');
         $fcmService = app(FcmService::class);
 
-        return $fcmService->sendToUser(
+        return $fcmService->sendDataOnlyToUser(
             $order->user,
-            $message['title'],
-            $message['body'],
             [
+                'type' => 'order_status_progress',
+                'title' => (string) $message['title'],
+                'body' => (string) $message['body'],
+                'service_request_id' => (string) $order->id,
                 'service_code' => (string) ($order->service_code ?? ''),
                 'status' => (string) $this->status,
-                'service_request_id' => (string) $order->id,
+                'workshop_name' => $workshopName,
+                'mechanic_name' => (string) ($order->mitra?->name ?: ''),
+                'total_amount' => (string) ($order->total_amount ?? 0),
             ]
         );
     }

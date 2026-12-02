@@ -184,13 +184,17 @@ class OverviewController extends Controller
             ->where('is_active', true)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->select('id', 'name', 'workshop_name', 'phone', 'latitude', 'longitude', 'is_online', 'is_active')
+            ->whereHas('latestVerification', function ($q) {
+                $q->where('verification_status', 'approved');
+            })
+            ->select('id', 'name', 'workshop_name', 'workshop_address', 'phone', 'latitude', 'longitude', 'is_online', 'is_active')
             ->get()
             ->map(function ($mitra) {
                 return [
                     'id' => $mitra->id,
                     'name' => $mitra->name,
                     'workshop_name' => $mitra->workshop_name ?? 'Bengkel Mitra',
+                    'workshop_address' => $mitra->workshop_address ?? '-',
                     'phone' => $mitra->phone ?? '-',
                     'latitude' => (float) $mitra->latitude,
                     'longitude' => (float) $mitra->longitude,

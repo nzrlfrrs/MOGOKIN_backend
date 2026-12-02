@@ -1,7 +1,8 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AdminLayout from '../../../layouts/AdminLayout.vue';
+import AdminSelect from '../../../components/admin/AdminSelect.vue';
 import EmptyState from '../../../components/admin/EmptyState.vue';
 import Pagination from '../../../components/admin/Pagination.vue';
 import StatusPill from '../../../components/admin/StatusPill.vue';
@@ -18,11 +19,14 @@ const selectedStatus = ref(props.filters.status ?? '');
 const selectedPeriod = ref(props.filters.period ?? '');
 const search = ref(props.filters.search ?? '');
 const isLoading = ref(false);
+const isRefreshing = ref(false);
 const rejectModalInvoice = ref(null);
 const rejectionNote = ref('');
 const rejectError = ref('');
 const proofPreviewUrl = ref(null);
 const isSubmitting = ref(false);
+let refreshTimer = null;
+let reloadInProgress = false;
 
 watch(
     () => props.filters,
@@ -35,14 +39,20 @@ watch(
 );
 
 const statusOptions = [
+    { value: '', label: 'Semua Status' },
     { value: 'unpaid', label: 'Belum Dibayar' },
     { value: 'pending_review', label: 'Menunggu Verifikasi' },
     { value: 'overdue', label: 'Menunggak' },
     { value: 'paid', label: 'Lunas' },
 ];
 
+const periodOptions = computed(() => [
+    { value: '', label: 'Semua Periode' },
+    ...props.periods.map((p) => ({ value: p, label: p })),
+]);
+
 function formatRupiah(amount) {
-    return 'Rp ' + Number(amount ?? 0).toLocaleString('id-ID');
+    return 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(amount ?? 0));
 }
 
 function variantForStatus(status) {
@@ -78,6 +88,27 @@ function resetFilter() {
     router.get('/admin/komisi', {}, {
         preserveState: true,
         replace: true,
+    });
+}
+
+function refreshTable(manual = false) {
+    if (
+        reloadInProgress ||
+        isLoading.value ||
+        isSubmitting.value ||
+        rejectModalInvoice.value ||
+        proofPreviewUrl.value
+    ) return;
+
+    reloadInProgress = true;
+    isRefreshing.value = manual;
+    router.reload({
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => {
+            reloadInProgress = false;
+            isRefreshing.value = false;
+        },
     });
 }
 
@@ -133,6 +164,16 @@ function submitReject() {
         },
     });
 }
+
+onMounted(() => {
+    refreshTimer = window.setInterval(() => {
+        if (!document.hidden) refreshTable();
+    }, 30000);
+});
+
+onUnmounted(() => {
+    if (refreshTimer) window.clearInterval(refreshTimer);
+});
 </script>
 
 <template>
@@ -173,19 +214,23 @@ function submitReject() {
                     <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; flex: 1;">
                         <div>
                             <label for="comm-status" class="form-label">Status</label>
-                            <select id="comm-status" v-model="selectedStatus" class="admin-input">
-                                <option value="">Semua Status</option>
-                                <option v-for="opt in statusOptions" :key="opt.value" :value="opt.value">
-                                    {{ opt.label }}
-                                </option>
-                            </select>
+                            <AdminSelect
+                                id="comm-status"
+                                v-model="selectedStatus"
+                                :options="statusOptions"
+                                placeholder="Semua Status"
+                                min-width="180px"
+                            />
                         </div>
                         <div>
                             <label for="comm-period" class="form-label">Periode Bulan</label>
-                            <select id="comm-period" v-model="selectedPeriod" class="admin-input">
-                                <option value="">Semua Periode</option>
-                                <option v-for="p in periods" :key="p" :value="p">{{ p }}</option>
-                            </select>
+                            <AdminSelect
+                                id="comm-period"
+                                v-model="selectedPeriod"
+                                :options="periodOptions"
+                                placeholder="Semua Periode"
+                                min-width="160px"
+                            />
                         </div>
                         <div style="flex: 1; min-width: 200px;">
                             <label for="comm-search" class="form-label">Cari Mitra / Bengkel</label>
@@ -221,7 +266,17 @@ function submitReject() {
             </div>
 
             <section class="admin-card" style="padding: 20px;">
-                <h3 class="section-title">Daftar Tagihan Komisi Bulanan</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <h3 class="section-title" style="margin: 0;">Daftar Tagihan Komisi Bulanan</h3>
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        :disabled="isRefreshing || isLoading"
+                        @click="refreshTable(true)"
+                    >
+                        {{ isRefreshing ? 'Memuat...' : 'Muat ulang' }}
+                    </button>
+                </div>
                 <div class="admin-table-scroll">
                     <table class="admin-table">
                         <thead>
