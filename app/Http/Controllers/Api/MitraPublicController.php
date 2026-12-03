@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\MitraCommissionInvoice;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MitraPublicController extends Controller
 {
@@ -24,6 +26,8 @@ class MitraPublicController extends Controller
         $sort   = $request->query('sort', 'default'); // 'distance' | 'rating' | 'default'
         $online = $request->boolean('online_only', false);
 
+        $todayWib = now('Asia/Jakarta')->toDateString();
+
         $query = User::query()
             ->where('role', 'mitra')
             ->where('is_active', true)
@@ -31,6 +35,20 @@ class MitraPublicController extends Controller
             ->whereNotNull('longitude')
             ->whereHas('latestVerification', function ($q) {
                 $q->where('verification_status', 'approved');
+            })
+            ->whereNotExists(function ($sub) use ($todayWib) {
+                $sub->select(DB::raw(1))
+                    ->from('mitra_commission_invoices')
+                    ->whereColumn('mitra_commission_invoices.mitra_id', 'users.id')
+                    ->where(function ($w) use ($todayWib) {
+                        $w->where('status', MitraCommissionInvoice::STATUS_OVERDUE)
+                            ->orWhere(function ($pastDue) use ($todayWib) {
+                                $pastDue->whereIn('status', [
+                                    MitraCommissionInvoice::STATUS_UNPAID,
+                                    MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+                                ])->whereDate('due_date', '<', $todayWib);
+                            });
+                    });
             });
 
         if ($online) {
@@ -39,12 +57,21 @@ class MitraPublicController extends Controller
 
         $mitras = $query->get();
 
-        $data = $mitras->map(function (User $mitra) use ($lat, $lng) {
-            $reviewsQuery = Review::whereHas('serviceRequest', function ($q) use ($mitra) {
-                $q->where('mitra_id', $mitra->id);
-            });
-            $ratingCount = (int) $reviewsQuery->count();
-            $avgRating = $ratingCount > 0 ? round((float) $reviewsQuery->avg('rating'), 1) : null;
+        $mitraIds = $mitras->pluck('id')->all();
+        $reviewStatsByMitra = empty($mitraIds)
+            ? collect()
+            : Review::query()
+                ->join('service_requests', 'reviews.service_request_id', '=', 'service_requests.id')
+                ->whereIn('service_requests.mitra_id', $mitraIds)
+                ->groupBy('service_requests.mitra_id')
+                ->selectRaw('service_requests.mitra_id as mitra_id, COUNT(*) as rating_count, AVG(reviews.rating) as avg_rating')
+                ->get()
+                ->keyBy('mitra_id');
+
+        $data = $mitras->map(function (User $mitra) use ($lat, $lng, $reviewStatsByMitra) {
+            $stats = $reviewStatsByMitra->get($mitra->id);
+            $ratingCount = $stats ? (int) $stats->rating_count : 0;
+            $avgRating = $ratingCount > 0 ? round((float) $stats->avg_rating, 1) : null;
 
             // Hitung jarak Haversine bila koordinat user dikirim.
             $distanceKm = null;
