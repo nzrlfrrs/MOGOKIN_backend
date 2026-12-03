@@ -13,13 +13,13 @@
   <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
 
   <p>
-    <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.0"><img src="https://img.shields.io/badge/Release-v1.6.0-16A34A?style=for-the-badge&logo=gitea&logoColor=white" alt="Backend Release v1.6.0" /></a>
+    <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.3"><img src="https://img.shields.io/badge/Release-v1.6.3-16A34A?style=for-the-badge&logo=gitea&logoColor=white" alt="Backend Release v1.6.3" /></a>
     <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
     <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
     <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Admin_SPA-Inertia_+_Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="Inertia Vue 3" /></a>
     <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
-    <img src="https://img.shields.io/badge/PHPUnit-278%2F278_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 278 Passed" />
+    <img src="https://img.shields.io/badge/PHPUnit-291%2F291_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 291 Passed" />
     <a href="https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1"><img src="https://img.shields.io/badge/UI%2FUX-Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" /></a>
     <img src="https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge" alt="License MIT" />
   </p>
@@ -48,7 +48,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured from the Web Admin SPA deployment (`v1.6.0` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.6.3` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -84,22 +84,22 @@ Captured from the Web Admin SPA deployment (`v1.6.0` live) at [mogokin-api.indon
 ### 📍 Geo-Spatial Dispatch &amp; Order State Machine
 - **Haversine Proximity Radar (`GET /api/mitra/orders/nearby`)**: Computes real-time distances from online verified mechanics with per-partner decline filtering and 60-minute radar TTL.
 - **Preferred Workshop Priority (`preferred_mitra_id`)**: Grants a 45-second exclusive offer window to a rider's chosen **online & verified** workshop before automatically falling back to nearby broadcast if declined, offline, unverified, or timed out.
-- **Race-Safe 7-Step Lifecycle & 24-Hour Review Window**: Enforces sequential state transitions (`mencari_montir` &rarr; `diterima` &rarr; `menuju_lokasi` &rarr; `tiba` &rarr; `inspeksi` &rarr; `menunggu_pembayaran` &rarr; `selesai`) inside `DB::transaction` + `lockForUpdate()`, prevents concurrent double active orders, enforces static QRIS/bank guards, and limits review submission to 24 hours after completion (`422` thereafter).
-- **Live Order Notification FCM (`data-only`), Telemetry & History Logs**: Dispatches high-priority `order_status_progress` FCM payloads via `ServiceStatusLogObserver` for custom Android progress notifications, exposes workshop/customer `profile_photo` paths, synchronizes mechanic live status/location telemetry, and eager-loads `statusLogs` on `GET /api/service-requests` for instant mobile history timelines.
+- **Race-Safe 7-Step Lifecycle &amp; 24-Hour Edit Review**: Enforces sequential state transitions (`mencari_montir` &rarr; `diterima` &rarr; `menuju_lokasi` &rarr; `tiba` &rarr; `inspeksi` &rarr; `menunggu_pembayaran` &rarr; `selesai`) inside `DB::transaction` + `lockForUpdate()`, prevents concurrent double active orders, enforces static QRIS/bank guards, filters `all_mitras_declined` to the 15 km radius, exposes `PUT /api/service-requests/{id}/review` for 24-hour review editing (`422` thereafter), and orders `statusLogs` DESC cleanly via `reorder()`.
+- **Live Order Notification FCM (`data-only`), Telemetry &amp; Chat Unread Count**: Dispatches high-priority `order_status_progress` FCM payloads via `ServiceStatusLogObserver` inside `DB::afterCommit()`, exposes workshop/customer `profile_photo` paths, synchronizes `unread_messages_count` across `ServiceRequestController`, `MitraOrderController::active()`, and `AuthController`, and eliminates N+1 review queries in `MitraPublicController::index()` via grouped `COUNT`/`AVG` aggregation.
 - **Two-Way Order Chat &amp; Decline Signaling**: Dedicated `order_messages` endpoints restricted strictly to active ongoing orders (`422` when completed/cancelled) plus `all_mitras_declined` real-time fallback signaling.
 
 ### 🔐 Multi-Role Auth, Multi-Device Sync &amp; Hardening
 - **Multi-Device FIFO Sanctum Auth**: Allows up to **3 concurrent active devices** per user/partner account with per-device FCM push tokens and automatic FIFO eviction of the oldest session.
 - **HTML Email OTP &amp; Password Reset**: Branded HTML + plain-text OTP login (5-minute TTL, max 5 attempts, 60s rate limit) and isolated 10-minute password reset tokens that revoke all previous Sanctum sessions on reset, backed by bounded 15s SMTP timeout handling (`503` fail-loud).
-- **Strict Trust-Boundary Guards**: Blocks `admin` role on mobile APIs (`403`), blocks unverified partners from toggling Online (`mitra_unverified`), sanitizes Leaflet popup DOM &amp; SVG fallbacks, and permits selective login/profile reads for commission-overdue partners so they can settle invoices without accessing operational endpoints.
+- **Strict Trust-Boundary Guards &amp; Overdue Commission Enforcement**: Blocks `admin` role on mobile APIs (`403`), blocks unverified partners from toggling Online (`mitra_unverified`), blocks overdue partners on `MitraOrderController` (`403 commission_overdue`), excludes overdue workshops from `GET /api/mitra` and rejects overdue `preferred_mitra_id` (`422`), sanitizes Leaflet popup DOM &amp; SVG fallbacks, and permits selective login/profile reads for commission-overdue partners so they can settle invoices cleanly.
 
 ### 💳 Direct-Payment Reconciliation &amp; 10% Commission Billing
 - **Zero-Wallet Business Model**: `FinancialService::splitPayment()` automatically splits every settled order into **10% platform fee** and **90% partner earnings** directly per transaction with no internal wallet or withdrawal balance.
 - **Payment Proof &amp; Mechanic Confirmation**: Supports `tunai`, `qris`, and `transfer_bank` with optional 5 MB MIME-validated proof uploads (`pending_confirmation`), partner confirmation endpoint (`POST /api/mitra/orders/{id}/confirm-payment`), and Web Admin proof previews.
-- **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
+- **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), hardened `MitraCommissionController::uploadProof()` (MIME-detected extensions, 8-hex random filenames, DB-failure rollback, and safe old-proof cleanup), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard (`v1.6.0`)**: Zero-reload SPA covering Overview analytics/charts + real-time approved-mechanic SOS Leaflet Map (`fitBounds`, 15s polling, weather indicator), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (exact integer Rupiah formatting, CSV export + Print PDF), reusable `AdminSelect.vue` filters &amp; expanded `config/suspend.php` presets (`Aktif` / `Suspended`), Notification Center, Commission Billing (`/admin/komisi`), auto/manual table refresh, and Admin Activity Audit Trail (`/admin/aktivitas`).
+- **Inertia v3 + Vue 3 Dashboard (`v1.6.3`)**: Zero-reload SPA featuring a desktop collapsible sidebar (`240px` / `76px`), Overview analytics + full-width Leaflet SOS map (`menunggu_pembayaran` included, 15s polling, weather HUD, slide-over workshop/SOS directory drawer), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, CSV/PDF), redesigned `Users/Show.vue` + modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, and Activity Audit Trail.
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---
@@ -156,14 +156,14 @@ mogokin_backend/
 ├── docker/                          # nginx.conf, supervisord.conf, entrypoint.sh (auto storage:link, migrate, optimize)
 ├── docs/
 │   ├── DEPLOY.md                    # Azure Dokploy & Docker Compose production deployment runbook
-│   └── readme/                      # Animated SVG hero banner & live v1.6.0 Web Admin screenshots
+│   └── readme/                      # Animated SVG hero banner &amp; live Web Admin screenshots
 ├── resources/js/
-│   ├── components/admin/            # Reusable Vue 3 components (AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
-│   ├── layouts/AdminLayout.vue      # Persistent SPA sidebar, pending counter badge, and profile dropdown
+│   ├── components/admin/            # Reusable Vue 3 components (AdminConfirmModal, AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
+│   ├── layouts/AdminLayout.vue      # Collapsible SPA sidebar (v1.6.3), pending counter badge, and profile dropdown
 │   └── pages/Admin/                 # 8 Inertia Vue 3 modules (Overview, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
 ├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
 ├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
-├── tests/Feature/                   # 278 automated PHPUnit feature, security & regression tests
+├── tests/Feature/                   # 291 automated PHPUnit feature, security &amp; regression tests
 ├── Dockerfile                       # Multi-stage PHP 8.4-FPM Alpine + Vite 8 production build
 └── docker-compose.yml               # App + PostgreSQL 16 stack with healthchecks & persistent volumes
 ```
@@ -212,7 +212,7 @@ docker compose exec app php artisan db:seed --force
 
 ### Verification &amp; Default Demo Accounts
 ```bash
-# Run full automated test suite (278 tests, 2,099 assertions)
+# Run full automated test suite (291 tests, 2,195 assertions)
 php artisan test
 ```
 
