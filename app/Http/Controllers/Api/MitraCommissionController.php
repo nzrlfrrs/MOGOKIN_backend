@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MitraCommissionInvoice;
 use App\Services\CommissionBillingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class MitraCommissionController extends Controller
@@ -111,20 +112,54 @@ class MitraCommissionController extends Controller
         }
 
         $file = $request->file('proof');
-        $fileName = "commission_{$invoice->id}_{$user->id}_" . time() . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('commission_proofs', $fileName, 'local');
+        $extension = strtolower($file->extension() ?: 'jpg');
+        $fileName = "commission_{$invoice->id}_{$user->id}_" . time() . '_' . bin2hex(random_bytes(4)) . ".{$extension}";
+        $newPath = $file->storeAs('commission_proofs', $fileName, 'local');
 
-        $invoice->update([
-            'payment_proof' => $path,
-            'proof_uploaded_at' => now(),
-            'status' => MitraCommissionInvoice::STATUS_PENDING_REVIEW,
-            'rejection_note' => null,
-        ]);
+        $oldPath = $invoice->payment_proof;
+
+        try {
+            $invoice->update([
+                'payment_proof' => $newPath,
+                'proof_uploaded_at' => now(),
+                'status' => MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+                'rejection_note' => null,
+            ]);
+        } catch (\Throwable $e) {
+            $this->deleteManagedProofFile($newPath);
+            throw $e;
+        }
+
+        if ($oldPath && $oldPath !== $newPath) {
+            $this->deleteManagedProofFile($oldPath);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Bukti setor berhasil diunggah dan sedang menunggu verifikasi admin.',
             'data' => $invoice->fresh()->toApiArray(),
         ]);
+    }
+
+    /**
+     * Hapus file bukti setor komisi di disk local hanya bila berada di bawah
+     * prefix `commission_proofs/` dan tidak mengandung traversal path (`..`).
+     */
+    protected function deleteManagedProofFile(?string $path): void
+    {
+        if (! is_string($path)) {
+            return;
+        }
+
+        $normalized = ltrim(str_replace('\\', '/', trim($path)), '/');
+        if (
+            $normalized === ''
+            || ! str_starts_with($normalized, 'commission_proofs/')
+            || str_contains($normalized, '..')
+        ) {
+            return;
+        }
+
+        Storage::disk('local')->delete($normalized);
     }
 }
