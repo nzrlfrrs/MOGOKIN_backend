@@ -120,7 +120,7 @@ function toggleSidebarCollapse() {
         }
         window.setTimeout(() => {
             window.dispatchEvent(new Event('resize'));
-        }, 260);
+        }, 320);
     }
 }
 
@@ -268,7 +268,7 @@ onUnmounted(() => {
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                             <path d="M10 21h4" />
                         </svg>
-                        <span class="nav-label-text" style="flex: 1;">{{ item.label }}</span>
+                        <span class="nav-label-text">{{ item.label }}</span>
                         <span
                             v-if="item.icon === 'bengkel' && pendingVerificationsCount > 0"
                             class="sidebar-pending-badge"
@@ -315,6 +315,32 @@ onUnmounted(() => {
             </div>
         </aside>
 
+        <!-- Tombol ciut/lebarkan sidebar di layer luar tepat pada tepi sidebar -->
+        <button
+            type="button"
+            class="sidebar-collapse-btn"
+            :aria-label="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
+            :title="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
+            :aria-expanded="sidebarCollapsed ? 'false' : 'true'"
+            aria-controls="admin-sidebar"
+            @click="toggleSidebarCollapse"
+        >
+            <svg
+                class="sidebar-collapse-icon"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <polyline points="15 18 9 12 15 6" />
+            </svg>
+        </button>
+
         <div class="admin-main">
             <header class="admin-topbar">
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -330,26 +356,6 @@ onUnmounted(() => {
                             <line x1="3" y1="12" x2="21" y2="12" />
                             <line x1="3" y1="6" x2="21" y2="6" />
                             <line x1="3" y1="18" x2="21" y2="18" />
-                        </svg>
-                    </button>
-                    <button
-                        type="button"
-                        class="sidebar-collapse-btn"
-                        :aria-label="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
-                        :title="sidebarCollapsed ? 'Perlebar Sidebar' : 'Perkecil Sidebar'"
-                        :aria-expanded="sidebarCollapsed ? 'false' : 'true'"
-                        aria-controls="admin-sidebar"
-                        @click="toggleSidebarCollapse"
-                    >
-                        <svg v-if="!sidebarCollapsed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="3" y="3" width="18" height="18" rx="3" />
-                            <line x1="9" y1="3" x2="9" y2="21" />
-                            <polyline points="15 9 12 12 15 15" />
-                        </svg>
-                        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="3" y="3" width="18" height="18" rx="3" />
-                            <line x1="9" y1="3" x2="9" y2="21" />
-                            <polyline points="13 9 16 12 13 15" />
                         </svg>
                     </button>
                     <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy); margin: 0;">
