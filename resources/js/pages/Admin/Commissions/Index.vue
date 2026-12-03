@@ -27,6 +27,13 @@ const rejectionNote = ref('');
 const rejectError = ref('');
 const proofPreviewUrl = ref(null);
 const isSubmitting = ref(false);
+const rejectionValidationMessage = computed(() => {
+    if (rejectError.value) return rejectError.value;
+    if (rejectionNote.value.length > 0 && rejectionNote.value.trim().length < 5) {
+        return 'Alasan penolakan minimal 5 karakter.';
+    }
+    return '';
+});
 let refreshTimer = null;
 let reloadInProgress = false;
 
@@ -39,6 +46,10 @@ watch(
     },
     { deep: true }
 );
+
+watch(rejectionNote, () => {
+    rejectError.value = '';
+});
 
 const statusOptions = [
     { value: '', label: 'Semua Status' },
@@ -155,7 +166,11 @@ function closeRejectModal() {
 }
 
 function submitReject() {
-    if (!rejectModalInvoice.value || rejectionNote.value.trim().length < 5) return;
+    if (!rejectModalInvoice.value) return;
+    if (rejectionNote.value.trim().length < 5) {
+        rejectError.value = 'Alasan penolakan minimal 5 karakter.';
+        return;
+    }
     isSubmitting.value = true;
     rejectError.value = '';
     router.post(`/admin/komisi/${rejectModalInvoice.value.id}/reject`, {
@@ -172,13 +187,23 @@ function submitReject() {
     });
 }
 
+function closeProofPreview() {
+    proofPreviewUrl.value = null;
+}
+
+function handleProofPreviewKeydown(event) {
+    if (event.key === 'Escape' && proofPreviewUrl.value) closeProofPreview();
+}
+
 onMounted(() => {
+    window.addEventListener('keydown', handleProofPreviewKeydown);
     refreshTimer = window.setInterval(() => {
         if (!document.hidden) refreshTable();
     }, 30000);
 });
 
 onUnmounted(() => {
+    window.removeEventListener('keydown', handleProofPreviewKeydown);
     if (refreshTimer) window.clearInterval(refreshTimer);
 });
 </script>
@@ -392,19 +417,26 @@ onUnmounted(() => {
             </section>
         </div>
 
-        <div
-            v-if="proofPreviewUrl"
-            style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px;"
-            @click.self="proofPreviewUrl = null"
-        >
-            <div class="admin-card" style="max-width: 560px; width: 100%; padding: 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--color-navy);">Bukti Setor Komisi</h4>
-                    <button type="button" class="btn btn-subtle" @click="proofPreviewUrl = null">Tutup</button>
+        <Teleport to="body">
+            <Transition name="proof-preview">
+                <div
+                    v-if="proofPreviewUrl"
+                    class="proof-preview-backdrop"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Bukti Setor Komisi"
+                    @click.self="closeProofPreview"
+                >
+                    <div class="admin-card proof-preview-card">
+                        <div class="proof-preview-header">
+                            <h4>Bukti Setor Komisi</h4>
+                            <button type="button" class="btn btn-subtle" @click="closeProofPreview">Tutup</button>
+                        </div>
+                        <img :src="proofPreviewUrl" alt="Bukti Setor Komisi" class="proof-preview-image">
+                    </div>
                 </div>
-                <img :src="proofPreviewUrl" alt="Bukti Setor Komisi" style="width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px;">
-            </div>
-        </div>
+            </Transition>
+        </Teleport>
 
         <AdminConfirmModal
             :open="Boolean(approveModalInvoice)"
@@ -421,49 +453,131 @@ onUnmounted(() => {
             @confirm="confirmApproveInvoice"
         />
 
-        <div
-            v-if="rejectModalInvoice"
-            style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px;"
-            @click.self="closeRejectModal"
+        <AdminConfirmModal
+            :open="Boolean(rejectModalInvoice)"
+            variant="danger"
+            :title="rejectModalInvoice ? `Tolak Bukti Setor (${rejectModalInvoice.period_label})?` : 'Tolak Bukti Setor?'"
+            description="Tuliskan alasan penolakan agar mitra dapat mengunggah bukti transfer yang valid."
+            :confirm-label="isSubmitting ? 'Mengirim...' : 'Tolak Bukti'"
+            :loading="isSubmitting"
+            :confirm-disabled="rejectionNote.trim().length < 5"
+            @close="closeRejectModal"
+            @confirm="submitReject"
         >
-            <div class="admin-card" style="max-width: 460px; width: 100%; padding: 22px;">
-                <h4 style="margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--color-navy);">
-                    Tolak Bukti Setor ({{ rejectModalInvoice.period_label }})
-                </h4>
-                <p style="font-size: 13px; color: var(--color-neutral-600); margin: 0 0 12px;">
-                    Tuliskan alasan penolakan agar mitra dapat mengunggah bukti transfer yang valid.
-                </p>
+            <div class="commission-rejection-form">
+                <label for="commission-rejection-note" class="form-label">
+                    Alasan Penolakan <span aria-hidden="true">*</span>
+                </label>
                 <textarea
+                    id="commission-rejection-note"
                     v-model="rejectionNote"
                     rows="3"
                     maxlength="500"
                     class="admin-input"
-                    style="width: 100%; resize: vertical;"
                     placeholder="Contoh: Nominal transfer tidak sesuai atau foto buram..."
+                    aria-describedby="commission-rejection-help commission-rejection-error"
                 />
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 8px;">
-                    <span v-if="rejectError" style="font-size: 12px; color: var(--color-brand-red); font-weight: 600;">
-                        {{ rejectError }}
-                    </span>
-                    <span v-else style="font-size: 11px; color: var(--color-neutral-500);">
+                <div class="commission-rejection-meta">
+                    <span id="commission-rejection-help">
                         Minimal 5 karakter
                     </span>
-                    <span style="font-size: 11px; color: var(--color-neutral-500);">
-                        {{ rejectionNote.length }}/500
-                    </span>
+                    <span>{{ rejectionNote.length }}/500</span>
                 </div>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
-                    <button type="button" class="btn btn-subtle" @click="closeRejectModal">Batal</button>
-                    <button
-                        type="button"
-                        class="btn btn-primary"
-                        :disabled="isSubmitting || rejectionNote.trim().length < 5"
-                        @click="submitReject"
-                    >
-                        Tolak Bukti
-                    </button>
-                </div>
+                <p
+                    v-if="rejectionValidationMessage"
+                    id="commission-rejection-error"
+                    class="commission-rejection-error"
+                    role="alert"
+                >
+                    {{ rejectionValidationMessage }}
+                </p>
             </div>
-        </div>
+        </AdminConfirmModal>
     </AdminLayout>
 </template>
+
+<style scoped>
+.proof-preview-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.72);
+}
+
+.proof-preview-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 20px;
+}
+
+.proof-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.proof-preview-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-navy);
+}
+
+.proof-preview-image {
+    width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+.proof-preview-enter-active,
+.proof-preview-leave-active {
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.proof-preview-enter-from,
+.proof-preview-leave-to {
+    opacity: 0;
+}
+
+.proof-preview-enter-from .proof-preview-card,
+.proof-preview-leave-to .proof-preview-card {
+    transform: translateY(8px) scale(0.98);
+}
+
+.commission-rejection-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.commission-rejection-form label span {
+    color: var(--color-brand-red);
+}
+
+.commission-rejection-form textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+.commission-rejection-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--color-neutral-500);
+    font-size: 11px;
+}
+
+.commission-rejection-error {
+    margin: 0;
+    color: var(--color-brand-red);
+    font-size: 12px;
+    font-weight: 600;
+}
+</style>
