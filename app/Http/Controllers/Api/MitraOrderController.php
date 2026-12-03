@@ -607,16 +607,25 @@ class MitraOrderController extends Controller
         $callFee = (float) $request->call_fee;
         $totalAmount = $callFee + $serviceFee;
 
-        $uploadedPhotoPath = null;
-        if ($request->hasFile('inspection_photo')) {
+        $uploadedPhotoPaths = [];
+        if ($request->hasFile('inspection_photos')) {
+            foreach ($request->file('inspection_photos') as $index => $file) {
+                if (! $file) {
+                    continue;
+                }
+                $extension = $file->extension() ?: 'jpg';
+                $fileName = "inspection_{$id}_{$index}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+                $uploadedPhotoPaths[] = $file->storeAs('inspection_photos', $fileName, 'public');
+            }
+        } elseif ($request->hasFile('inspection_photo')) {
             $file = $request->file('inspection_photo');
             $extension = $file->extension() ?: 'jpg';
             $fileName = "inspection_{$id}_" . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-            $uploadedPhotoPath = $file->storeAs('inspection_photos', $fileName, 'public');
+            $uploadedPhotoPaths[] = $file->storeAs('inspection_photos', $fileName, 'public');
         }
 
         try {
-            $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPath, $callFee, $serviceFee, $totalAmount, $itemsData) {
+            $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPaths, $callFee, $serviceFee, $totalAmount, $itemsData) {
                 $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
 
                 if ($lockedOrder->mitra_id !== $user->id) {
@@ -632,13 +641,19 @@ class MitraOrderController extends Controller
                     return ['error' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.', 'status' => 422];
                 }
 
-                $lockedOrder->update([
+                $updatePayload = [
                     'diagnosis' => $request->diagnosis,
-                    'inspection_photo' => $uploadedPhotoPath ?? $lockedOrder->inspection_photo,
                     'call_fee' => $callFee,
                     'service_fee' => $serviceFee,
                     'total_amount' => $totalAmount,
-                ]);
+                ];
+
+                if (! empty($uploadedPhotoPaths)) {
+                    $updatePayload['inspection_photo'] = $uploadedPhotoPaths[0];
+                    $updatePayload['inspection_photos'] = $uploadedPhotoPaths;
+                }
+
+                $lockedOrder->update($updatePayload);
 
                 $lockedOrder->serviceItems()->delete();
                 foreach ($itemsData as $item) {
@@ -660,15 +675,15 @@ class MitraOrderController extends Controller
                 return ['order' => $lockedOrder];
             });
         } catch (\Throwable $e) {
-            if ($uploadedPhotoPath) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPath);
+            if (! empty($uploadedPhotoPaths)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPaths);
             }
             throw $e;
         }
 
         if (isset($result['error'])) {
-            if ($uploadedPhotoPath) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPath);
+            if (! empty($uploadedPhotoPaths)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($uploadedPhotoPaths);
             }
 
             return response()->json([

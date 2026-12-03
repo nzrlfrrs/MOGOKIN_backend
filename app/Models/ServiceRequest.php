@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class ServiceRequest extends Model
 {
@@ -26,6 +27,7 @@ class ServiceRequest extends Model
         'problem_photo',
         'diagnosis',
         'inspection_photo',
+        'inspection_photos',
         'pickup_address',
         'pickup_latitude',
         'pickup_longitude',
@@ -33,6 +35,10 @@ class ServiceRequest extends Model
         'service_fee',
         'total_amount',
         'cancellation_reason',
+    ];
+
+    protected $appends = [
+        'inspection_photo_urls',
     ];
 
     protected function casts(): array
@@ -45,6 +51,50 @@ class ServiceRequest extends Model
             'service_fee' => 'decimal:2',
             'total_amount' => 'decimal:2',
         ];
+    }
+
+    public function getInspectionPhotosAttribute($value): array
+    {
+        $decoded = is_array($value)
+            ? $value
+            : (is_string($value) && $value !== '' ? json_decode($value, true) : null);
+
+        if (is_array($decoded) && ! empty($decoded)) {
+            return array_values(array_filter(array_map('strval', $decoded), fn ($p) => trim($p) !== ''));
+        }
+
+        $single = $this->attributes['inspection_photo'] ?? null;
+        if (is_string($single) && trim($single) !== '') {
+            return [$single];
+        }
+
+        return [];
+    }
+
+    public function setInspectionPhotosAttribute($value): void
+    {
+        if ($value === null) {
+            $this->attributes['inspection_photos'] = null;
+
+            return;
+        }
+
+        $list = is_array($value)
+            ? array_values(array_filter(array_map('strval', $value), fn ($p) => trim($p) !== ''))
+            : [];
+
+        $this->attributes['inspection_photos'] = empty($list) ? null : json_encode($list);
+    }
+
+    public function getInspectionPhotoUrlsAttribute(): array
+    {
+        return array_map(function (string $path): string {
+            if (preg_match('/^https?:\/\//i', $path)) {
+                return $path;
+            }
+
+            return Storage::disk('public')->url($path);
+        }, $this->inspection_photos);
     }
 
     public function user()
