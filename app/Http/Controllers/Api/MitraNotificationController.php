@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\MitraCommissionInvoice;
 use App\Models\Payment;
+use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
@@ -11,6 +13,7 @@ use App\Models\Verification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class MitraNotificationController extends Controller
 {
@@ -114,6 +117,7 @@ class MitraNotificationController extends Controller
         $makeEntry = function (
             string $id,
             string $type,
+            string $category,
             string $title,
             string $body,
             ?Carbon $timestamp,
@@ -127,11 +131,14 @@ class MitraNotificationController extends Controller
             return [
                 'id' => $id,
                 'type' => $type,
+                'category' => $category,
                 'title' => $title,
                 'body' => $body,
+                'order_id' => $serviceRequestId !== null ? (string) $serviceRequestId : null,
                 'service_request_id' => $serviceRequestId !== null ? (string) $serviceRequestId : null,
                 'service_code' => $serviceCode,
                 'is_read' => $isRead,
+                'is_unread' => ! $isRead,
                 'created_at' => $at->toIso8601String(),
                 '_sort_ts' => $at->getTimestamp(),
             ];
@@ -173,6 +180,7 @@ class MitraNotificationController extends Controller
                 $entries[] = $makeEntry(
                     "order_incoming_{$order->id}",
                     'order_incoming',
+                    'order',
                     "Order Masuk: {$problemLabel}",
                     "{$order->service_code} • {$address}",
                     $at ? Carbon::parse($at) : null,
@@ -201,6 +209,7 @@ class MitraNotificationController extends Controller
             $entries[] = $makeEntry(
                 "payment_{$payment->id}",
                 'payment_received',
+                'finance',
                 'Pembayaran Diterima',
                 "Order {$order?->service_code} lunas via {$method} • Pendapatan Rp{$earningsFormatted}",
                 $at ? Carbon::parse($at) : null,
@@ -232,6 +241,7 @@ class MitraNotificationController extends Controller
             $entries[] = $makeEntry(
                 "status_log_{$log->id}",
                 $isCancelled ? 'order_cancelled' : 'order_accepted',
+                'order',
                 $title,
                 $body,
                 $at ? Carbon::parse($at) : null,
@@ -264,6 +274,77 @@ class MitraNotificationController extends Controller
             $entries[] = $makeEntry(
                 "verification_{$verification->id}_{$status}",
                 'verification_status',
+                'account',
+                $title,
+                $body,
+                $at ? Carbon::parse($at) : null
+            );
+        }
+
+        $reviews = Review::whereHas('serviceRequest', function ($q) use ($user) {
+            $q->where('mitra_id', $user->id);
+        })
+            ->with(['user:id,name', 'serviceRequest:id,service_code'])
+            ->latest('created_at')
+            ->take(10)
+            ->get();
+
+        foreach ($reviews as $review) {
+            $order = $review->serviceRequest;
+            $customerName = $review->user?->name ?: 'Pelanggan';
+            $commentSnippet = trim((string) $review->comment) !== ''
+                ? ' • "' . Str::limit(trim((string) $review->comment), 70) . '"'
+                : '';
+            $at = $review->updated_at ?? $review->created_at;
+
+            $entries[] = $makeEntry(
+                "review_{$review->id}",
+                'review_received',
+                'account',
+                "Ulasan Baru ★ {$review->rating}/5",
+                "{$customerName} memberi rating {$review->rating} bintang pada order {$order?->service_code}{$commentSnippet}",
+                $at ? Carbon::parse($at) : null,
+                $order?->id,
+                $order?->service_code
+            );
+        }
+
+        $invoices = MitraCommissionInvoice::where('mitra_id', $user->id)
+            ->latest('updated_at')
+            ->take(10)
+            ->get();
+
+        foreach ($invoices as $invoice) {
+            $amountFormatted = number_format((float) ($invoice->commission_amount ?? 0), 0, ',', '.');
+            $dueDateStr = $invoice->due_date ? $invoice->due_date->format('d M Y') : '-';
+            $isPaid = $invoice->status === MitraCommissionInvoice::STATUS_PAID;
+
+            if ($isPaid) {
+                $type = 'commission_settled';
+                $title = 'Komisi Platform 10% Lunas';
+                $body = "Tagihan komisi periode {$invoice->period_month} sebesar Rp{$amountFormatted} telah diverifikasi lunas.";
+                $at = $invoice->paid_at ?? $invoice->updated_at ?? $invoice->created_at;
+            } elseif ($invoice->status === MitraCommissionInvoice::STATUS_OVERDUE) {
+                $type = 'commission_warning';
+                $title = 'Tagihan Komisi 10% Melewati Jatuh Tempo';
+                $body = "Komisi periode {$invoice->period_month} sebesar Rp{$amountFormatted} melewati jatuh tempo ({$dueDateStr}). Segera lunasi agar akun tidak terkunci.";
+                $at = $invoice->updated_at ?? $invoice->created_at;
+            } elseif ($invoice->status === MitraCommissionInvoice::STATUS_PENDING_REVIEW) {
+                $type = 'commission_warning';
+                $title = 'Bukti Komisi 10% Menunggu Verifikasi';
+                $body = "Bukti transfer komisi periode {$invoice->period_month} sebesar Rp{$amountFormatted} sedang ditinjau admin.";
+                $at = $invoice->proof_uploaded_at ?? $invoice->updated_at ?? $invoice->created_at;
+            } else {
+                $type = 'commission_warning';
+                $title = 'Tagihan Komisi Platform 10%';
+                $body = "Tagihan komisi periode {$invoice->period_month} sebesar Rp{$amountFormatted} jatuh tempo {$dueDateStr}.";
+                $at = $invoice->updated_at ?? $invoice->created_at;
+            }
+
+            $entries[] = $makeEntry(
+                "commission_{$invoice->id}_{$invoice->status}",
+                $type,
+                'finance',
                 $title,
                 $body,
                 $at ? Carbon::parse($at) : null

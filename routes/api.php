@@ -85,6 +85,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'indexByOrder']);
         Route::post('/service-requests/{id}/messages', [\App\Http\Controllers\Api\MessageController::class, 'store']);
 
+        // Pusat Notifikasi Pengendara
+        Route::get('/notifications', [\App\Http\Controllers\Api\UserNotificationController::class, 'index']);
+        Route::patch('/notifications/read', [\App\Http\Controllers\Api\UserNotificationController::class, 'markRead']);
+        Route::patch('/notifications/read-all', [\App\Http\Controllers\Api\UserNotificationController::class, 'markAllRead']);
+        Route::patch('/notifications/{id}/read', [\App\Http\Controllers\Api\UserNotificationController::class, 'markRead']);
+
         // Modul Mitra (Profil, Rekening, Operasional, Dokumen, Status Siaga, Pesanan, Pendapatan)
         Route::prefix('mitra')->group(function () {
             Route::put('/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
