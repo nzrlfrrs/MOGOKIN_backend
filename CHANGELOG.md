@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-12-03
+
+### Added
+- Desktop collapsible sidebar toggle (`240px` / `76px`) in `AdminLayout.vue` and `resources/css/admin.css` (#129, PR #130).
+- Full-width Overview map with animated right slide-over workshop & SOS directory drawer, floating edge handle, Escape shortcut, `ResizeObserver`, weather HUD offset, and desktop `flyTo` pan compensation in `Admin/Overview.vue` (#136, PR #138).
+
+### Changed
+- Migrated commission rejection modal to `AdminConfirmModal` (`variant="danger"`) and upgraded proof preview to animated `Teleport` dialog with Escape/backdrop dismissal in `Admin/Commissions/Index.vue` (#133, PR #137).
+- Eliminated N+1 review queries in `MitraPublicController::index()` using a single grouped `COUNT`/`AVG` aggregation query (PR #139).
+- Updated API health endpoint (`routes/api.php`) and Web Admin sidebar version label (`AdminLayout.vue`) to `v1.6.3`.
+
+### Fixed
+- Raised `AdminSelect.vue` dropdown `z-index` (`10050`) above `AdminConfirmModal` backdrop (`9999`) so dropdowns inside modals remain visible and clickable (#129, PR #130).
+- Enforced overdue commission blocking (`403 commission_overdue`) in `MitraOrderController::authorizeVerifiedActiveMitra()`, excluded overdue workshops from `GET /api/mitra`, and rejected overdue `preferred_mitra_id` (`422`) in `ServiceRequestController::store()` (#131, PR #135, PR #139).
+- Synchronized `unread_messages_count`, `profile_photo`, and descending `statusLogs` ordering (`reorder('status_at', 'desc')->orderBy('id', 'desc')`) across `AuthController`, `MitraOrderController`, and `ServiceRequestController` (#131, PR #135, PR #139).
+- Hardened `MitraCommissionController::uploadProof()` with MIME-detected extensions, 8-hex random filenames, DB-failure file rollback, and guarded old-proof cleanup (#132, PR #134).
+
 ## [1.6.2] - 2026-12-03
 
 ### Added

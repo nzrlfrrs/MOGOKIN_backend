@@ -18,7 +18,7 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.2',
+        'version' => '1.6.3',
         'server_time' => now()->toIso8601String(),
     ]);
 });

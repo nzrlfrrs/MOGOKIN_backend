@@ -31,6 +31,7 @@ const lastUpdatedAt = ref(formatCurrentWibTime());
 const mapFilter = ref('all'); // 'all' | 'online' | 'offline' | 'sos'
 const mapSearch = ref('');
 const selectedPinKey = ref(null);
+const isDirectoryOpen = ref(false);
 
 // Real-time time & weather adaptive map state
 const mapThemePreference = ref('auto'); // 'auto' | 'day' | 'night'
@@ -53,6 +54,7 @@ let clockTimer = null;
 let weatherTimer = null;
 let pollController = null;
 let weatherController = null;
+let mapResizeObserver = null;
 const markerRegistry = new Map();
 
 const semarangCenter = [-6.9897, 110.4229];
@@ -540,13 +542,37 @@ function updateMarkers(montirData, ordersData = orderItems.value) {
     }
 }
 
+function toggleDirectoryDrawer(forceState = null) {
+    isDirectoryOpen.value = typeof forceState === 'boolean' ? forceState : !isDirectoryOpen.value;
+}
+
+function handleDirectoryKeydown(event) {
+    if (event.key === 'Escape' && isDirectoryOpen.value) {
+        isDirectoryOpen.value = false;
+    }
+}
+
 function focusDirectoryItem(item) {
     if (!map || !item || !item.hasCoords) return;
 
     selectedPinKey.value = item.key;
 
     const targetLatLng = [item.latitude, item.longitude];
-    map.flyTo(targetLatLng, 16, { duration: 0.85, easeLinearity: 0.25 });
+    const isNarrowViewport = window.innerWidth <= 768;
+
+    if (isNarrowViewport && isDirectoryOpen.value) {
+        isDirectoryOpen.value = false;
+    }
+
+    // Jika sidebar drawer terbuka di layar lebar, geser pusat pandang sedikit ke kanan
+    // dalam koordinat proyeksi sehingga pin & popup tampil lega di sisi kiri drawer.
+    if (!isNarrowViewport && isDirectoryOpen.value) {
+        const projected = map.project(targetLatLng, 16);
+        const shiftedLatLng = map.unproject(L.point(projected.x + 150, projected.y), 16);
+        map.flyTo(shiftedLatLng, 16, { duration: 0.85, easeLinearity: 0.25 });
+    } else {
+        map.flyTo(targetLatLng, 16, { duration: 0.85, easeLinearity: 0.25 });
+    }
 
     const marker = markerRegistry.get(item.key);
     if (marker) {
@@ -633,9 +659,22 @@ onMounted(() => {
         wibClock.value = formatCurrentWibClock();
     }, 30000);
     weatherTimer = setInterval(fetchRealtimeWeather, 600000);
+
+    window.addEventListener('keydown', handleDirectoryKeydown);
+    if (typeof ResizeObserver !== 'undefined' && mapContainer.value) {
+        mapResizeObserver = new ResizeObserver(() => {
+            map?.invalidateSize();
+        });
+        mapResizeObserver.observe(mapContainer.value);
+    }
 });
 
 onUnmounted(() => {
+    window.removeEventListener('keydown', handleDirectoryKeydown);
+    if (mapResizeObserver) {
+        mapResizeObserver.disconnect();
+        mapResizeObserver = null;
+    }
     if (pollTimer) clearInterval(pollTimer);
     if (clockTimer) clearInterval(clockTimer);
     if (weatherTimer) clearInterval(weatherTimer);
@@ -850,6 +889,31 @@ onUnmounted(() => {
 
                         <button
                             type="button"
+                            class="btn btn-outline btn-sm map-drawer-toggle-btn"
+                            :class="{ 'is-active': isDirectoryOpen }"
+                            :aria-expanded="isDirectoryOpen"
+                            aria-controls="map-directory-drawer"
+                            @click="toggleDirectoryDrawer()"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.1"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <line x1="15" y1="3" x2="15" y2="21" />
+                            </svg>
+                            <span>{{ isDirectoryOpen ? 'Tutup Daftar' : 'Daftar Bengkel' }}</span>
+                            <span class="map-toggle-count">{{ montirItems.length + activeOrdersCount }}</span>
+                        </button>
+                        <button
+                            type="button"
                             class="btn btn-outline btn-sm"
                             @click="fitMapToPins(montirItems, orderItems)"
                         >
@@ -882,8 +946,8 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <!-- Layout 2 Kolom: Peta Adaptif + Panel Daftar Sebaran -->
-                <div class="map-split-layout">
+                <!-- Layout Peta Full-Width + Slide-Over Sidebar Daftar Sebaran -->
+                <div class="map-full-layout">
                     <div
                         class="map-stage"
                         :class="{
@@ -891,6 +955,7 @@ onUnmounted(() => {
                             'map-stage--twilight': isTwilightAtmosphere,
                             'map-stage--rain': weather.atmosphere === 'rain' || weather.atmosphere === 'storm',
                             'map-stage--cloudy': weather.atmosphere === 'cloudy' || weather.atmosphere === 'fog',
+                            'map-stage--drawer-open': isDirectoryOpen,
                         }"
                     >
                         <div id="montir-map" ref="mapContainer" />
@@ -932,99 +997,141 @@ onUnmounted(() => {
                                 <strong v-if="weather.tempC !== null">{{ weather.tempC }}&deg;C</strong>
                             </span>
                         </div>
-                    </div>
 
-                    <!-- Interactive Directory Panel -->
-                    <aside class="map-directory" aria-label="Daftar Bengkel dan SOS">
-                        <div class="map-directory-tabs" role="tablist" aria-label="Filter Titik Sebaran">
-                            <button
-                                type="button"
-                                role="tab"
-                                class="map-dir-tab"
-                                :class="{ active: mapFilter === 'all' }"
-                                :aria-selected="mapFilter === 'all'"
-                                @click="selectMapFilter('all')"
-                            >
-                                Semua
-                                <span class="map-dir-count">{{ montirItems.length + activeOrdersCount }}</span>
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                class="map-dir-tab map-dir-tab--online"
-                                :class="{ active: mapFilter === 'online' }"
-                                :aria-selected="mapFilter === 'online'"
-                                @click="selectMapFilter('online')"
-                            >
-                                Online
-                                <span class="map-dir-count">{{ onlineMontirs.length }}</span>
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                class="map-dir-tab"
-                                :class="{ active: mapFilter === 'offline' }"
-                                :aria-selected="mapFilter === 'offline'"
-                                @click="selectMapFilter('offline')"
-                            >
-                                Offline
-                                <span class="map-dir-count">{{ offlineMontirs.length }}</span>
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                class="map-dir-tab map-dir-tab--sos"
-                                :class="{ active: mapFilter === 'sos' }"
-                                :aria-selected="mapFilter === 'sos'"
-                                @click="selectMapFilter('sos')"
-                            >
-                                SOS
-                                <span class="map-dir-count">{{ activeOrdersCount }}</span>
-                            </button>
-                        </div>
+                        <!-- Floating Edge Handle untuk membuka Sidebar Daftar Bengkel -->
+                        <button
+                            v-if="!isDirectoryOpen"
+                            type="button"
+                            class="map-drawer-edge-btn"
+                            :class="{ 'map-drawer-edge-btn--dark': isDarkMap }"
+                            aria-controls="map-directory-drawer"
+                            :aria-expanded="isDirectoryOpen"
+                            title="Buka Daftar Bengkel & SOS"
+                            @click="toggleDirectoryDrawer(true)"
+                        >
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6" />
+                            </svg>
+                            <span>Daftar Bengkel</span>
+                            <span class="map-edge-badge">{{ montirItems.length + activeOrdersCount }}</span>
+                        </button>
 
-                        <div class="map-directory-search">
-                            <input
-                                v-model="mapSearch"
-                                type="search"
-                                class="admin-input"
-                                placeholder="Cari bengkel, montir, atau SOS..."
-                                aria-label="Cari bengkel, montir, atau SOS"
-                            >
-                        </div>
-
-                        <div class="map-directory-list">
-                            <button
-                                v-for="item in filteredDirectoryItems"
-                                :key="item.key"
-                                type="button"
-                                class="map-dir-item"
-                                :class="{
-                                    'map-dir-item--selected': selectedPinKey === item.key,
-                                    'map-dir-item--sos': item.kind === 'sos',
-                                }"
-                                :disabled="!item.hasCoords"
-                                @click="focusDirectoryItem(item)"
-                            >
-                                <div class="map-dir-item-top">
-                                    <span class="map-dir-item-title">{{ item.title }}</span>
-                                    <span
-                                        class="map-dir-badge"
-                                        :class="`map-dir-badge--${item.kind}`"
-                                    >
-                                        <span class="map-dir-badge-dot" />
-                                        {{ item.badgeLabel }}
-                                    </span>
+                        <!-- Slide-Over Interactive Directory Sidebar -->
+                        <aside
+                            id="map-directory-drawer"
+                            class="map-directory map-directory--drawer"
+                            :class="{ 'is-open': isDirectoryOpen }"
+                            :aria-hidden="!isDirectoryOpen"
+                            aria-label="Daftar Bengkel dan SOS"
+                        >
+                            <div class="map-drawer-header">
+                                <div>
+                                    <div class="map-drawer-title">Fokus Pin &amp; Daftar Bengkel</div>
+                                    <div class="map-drawer-subtitle">Pilih titik untuk mengarahkan kamera peta</div>
                                 </div>
-                                <div class="map-dir-item-sub">{{ item.subtitle }}</div>
-                                <div class="map-dir-item-meta">{{ item.meta }}</div>
-                            </button>
-
-                            <div v-if="filteredDirectoryItems.length === 0" class="map-dir-empty">
-                                Tidak ada titik {{ mapFilter === 'all' ? 'sebaran' : mapFilter.toUpperCase() }} yang cocok saat ini.
+                                <button
+                                    type="button"
+                                    class="map-drawer-close-btn"
+                                    aria-label="Tutup daftar bengkel"
+                                    title="Tutup panel (Esc)"
+                                    @click="toggleDirectoryDrawer(false)"
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="9 18 15 12 9 6" />
+                                    </svg>
+                                </button>
                             </div>
-                        </div>
-                    </aside>
+
+                            <div class="map-directory-tabs" role="tablist" aria-label="Filter Titik Sebaran">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="map-dir-tab"
+                                    :class="{ active: mapFilter === 'all' }"
+                                    :aria-selected="mapFilter === 'all'"
+                                    @click="selectMapFilter('all')"
+                                >
+                                    Semua
+                                    <span class="map-dir-count">{{ montirItems.length + activeOrdersCount }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="map-dir-tab map-dir-tab--online"
+                                    :class="{ active: mapFilter === 'online' }"
+                                    :aria-selected="mapFilter === 'online'"
+                                    @click="selectMapFilter('online')"
+                                >
+                                    Online
+                                    <span class="map-dir-count">{{ onlineMontirs.length }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="map-dir-tab"
+                                    :class="{ active: mapFilter === 'offline' }"
+                                    :aria-selected="mapFilter === 'offline'"
+                                    @click="selectMapFilter('offline')"
+                                >
+                                    Offline
+                                    <span class="map-dir-count">{{ offlineMontirs.length }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="map-dir-tab map-dir-tab--sos"
+                                    :class="{ active: mapFilter === 'sos' }"
+                                    :aria-selected="mapFilter === 'sos'"
+                                    @click="selectMapFilter('sos')"
+                                >
+                                    SOS
+                                    <span class="map-dir-count">{{ activeOrdersCount }}</span>
+                                </button>
+                            </div>
+
+                            <div class="map-directory-search">
+                                <input
+                                    v-model="mapSearch"
+                                    type="search"
+                                    class="admin-input"
+                                    placeholder="Cari bengkel, montir, atau SOS..."
+                                    aria-label="Cari bengkel, montir, atau SOS"
+                                >
+                            </div>
+
+                            <div class="map-directory-list">
+                                <button
+                                    v-for="item in filteredDirectoryItems"
+                                    :key="item.key"
+                                    type="button"
+                                    class="map-dir-item"
+                                    :class="{
+                                        'map-dir-item--selected': selectedPinKey === item.key,
+                                        'map-dir-item--sos': item.kind === 'sos',
+                                    }"
+                                    :disabled="!item.hasCoords"
+                                    @click="focusDirectoryItem(item)"
+                                >
+                                    <div class="map-dir-item-top">
+                                        <span class="map-dir-item-title">{{ item.title }}</span>
+                                        <span
+                                            class="map-dir-badge"
+                                            :class="`map-dir-badge--${item.kind}`"
+                                        >
+                                            <span class="map-dir-badge-dot" />
+                                            {{ item.badgeLabel }}
+                                        </span>
+                                    </div>
+                                    <div class="map-dir-item-sub">{{ item.subtitle }}</div>
+                                    <div class="map-dir-item-meta">{{ item.meta }}</div>
+                                </button>
+
+                                <div v-if="filteredDirectoryItems.length === 0" class="map-dir-empty">
+                                    Tidak ada titik {{ mapFilter === 'all' ? 'sebaran' : mapFilter.toUpperCase() }} yang cocok saat ini.
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1082,19 +1189,45 @@ onUnmounted(() => {
     color: #ffffff;
 }
 
-.map-split-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 18px;
-    align-items: stretch;
+.map-drawer-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.map-drawer-toggle-btn.is-active {
+    background: var(--color-navy, #0b1b33);
+    border-color: var(--color-navy, #0b1b33);
+    color: #ffffff;
+}
+
+.map-toggle-count {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(11, 27, 51, 0.08);
+    font-variant-numeric: tabular-nums;
+}
+
+.map-drawer-toggle-btn.is-active .map-toggle-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.map-full-layout {
+    position: relative;
+    width: 100%;
 }
 
 .map-stage {
     position: relative;
+    width: 100%;
     border-radius: 16px;
     overflow: hidden;
     border: 1px solid var(--color-neutral-200, #e2e8f0);
-    min-height: 540px;
+    min-height: 560px;
     background: #eef2f6;
 }
 
@@ -1135,7 +1268,7 @@ onUnmounted(() => {
 }
 
 #montir-map {
-    height: 540px;
+    height: 560px;
     width: 100%;
     z-index: 10;
 }
@@ -1194,6 +1327,58 @@ onUnmounted(() => {
     font-size: 12px;
     box-shadow: 0 6px 18px rgba(11, 27, 51, 0.12);
     backdrop-filter: blur(6px);
+    transition: right 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-stage--drawer-open .map-weather-hud {
+    right: 368px;
+}
+
+.map-drawer-edge-btn {
+    position: absolute;
+    top: 58px;
+    right: 12px;
+    z-index: 460;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--color-navy, #0b1b33);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(11, 27, 51, 0.14);
+    backdrop-filter: blur(8px);
+    transition: transform 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out;
+}
+
+.map-drawer-edge-btn:hover {
+    transform: translateX(-2px);
+    box-shadow: 0 10px 26px rgba(11, 27, 51, 0.18);
+}
+
+.map-drawer-edge-btn--dark {
+    background: rgba(15, 23, 42, 0.92);
+    border-color: rgba(51, 65, 85, 0.9);
+    color: #f8fafc;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+
+.map-edge-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--color-navy, #0b1b33);
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+.map-drawer-edge-btn--dark .map-edge-badge {
+    background: var(--color-brand-red, #e11d2e);
 }
 
 .map-weather-hud--dark {
@@ -1223,12 +1408,74 @@ onUnmounted(() => {
 .map-directory {
     display: flex;
     flex-direction: column;
-    height: 540px;
-    background: var(--color-neutral-50, #f8fafc);
+    background: rgba(248, 250, 252, 0.96);
     border: 1px solid var(--color-neutral-200, #e2e8f0);
-    border-radius: 16px;
+    border-radius: 14px;
     padding: 12px;
     gap: 10px;
+    backdrop-filter: blur(10px);
+}
+
+.map-directory--drawer {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 344px;
+    max-width: calc(100% - 24px);
+    z-index: 500;
+    box-shadow: 0 18px 42px rgba(11, 27, 51, 0.22);
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+
+.map-directory--drawer.is-open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.map-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-neutral-200, #e2e8f0);
+}
+
+.map-drawer-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--color-navy, #0b1b33);
+}
+
+.map-drawer-subtitle {
+    font-size: 11px;
+    color: var(--color-neutral-500, #64748b);
+}
+
+.map-drawer-close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--color-neutral-200, #e2e8f0);
+    background: #ffffff;
+    color: var(--color-neutral-600, #475569);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.map-drawer-close-btn:hover {
+    background: var(--color-neutral-100, #f1f5f9);
+    border-color: #cbd5e1;
+    color: var(--color-navy, #0b1b33);
 }
 
 .map-directory-tabs {
@@ -1524,18 +1771,18 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1024px) {
-    .map-split-layout {
-        grid-template-columns: 1fr;
-    }
-
     .map-stage,
     #montir-map {
-        min-height: 400px;
-        height: 400px;
+        min-height: 440px;
+        height: 440px;
     }
 
-    .map-directory {
-        height: 360px;
+    .map-stage--drawer-open .map-weather-hud {
+        right: 12px;
+    }
+
+    .map-directory--drawer {
+        width: min(330px, calc(100% - 24px));
     }
 }
 
@@ -1543,6 +1790,12 @@ onUnmounted(() => {
     .map-stage--rain .map-atmosphere-layer,
     .sos-marker-ring {
         animation: none;
+    }
+
+    .map-directory--drawer,
+    .map-weather-hud,
+    .map-drawer-edge-btn {
+        transition: none;
     }
 }
 </style>
