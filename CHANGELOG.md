@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.5] - 2026-12-04
+
+### Added
+- User Notification Center API (`GET /api/notifications`, `PATCH /api/notifications/read`, `PATCH /api/notifications/read-all`, `PATCH /api/notifications/{id}/read`) and expanded Mitra notification feed with `review_received` (account), `commission_settled`, and `commission_warning` (finance) (GitHub #8, PR #10).
+- Multi-photo inspection upload (max 4 photos via `inspection_photos[]` with legacy single `inspection_photo` fallback), `inspection_photos` JSON column migration on `service_requests`, and `inspection_photo_urls` response attribute (GitHub #9, PR #11).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`) and Web Admin sidebar version label (`AdminLayout.vue`) to `v1.6.5`.
+
 ## [1.6.4] - 2026-12-03
 
 ### Added
