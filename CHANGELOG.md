@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.4] - 2026-12-03
+
+### Added
+- Regression tests covering overdue mitra exclusion in `GET /api/mitra` and `422` validation on overdue `preferred_mitra_id` in `POST /api/service-requests` (PR #141).
+
+### Changed
+- Moved the desktop sidebar collapse toggle button onto the outer shell layer cleanly overlapping the sidebar border with smooth width and label transitions in `AdminLayout.vue` and `resources/css/admin.css` (GitHub #5, PR #6).
+- Removed the redundant floating Overview workshop directory pill button so only the right edge drawer handle remains in `Admin/Overview.vue` (GitHub #5, PR #6).
+- Updated `README.md`, API health endpoint (`routes/api.php`), and Web Admin sidebar version label (`AdminLayout.vue`) to `v1.6.4`.
+
 ## [1.6.3] - 2026-12-03
 
 ### Added
