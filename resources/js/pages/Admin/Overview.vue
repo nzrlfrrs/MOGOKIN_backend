@@ -998,24 +998,6 @@ onUnmounted(() => {
                             </span>
                         </div>
 
-                        <!-- Floating Edge Handle untuk membuka Sidebar Daftar Bengkel -->
-                        <button
-                            v-if="!isDirectoryOpen"
-                            type="button"
-                            class="map-drawer-edge-btn"
-                            :class="{ 'map-drawer-edge-btn--dark': isDarkMap }"
-                            aria-controls="map-directory-drawer"
-                            :aria-expanded="isDirectoryOpen"
-                            title="Buka Daftar Bengkel & SOS"
-                            @click="toggleDirectoryDrawer(true)"
-                        >
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="15 18 9 12 15 6" />
-                            </svg>
-                            <span>Daftar Bengkel</span>
-                            <span class="map-edge-badge">{{ montirItems.length + activeOrdersCount }}</span>
-                        </button>
-
                         <!-- Slide-Over Interactive Directory Sidebar -->
                         <aside
                             id="map-directory-drawer"
@@ -1332,53 +1314,6 @@ onUnmounted(() => {
 
 .map-stage--drawer-open .map-weather-hud {
     right: 368px;
-}
-
-.map-drawer-edge-btn {
-    position: absolute;
-    top: 58px;
-    right: 12px;
-    z-index: 460;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(226, 232, 240, 0.95);
-    background: rgba(255, 255, 255, 0.96);
-    color: var(--color-navy, #0b1b33);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(11, 27, 51, 0.14);
-    backdrop-filter: blur(8px);
-    transition: transform 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out;
-}
-
-.map-drawer-edge-btn:hover {
-    transform: translateX(-2px);
-    box-shadow: 0 10px 26px rgba(11, 27, 51, 0.18);
-}
-
-.map-drawer-edge-btn--dark {
-    background: rgba(15, 23, 42, 0.92);
-    border-color: rgba(51, 65, 85, 0.9);
-    color: #f8fafc;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
-}
-
-.map-edge-badge {
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: var(--color-navy, #0b1b33);
-    color: #ffffff;
-    font-variant-numeric: tabular-nums;
-}
-
-.map-drawer-edge-btn--dark .map-edge-badge {
-    background: var(--color-brand-red, #e11d2e);
 }
 
 .map-weather-hud--dark {
@@ -1793,8 +1728,7 @@ onUnmounted(() => {
     }
 
     .map-directory--drawer,
-    .map-weather-hud,
-    .map-drawer-edge-btn {
+    .map-weather-hud {
         transition: none;
     }
 }
