@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\OtpVerificationMail;
 use App\Models\MitraCommissionInvoice;
+use App\Models\OrderMessage;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Carbon\Carbon;
@@ -69,21 +70,31 @@ class AuthController extends Controller
      */
     protected function resolveMitraActiveOrder(User $user): ?\App\Models\ServiceRequest
     {
-        return \App\Models\ServiceRequest::where('mitra_id', $user->id)
+        $activeOrder = \App\Models\ServiceRequest::where('mitra_id', $user->id)
             ->whereHas('activeStatusLog', function ($q) {
                 $q->whereIn('status', self::MITRA_ACTIVE_ORDER_STATUSES);
             })
             ->with([
-                'user:id,name,phone',
+                'user:id,name,phone,profile_photo',
                 'vehicle',
-                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image',
+                'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
                 'serviceItems',
                 'activeStatusLog',
-                'statusLogs',
+                'statusLogs' => fn ($q) => $q->reorder('status_at', 'desc')->orderBy('id', 'desc'),
                 'payment',
             ])
             ->latest('id')
             ->first();
+
+        if ($activeOrder !== null) {
+            $unreadMessagesCount = OrderMessage::where('service_request_id', $activeOrder->id)
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')
+                ->count();
+            $activeOrder->setAttribute('unread_messages_count', (int) $unreadMessagesCount);
+        }
+
+        return $activeOrder;
     }
 
     /**

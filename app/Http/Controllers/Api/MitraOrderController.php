@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreInspectionRequest;
 use App\Http\Requests\Api\UpdateStatusRequest;
+use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
+use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
@@ -39,6 +41,14 @@ class MitraOrderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Akun bengkel Anda belum terverifikasi (approved).',
+            ], 403);
+        }
+
+        if (CommissionBillingService::hasOverdueInvoice($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda terkunci karena memiliki tagihan komisi bulanan yang melewati jatuh tempo. Lunasi tagihan terlebih dahulu untuk menerima pesanan.',
+                'code' => 'commission_overdue',
             ], 403);
         }
 
@@ -77,11 +87,19 @@ class MitraOrderController extends Controller
                 'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
                 'serviceItems',
                 'activeStatusLog',
-                'statusLogs',
+                'statusLogs' => fn ($q) => $q->reorder('status_at', 'desc')->orderBy('id', 'desc'),
                 'payment',
             ])
             ->latest('id')
             ->first();
+
+        if ($activeOrder !== null) {
+            $unreadMessagesCount = OrderMessage::where('service_request_id', $activeOrder->id)
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')
+                ->count();
+            $activeOrder->setAttribute('unread_messages_count', (int) $unreadMessagesCount);
+        }
 
         return response()->json([
             'success' => true,
