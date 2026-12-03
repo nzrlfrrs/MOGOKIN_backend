@@ -13,6 +13,7 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use App\Services\FinancialService;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class ServiceRequestController extends Controller
                 'mitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,bank_name,bank_account_number,bank_account_holder,qris_image,profile_photo',
                 'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
                 'activeStatusLog',
-                'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
+                'statusLogs' => fn($q) => $q->reorder('status_at', 'desc')->orderBy('id', 'desc'),
                 'serviceItems',
                 'payment',
                 'review',
@@ -101,6 +102,16 @@ class ServiceRequestController extends Controller
                     'message' => 'Bengkel mitra yang dipilih sedang offline. Pilih bengkel lain atau cari montir terdekat.',
                     'errors' => [
                         'preferred_mitra_id' => ['Bengkel mitra yang dipilih sedang offline.'],
+                    ],
+                ], 422);
+            }
+
+            if (CommissionBillingService::hasOverdueInvoice($preferredMitra)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bengkel mitra yang dipilih sedang tidak dapat menerima pesanan. Pilih bengkel lain atau cari montir terdekat.',
+                    'errors' => [
+                        'preferred_mitra_id' => ['Bengkel mitra yang dipilih sedang tidak dapat menerima pesanan.'],
                     ],
                 ], 422);
             }
@@ -262,7 +273,7 @@ class ServiceRequestController extends Controller
             'preferredMitra.latestVerification',
             'serviceItems',
             'activeStatusLog',
-            'statusLogs' => fn($q) => $q->orderBy('status_at', 'desc')->orderBy('id', 'desc'),
+            'statusLogs' => fn($q) => $q->reorder('status_at', 'desc')->orderBy('id', 'desc'),
             'payment',
             'review',
         ])->findOrFail($id);
