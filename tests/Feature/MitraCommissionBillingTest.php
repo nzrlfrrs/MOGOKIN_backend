@@ -184,4 +184,107 @@ class MitraCommissionBillingTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['id_card_number']);
     }
+
+    public function test_reuploading_commission_proof_deletes_old_file_uses_mime_extension_and_guards_unmanaged_paths(): void
+    {
+        Storage::fake('local');
+
+        $mitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+        ]);
+
+        $invoice = MitraCommissionInvoice::create([
+            'mitra_id' => $mitra->id,
+            'period_month' => '2026-11',
+            'total_orders' => 2,
+            'total_revenue' => 150000,
+            'commission_amount' => 15000,
+            'due_date' => '2026-12-05',
+            'status' => MitraCommissionInvoice::STATUS_UNPAID,
+        ]);
+
+        Sanctum::actingAs($mitra);
+
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+        // Unggah pertama: nama file klien .jpeg namun MIME image/png asli -> ekstensi wajib ikut MIME (.png).
+        $this->postJson("/api/mitra/commissions/{$invoice->id}/proof", [
+            'proof' => UploadedFile::fake()
+                ->createWithContent('bukti-pertama.jpeg', $pngBytes)
+                ->mimeType('image/png'),
+        ])->assertOk();
+
+        $invoice->refresh();
+        $firstPath = $invoice->payment_proof;
+        $this->assertNotNull($firstPath);
+        $this->assertStringStartsWith('commission_proofs/', $firstPath);
+        $this->assertStringEndsWith('.png', $firstPath);
+        Storage::disk('local')->assertExists($firstPath);
+
+        // Unggah ulang (re-upload): file baru tersimpan dan file lama terhapus.
+        $this->postJson("/api/mitra/commissions/{$invoice->id}/proof", [
+            'proof' => UploadedFile::fake()->createWithContent('bukti-kedua.png', $pngBytes),
+        ])->assertOk();
+
+        $invoice->refresh();
+        $secondPath = $invoice->payment_proof;
+        $this->assertNotNull($secondPath);
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('local')->assertMissing($firstPath);
+        Storage::disk('local')->assertExists($secondPath);
+
+        // Guard prefix aman: path di luar commission_proofs/ atau mengandung '..' tidak boleh terhapus.
+        Storage::disk('local')->put('outside/keep.png', $pngBytes);
+        $invoice->update(['payment_proof' => 'commission_proofs/../outside/keep.png']);
+
+        $this->postJson("/api/mitra/commissions/{$invoice->id}/proof", [
+            'proof' => UploadedFile::fake()->createWithContent('bukti-ketiga.png', $pngBytes),
+        ])->assertOk();
+
+        Storage::disk('local')->assertExists('outside/keep.png');
+    }
+
+    public function test_upload_commission_proof_rolls_back_stored_file_when_db_update_fails(): void
+    {
+        Storage::fake('local');
+
+        $mitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+        ]);
+
+        $existingPath = 'commission_proofs/existing_proof.png';
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        Storage::disk('local')->put($existingPath, $pngBytes);
+
+        $invoice = MitraCommissionInvoice::create([
+            'mitra_id' => $mitra->id,
+            'period_month' => '2026-11',
+            'total_orders' => 1,
+            'total_revenue' => 100000,
+            'commission_amount' => 10000,
+            'due_date' => '2026-12-05',
+            'status' => MitraCommissionInvoice::STATUS_UNPAID,
+            'payment_proof' => $existingPath,
+        ]);
+
+        Sanctum::actingAs($mitra);
+
+        MitraCommissionInvoice::updating(function (): void {
+            throw new \RuntimeException('Simulated DB update failure');
+        });
+
+        try {
+            $this->postJson("/api/mitra/commissions/{$invoice->id}/proof", [
+                'proof' => UploadedFile::fake()->createWithContent('bukti-gagal.png', $pngBytes),
+            ])->assertStatus(500);
+        } finally {
+            MitraCommissionInvoice::flushEventListeners();
+        }
+
+        // File baru wajib di-rollback (tidak ada orphan), sedangkan file lama tetap utuh.
+        $this->assertSame([$existingPath], Storage::disk('local')->files('commission_proofs'));
+        Storage::disk('local')->assertExists($existingPath);
+    }
 }
