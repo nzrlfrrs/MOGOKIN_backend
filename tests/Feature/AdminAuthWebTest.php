@@ -155,4 +155,33 @@ class AdminAuthWebTest extends TestCase
             ->get('/admin/overview');
         $revisitOverview->assertStatus(200);
     }
+
+    public function test_inertia_guest_request_after_logout_returns_401_with_session_expired_header()
+    {
+        $response = $this->withHeaders([
+            'X-Inertia' => 'true',
+        ])->get('/admin/overview');
+
+        $response->assertStatus(401);
+        $response->assertHeader('X-Mogokin-Session-Expired', '1');
+        $response->assertJson([
+            'success' => false,
+        ]);
+
+        $loginInertia = $this->withHeaders([
+            'X-Inertia' => 'true',
+        ])->get('/admin/login');
+
+        $loginInertia->assertStatus(401);
+        $loginInertia->assertHeader('X-Mogokin-Session-Expired', '1');
+    }
+
+    public function test_admin_login_shows_session_expired_notice_when_query_flag_present()
+    {
+        $response = $this->get('/admin/login?session_expired=1');
+
+        $response->assertStatus(200);
+        $response->assertHeader('X-Mogokin-Auth-Page', 'login');
+        $response->assertSee('Sesi administrator Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.');
+    }
 }

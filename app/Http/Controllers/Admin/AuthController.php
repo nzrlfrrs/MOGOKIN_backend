@@ -11,13 +11,24 @@ class AuthController extends Controller
     /**
      * Tampilkan formulir login admin (Layar A01).
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
         if (Auth::check() && Auth::user()->role === 'admin') {
             return redirect()->route('admin.overview');
         }
 
-        return view('admin.auth.login');
+        if ($request->header('X-Inertia')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi administrator Anda telah berakhir. Silakan masuk kembali.',
+            ], 401)->header('X-Mogokin-Session-Expired', '1');
+        }
+
+        return response()
+            ->view('admin.auth.login', [
+                'sessionExpired' => $request->boolean('session_expired'),
+            ])
+            ->header('X-Mogokin-Auth-Page', 'login');
     }
 
     /**
