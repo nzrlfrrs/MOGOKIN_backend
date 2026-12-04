@@ -625,10 +625,31 @@ function fetchMontirSebaran() {
 
     fetch('/admin/montir-sebaran', {
         signal: pollController.signal,
-        headers: { Accept: 'application/json' },
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
     })
-        .then((res) => res.json())
         .then((res) => {
+            if (res.status === 401 || res.status === 419 || res.redirected || res.url.includes('/admin/login')) {
+                if (pollTimer) {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                }
+                if (document.visibilityState === 'visible') {
+                    window.dispatchEvent(
+                        new CustomEvent('mogokin:session-expired', {
+                            detail: { reason: res.status === 419 ? 'expired' : 'logged_out' },
+                        })
+                    );
+                }
+                return null;
+            }
+            if (!res.ok) return null;
+            return res.json();
+        })
+        .then((res) => {
+            if (!res) return;
             if (markersLayer && map && res.success && res.data) {
                 updateMarkers(res.data, Array.isArray(res.active_orders) ? res.active_orders : orderItems.value);
                 lastUpdatedAt.value = res.updated_at || formatCurrentWibTime();

@@ -39,6 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
+            if ($request->header('X-Inertia')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sesi administrator Anda telah berakhir. Silakan masuk kembali.',
+                ], 401)->header('X-Mogokin-Session-Expired', '1');
+            }
+
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,

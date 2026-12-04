@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Verification;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -16,6 +17,15 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    public function onVersionChange(Request $request, Response $response): Response
+    {
+        if ($response->headers->get('X-Mogokin-Session-Expired') === '1') {
+            return $response;
+        }
+
+        return parent::onVersionChange($request, $response);
     }
 
     /**
