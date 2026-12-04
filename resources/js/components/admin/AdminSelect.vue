@@ -52,6 +52,12 @@ function updateMenuPosition() {
     const rect = triggerRef.value.getBoundingClientRect();
     const viewportHeight = window.innerHeight;
     const viewportWidth = window.innerWidth;
+
+    if (isOpen.value && (rect.bottom <= 0 || rect.top >= viewportHeight)) {
+        closeMenu(false);
+        return;
+    }
+
     const estimatedMenuHeight = Math.min(280, normalizedOptions.value.length * 40 + 16);
     const spaceBelow = viewportHeight - rect.bottom;
     const spaceAbove = rect.top;
@@ -82,6 +88,7 @@ function updateMenuPosition() {
 
 function openMenu() {
     if (props.disabled) return;
+    updateMenuPosition();
     isOpen.value = true;
     const currentIdx = normalizedOptions.value.findIndex(
         (opt) => String(opt.value) === String(props.modelValue),
@@ -98,7 +105,7 @@ function closeMenu(focusTrigger = false) {
     isOpen.value = false;
     highlightedIndex.value = -1;
     if (focusTrigger) {
-        nextTick(() => triggerRef.value?.focus());
+        nextTick(() => triggerRef.value?.focus({ preventScroll: true }));
     }
 }
 
@@ -118,10 +125,18 @@ function selectOption(opt) {
 }
 
 function scrollHighlightedIntoView() {
-    if (!menuRef.value || highlightedIndex.value < 0) return;
-    const el = menuRef.value.querySelector(`[data-option-index="${highlightedIndex.value}"]`);
-    if (el) {
-        el.scrollIntoView({ block: 'nearest' });
+    const menu = menuRef.value;
+    if (!menu || highlightedIndex.value < 0) return;
+    const el = menu.querySelector(`[data-option-index="${highlightedIndex.value}"]`);
+    if (!el) return;
+    // Hanya gulir di dalam listbox dropdown, jangan pernah menggulir window/halaman.
+    const menuRect = menu.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const pad = 6;
+    if (elRect.top < menuRect.top + pad) {
+        menu.scrollTop -= (menuRect.top + pad) - elRect.top;
+    } else if (elRect.bottom > menuRect.bottom - pad) {
+        menu.scrollTop += elRect.bottom - (menuRect.bottom - pad);
     }
 }
 
@@ -189,10 +204,12 @@ function onDocumentPointerDown(event) {
     closeMenu(false);
 }
 
-function onViewportChange() {
-    if (isOpen.value) {
-        updateMenuPosition();
+function onViewportChange(event) {
+    if (!isOpen.value) return;
+    if (event?.type === 'scroll' && menuRef.value && event.target === menuRef.value) {
+        return;
     }
+    updateMenuPosition();
 }
 
 watch(
@@ -380,6 +397,7 @@ onUnmounted(() => {
 
 <style>
 .admin-select-menu {
+    position: fixed;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;

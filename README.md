@@ -13,7 +13,7 @@
   <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
 
   <p>
-    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.5"><img src="https://img.shields.io/badge/Release-v1.6.5-16A34A?style=for-the-badge&logo=github&logoColor=white" alt="Backend Release v1.6.5" /></a>
+    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.6"><img src="https://img.shields.io/badge/Release-v1.6.6-16A34A?style=for-the-badge&logo=github&logoColor=white" alt="Backend Release v1.6.6" /></a>
     <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
     <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
@@ -48,7 +48,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured from the Web Admin SPA deployment (`v1.6.5` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.6.6` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -99,7 +99,7 @@ Captured from the Web Admin SPA deployment (`v1.6.5` live) at [mogokin-api.indon
 - **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), hardened `MitraCommissionController::uploadProof()` (MIME-detected extensions, 8-hex random filenames, DB-failure rollback, and safe old-proof cleanup), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard (`v1.6.5`)**: Zero-reload SPA featuring an outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), Overview analytics + full-width Leaflet SOS map (`menunggu_pembayaran` included, 15s polling, weather HUD, single edge drawer handle + slide-over workshop/SOS directory drawer), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, CSV/PDF), redesigned `Users/Show.vue` + modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, and Activity Audit Trail.
+- **Inertia v3 + Vue 3 Dashboard (`v1.6.6`)**: Zero-reload SPA featuring an outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), Overview analytics + full-width Leaflet SOS map (`menunggu_pembayaran` included, 15s polling, weather HUD, single edge drawer handle + slide-over workshop/SOS directory drawer, and `Semua Pin` adaptive fit-bounds reset), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, CSV/PDF), redesigned `Users/Show.vue` + modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), scroll-safe elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, and Activity Audit Trail.
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---
@@ -159,7 +159,7 @@ mogokin_backend/
 │   └── readme/                      # Animated SVG hero banner &amp; live Web Admin screenshots
 ├── resources/js/
 │   ├── components/admin/            # Reusable Vue 3 components (AdminConfirmModal, AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
-│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.5), pending counter badge, and profile dropdown
+│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.6), pending counter badge, and profile dropdown
 │   └── pages/Admin/                 # 8 Inertia Vue 3 modules (Overview, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
 ├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
 ├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
