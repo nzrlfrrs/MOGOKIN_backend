@@ -177,6 +177,13 @@ function statusMeta(status) {
     if (status === 'failed') return { label: 'Gagal', variant: 'danger' };
     return { label: 'Menunggu', variant: 'warning' };
 }
+
+function methodLabel(method) {
+    if (method === 'qris') return 'QRIS';
+    if (method === 'transfer_bank') return 'Transfer Bank';
+    if (method === 'tunai') return 'Tunai';
+    return method ? String(method).replace(/_/g, ' ') : '-';
+}
 </script>
 
 <template>
@@ -329,8 +336,8 @@ function statusMeta(status) {
                             <tr>
                                 <th style="white-space: nowrap;">Kode Order</th>
                                 <th style="white-space: nowrap;">Tanggal</th>
-                                <th style="min-width: 150px;">Pengendara</th>
-                                <th style="min-width: 160px;">Mitra Bengkel</th>
+                                <th style="min-width: 125px;">Pengendara</th>
+                                <th style="min-width: 135px;">Mitra Bengkel</th>
                                 <th style="white-space: nowrap; text-align: right;">Nominal</th>
                                 <th style="white-space: nowrap; text-align: right;">Komisi (10%)</th>
                                 <th style="white-space: nowrap; text-align: right;">Mitra (90%)</th>
@@ -355,7 +362,7 @@ function statusMeta(status) {
                                             {{ p.service_code }}
                                         </Link>
                                     </td>
-                                    <td style="white-space: nowrap;">
+                                    <td style="white-space: nowrap; font-variant-numeric: tabular-nums;">
                                         <div style="font-weight: 500; color: var(--color-neutral-700);">{{ p.created_at_date }}</div>
                                         <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.created_at_time }} WIB</div>
                                     </td>
@@ -367,18 +374,18 @@ function statusMeta(status) {
                                         <div style="font-weight: 600; color: var(--color-navy);">{{ p.mitra_workshop_name }}</div>
                                         <div style="font-size: 11px; color: var(--color-neutral-500);">{{ p.mitra_owner_name }}</div>
                                     </td>
-                                    <td style="white-space: nowrap; text-align: right; font-weight: 700; color: var(--color-navy);">
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 700; color: var(--color-navy); font-variant-numeric: tabular-nums;">
                                         {{ formatRupiah(p.amount) }}
                                     </td>
-                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-brand-red);">
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-brand-red); font-variant-numeric: tabular-nums;">
                                         {{ formatRupiah(p.platform_fee) }}
                                     </td>
-                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-green);">
+                                    <td style="white-space: nowrap; text-align: right; font-weight: 600; color: var(--color-green); font-variant-numeric: tabular-nums;">
                                         {{ formatRupiah(p.mitra_earnings) }}
                                     </td>
                                     <td style="white-space: nowrap;">
-                                        <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--color-neutral-100); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
-                                            {{ p.payment_method }}
+                                        <span style="font-size: 11px; font-weight: 700; background: var(--color-neutral-100); border: 1px solid var(--color-neutral-200); padding: 3px 8px; border-radius: 6px; color: var(--color-neutral-700);">
+                                            {{ p.payment_method_label || methodLabel(p.payment_method) }}
                                         </span>
                                     </td>
                                     <td style="white-space: nowrap;">
