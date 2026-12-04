@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.8] - 2026-12-04
+
+### Changed
+- Redesigned Web Admin transaction print/PDF report (`resources/views/admin/transactions/print.blade.php`) with official MOGOKIN letterhead, A4 landscape screen preview sheet & sticky action toolbar, human-readable active filter badges, audit status pill, 4-card KPI & status/method breakdown grid, tabular-nums financial ledger table with grand total `tfoot` row, and verification footer.
+- Enriched `Admin\TransactionController` (`printReport` and `index`) with human-readable filter labels (`Periode`, `Status`, `Metode`, `Bengkel`, `Pencarian`), status/method distribution summaries, and clean payment method labels (`Transfer Bank`, `QRIS`, `Tunai`).
+- Polished `Admin/Transactions/Index.vue` to display formatted payment method labels instead of raw snake_case values, added `tabular-nums` alignment, and tightened column widths so the action column remains visible on laptop viewports.
+- Updated API health endpoint (`routes/api.php`), Web Admin sidebar version label (`AdminLayout.vue`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.8`.
+
 ## [1.6.7] - 2026-12-04
 
 ### Added

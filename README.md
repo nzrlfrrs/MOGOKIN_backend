@@ -13,13 +13,13 @@
   <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
 
   <p>
-    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.7"><img src="https://img.shields.io/badge/Release-v1.6.7-16A34A?style=for-the-badge&logo=github&logoColor=white" alt="Backend Release v1.6.7" /></a>
+    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.8"><img src="https://img.shields.io/badge/Release-v1.6.8-16A34A?style=for-the-badge&logo=github&logoColor=white" alt="Backend Release v1.6.8" /></a>
     <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
     <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
     <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Admin_SPA-Inertia_+_Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="Inertia Vue 3" /></a>
     <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
-    <img src="https://img.shields.io/badge/PHPUnit-296%2F296_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 296 Passed" />
+    <img src="https://img.shields.io/badge/PHPUnit-297%2F297_Passed-22C55E?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit 297 Passed" />
     <a href="https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1"><img src="https://img.shields.io/badge/UI%2FUX-Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white" alt="Figma" /></a>
     <img src="https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge" alt="License MIT" />
   </p>
@@ -48,7 +48,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured from the Web Admin SPA deployment (`v1.6.7` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.6.8` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -99,7 +99,7 @@ Captured from the Web Admin SPA deployment (`v1.6.7` live) at [mogokin-api.indon
 - **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), hardened `MitraCommissionController::uploadProof()` (MIME-detected extensions, 8-hex random filenames, DB-failure rollback, and safe old-proof cleanup), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard (`v1.6.7`)**: Zero-reload SPA featuring an outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), Overview analytics + full-width Leaflet SOS map (`menunggu_pembayaran` included, 15s polling, weather HUD, single edge drawer handle + slide-over workshop/SOS directory drawer, and `Semua Pin` adaptive fit-bounds reset), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, CSV/PDF), redesigned `Users/Index.vue` &amp; `Users/Show.vue` with real profile avatars, formatted weekly hours, QRIS zoom preview, &amp; modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), scroll-safe elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, and Activity Audit Trail.
+- **Inertia v3 + Vue 3 Dashboard (`v1.6.8`)**: Zero-reload SPA featuring an outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), Overview analytics + full-width Leaflet SOS map (`menunggu_pembayaran` included, 15s polling, weather HUD, single edge drawer handle + slide-over workshop/SOS directory drawer, and `Semua Pin` adaptive fit-bounds reset), Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, formatted method badges, CSV export, and corporate A4 landscape Print/PDF report with MOGOKIN letterhead, readable filters, status/method breakdown, and grand total footer), redesigned `Users/Index.vue` &amp; `Users/Show.vue` with real profile avatars, formatted weekly hours, QRIS zoom preview, &amp; modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), scroll-safe elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, and Activity Audit Trail.
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---
@@ -131,7 +131,7 @@ graph TD
 | **Database** | PostgreSQL 16 (SQLite for fast tests) | Relational persistence with row-level `lockForUpdate()` concurrency control |
 | **Notifications** | Firebase Cloud Messaging (FCM) + SMTP | Multi-device push status alerts &amp; HTML email OTP verification |
 | **Cloud &amp; DevOps** | Docker Compose, Dokploy, Azure VPS (Jakarta) | Automated Git deployments, Let's Encrypt SSL, `/up` healthcheck, daily `pg_dump` cron |
-| **Quality Assurance** | PHPUnit (`296` tests, `2,252` assertions) | End-to-end API, security hardening, billing, and Web Admin regression coverage |
+| **Quality Assurance** | PHPUnit (`297` tests, `2,260` assertions) | End-to-end API, security hardening, billing, and Web Admin regression coverage |
 
 ---
 
@@ -159,11 +159,11 @@ mogokin_backend/
 │   └── readme/                      # Animated SVG hero banner &amp; live Web Admin screenshots
 ├── resources/js/
 │   ├── components/admin/            # Reusable Vue 3 components (AdminConfirmModal, AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
-│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.7), pending counter badge, and profile dropdown
+│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.8), pending counter badge, and profile dropdown
 │   └── pages/Admin/                 # 8 Inertia Vue 3 modules (Overview, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
 ├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
 ├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
-├── tests/Feature/                   # 296 automated PHPUnit feature, security &amp; regression tests (API + Web Admin)
+├── tests/Feature/                   # 297 automated PHPUnit feature, security &amp; regression tests (API + Web Admin)
 ├── Dockerfile                       # Multi-stage PHP 8.4-FPM Alpine + Vite 8 production build
 └── docker-compose.yml               # App + PostgreSQL 16 stack with healthchecks & persistent volumes
 ```
@@ -212,7 +212,7 @@ docker compose exec app php artisan db:seed --force
 
 ### Verification &amp; Default Demo Accounts
 ```bash
-# Run full automated test suite (296 tests, 2,246 assertions)
+# Run full automated test suite (297 tests, 2,260 assertions)
 php artisan test
 ```
 
