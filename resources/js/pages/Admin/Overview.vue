@@ -451,8 +451,14 @@ function buildMontirPopup(m) {
     return container;
 }
 
-function fitMapToPins(montirData = montirItems.value, ordersData = orderItems.value) {
+function fitMapToPins(montirData = montirItems.value, ordersData = orderItems.value, options = {}) {
     if (!map) return;
+
+    const { clearSelection = false } = options;
+    if (clearSelection) {
+        selectedPinKey.value = null;
+        map.closePopup();
+    }
 
     const list = Array.isArray(montirData) ? montirData.filter(hasValidCoords) : [];
     const orders = Array.isArray(ordersData) ? ordersData.filter(hasValidCoords) : [];
@@ -474,17 +480,29 @@ function fitMapToPins(montirData = montirItems.value, ordersData = orderItems.va
             : list.map((m) => [Number(m.latitude), Number(m.longitude)]);
     }
 
+    const isDrawerCoveringDesktop = isDirectoryOpen.value && window.innerWidth > 768;
+
     if (coords.length === 0) {
         map.setView(semarangCenter, 13);
         return;
     }
     if (coords.length === 1) {
-        map.flyTo(coords[0], 15, { duration: 0.7 });
+        if (isDrawerCoveringDesktop) {
+            const projected = map.project(coords[0], 15);
+            const shiftedLatLng = map.unproject(L.point(projected.x + 150, projected.y), 15);
+            map.flyTo(shiftedLatLng, 15, { duration: 0.7 });
+        } else {
+            map.flyTo(coords[0], 15, { duration: 0.7 });
+        }
         return;
     }
 
     const bounds = L.latLngBounds(coords);
-    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
+    map.fitBounds(bounds, {
+        paddingTopLeft: [44, 72],
+        paddingBottomRight: [isDrawerCoveringDesktop ? 376 : 44, 44],
+        maxZoom: 15,
+    });
 }
 
 function updateMarkers(montirData, ordersData = orderItems.value) {
@@ -592,7 +610,7 @@ function focusDirectoryItem(item) {
 function selectMapFilter(nextFilter, scrollToMap = false) {
     mapFilter.value = nextFilter;
     updateMarkers(montirItems.value, orderItems.value);
-    fitMapToPins(montirItems.value, orderItems.value);
+    fitMapToPins(montirItems.value, orderItems.value, { clearSelection: true });
     if (scrollToMap && mapContainer.value) {
         mapContainer.value.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -915,9 +933,10 @@ onUnmounted(() => {
                         <button
                             type="button"
                             class="btn btn-outline btn-sm"
-                            @click="fitMapToPins(montirItems, orderItems)"
+                            title="Tampilkan seluruh pin bengkel & SOS di peta"
+                            @click="fitMapToPins(montirItems, orderItems, { clearSelection: true })"
                         >
-                            <span>Fokus Pin</span>
+                            <span>Semua Pin</span>
                         </button>
                         <button
                             type="button"
