@@ -1,6 +1,6 @@
 <div align="center">
 
-  <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login">
+  <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.11">
     <img src="docs/readme/hero-banner.svg" alt="MOGOKIN Backend Animated Banner" width="100%" />
   </a>
 
@@ -13,7 +13,8 @@
   <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
 
   <p>
-    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.11"><img src="https://img.shields.io/badge/Release-v1.6.11-16A34A?style=for-the-badge&logo=github&logoColor=white" alt="Backend Release v1.6.11" /></a>
+    <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.11"><img src="https://img.shields.io/badge/Gitea_Release-v1.6.11-16A34A?style=for-the-badge&logo=gitea&logoColor=white" alt="Gitea Release v1.6.11" /></a>
+    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.11"><img src="https://img.shields.io/badge/GitHub_Mirror-v1.6.11-0F172A?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Mirror v1.6.11" /></a>
     <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
     <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
@@ -42,7 +43,7 @@
 
 Motorists experiencing sudden vehicle breakdowns often face panic, unverified roadside pricing, and difficulty sharing exact pickup coordinates with nearby workshops. **MOGOKIN Backend** serves as the central transactional engine and administrative control tower for the MOGOKIN ecosystem (**PBL-202601-07, Politeknik Negeri Semarang**).
 
-Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **PostgreSQL 16**, this repository powers both the REST API for the [MOGOKIN Mobile Flutter App](https://github.com/UnnamedPeople-Chin/mogokin-app) (Motorist &amp; Partner Mechanic roles) and the **100% SPA Web Admin Dashboard** running 24/7 on Azure Jakarta via Dokploy HTTPS. It guarantees race-safe order matching (`lockForUpdate()`), transparent 10%/90% direct-payment reconciliation without internal wallets, monthly commission invoicing, and full administrative audit trails.
+Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **PostgreSQL 16**, this repository powers both the REST API for the [MOGOKIN Mobile Flutter App (Gitea Primary)](https://git.informatikapolines.id/kai/mogokin-mobile-flutter) (Motorist &amp; Partner Mechanic roles) and the **100% SPA Web Admin Dashboard** running 24/7 on Azure Jakarta via Dokploy HTTPS (deployed directly from Gitea `kai/mogokin-web-laravel`). It guarantees race-safe order matching (`lockForUpdate()`), transparent 10%/90% direct-payment reconciliation without internal wallets, monthly commission invoicing, and full administrative audit trails.
 
 ---
 
@@ -230,8 +231,8 @@ Developed by **Team PBL-202601-07 (IK-2B)**, D3 Teknik Informatika, **Politeknik
 
 | Member | NIM | Role | Profile |
 | :--- | :--- | :--- | :--- |
-| **Jizdan Yuflikh Rachmat** | `3.34.25.1.12` | System Analyst, Fullstack Integrator &amp; DevOps | [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) |
-| **Nazriel Farras Khairiya Putra Sisworo** | `3.34.25.1.20` | Web Admin SPA, Billing &amp; QA Lead | [@nzrlfrrs](https://github.com/nzrlfrrs) |
+| **Jizdan Yuflikh Rachmat** | `3.34.25.1.12` | System Analyst, Fullstack Integrator &amp; DevOps | Gitea `@chin` &middot; [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) |
+| **Nazriel Farras Khairiya Putra Sisworo** | `3.34.25.1.20` | Web Admin SPA, Billing &amp; QA Lead | Gitea `@kai` &middot; [@nzrlfrrs](https://github.com/nzrlfrrs) |
 | **Muhammad Aziz Rangga Pamungkas** | `3.34.25.1.15` | DBA, Backend Security &amp; API Architect | Gitea `@Rangga` |
 | **Faizah Mufidah** | `3.34.25.1.07` | UI/UX Designer &amp; Frontend Mobile Developer | Gitea `@faizahmuf` |
 
@@ -240,7 +241,8 @@ Developed by **Team PBL-202601-07 (IK-2B)**, D3 Teknik Informatika, **Politeknik
 - **Suko Tyas Pernanda, S.ST., M.Cs.** (Mobile Programming)
 
 **Related Resources:**
-- 📱 Mobile Flutter Repository: [UnnamedPeople-Chin/mogokin-app](https://github.com/UnnamedPeople-Chin/mogokin-app) &middot; [kai/mogokin-mobile-flutter (Gitea)](https://git.informatikapolines.id/kai/mogokin-mobile-flutter)
+- 🌿 Primary Gitea Releases (Polines): [kai/mogokin-web-laravel/releases (v1.6.11)](https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.11) &middot; [GitHub Mirror](https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.11)
+- 📱 Mobile Flutter Repository: [kai/mogokin-mobile-flutter (Gitea Primary)](https://git.informatikapolines.id/kai/mogokin-mobile-flutter) &middot; [UnnamedPeople-Chin/mogokin-app (GitHub Mirror)](https://github.com/UnnamedPeople-Chin/mogokin-app)
 - 🌐 Live Web Admin &amp; API: [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login)
 - 📊 Public Project Timeline: [unnamedpeople-chin.github.io/mogokin-timeline](https://unnamedpeople-chin.github.io/mogokin-timeline/)
 - 🎨 UI/UX Design System: [Figma MOGOKIN](https://www.figma.com/design/O49bK7rqAGgCQ2A5ng9vdm/MOGOKIN?node-id=0-1)
