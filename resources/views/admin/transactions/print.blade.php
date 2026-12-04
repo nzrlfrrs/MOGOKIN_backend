@@ -1,5 +1,9 @@
 @php
     use App\Http\Controllers\Admin\TransactionController;
+    $logoFile = public_path('emails/logo_mogokin_red.png');
+    $logoSrc = is_file($logoFile)
+        ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoFile))
+        : asset('emails/logo_mogokin_red.png');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -153,14 +157,23 @@
         }
 
         .brand-mark {
-            width: 46px;
-            height: 46px;
+            width: 54px;
+            height: 48px;
             border-radius: 11px;
-            background: var(--navy);
+            background: #FFFFFF;
+            border: 1.5px solid var(--slate-200);
+            padding: 6px 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+        }
+
+        .brand-logo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
         }
 
         .brand-name {
@@ -682,14 +695,14 @@
     <main class="sheet">
         <header class="letterhead">
             <div class="brand-block">
-                <div class="brand-mark" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                        <path d="M5 24V8h4.6l6.4 9.5L22.4 8H27v16h-4.2V14.8l-5.6 8.2h-2.4l-5.6-8.2V24H5z" fill="#FFFFFF"/>
-                        <circle cx="26.5" cy="8.5" r="3" fill="#E11D2E"/>
-                    </svg>
+                <div class="brand-mark">
+                    <img src="{{ $logoSrc }}" alt="Logo MOGOKIN" class="brand-logo">
                 </div>
                 <div>
-                    <div class="brand-name">MOGOKIN<span>.</span></div>
+                    <div class="brand-name" style="display:flex;align-items:center;gap:8px;">
+                        MOGOKIN
+                        <span style="background:var(--red);color:#FFFFFF;font-size:9.5px;font-weight:700;letter-spacing:0.06em;padding:2px 8px;border-radius:999px;line-height:1.3;">ADMIN</span>
+                    </div>
                     <div class="brand-tagline">Platform Layanan Darurat Montir Panggilan</div>
                     <div class="brand-org">Unit Operasional &amp; Rekonsiliasi Finansial · PBL-202601-07 Polines</div>
                 </div>
