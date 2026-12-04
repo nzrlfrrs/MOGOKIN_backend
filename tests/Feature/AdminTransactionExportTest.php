@@ -60,6 +60,9 @@ class AdminTransactionExportTest extends TestCase
         $response->assertSee('Platform 10%');
         $response->assertSee('Mitra 90%');
         $response->assertSee('Total Keseluruhan');
+        $response->assertSee('alt="Logo MOGOKIN"', false);
+        $response->assertSee('data:image/png;base64,', false);
+        $response->assertDontSee('M5 24V8h4.6', false);
     }
 
     public function test_print_report_renders_human_readable_filters_and_method_labels(): void
