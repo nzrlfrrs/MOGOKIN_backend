@@ -97,7 +97,9 @@ class CommissionBillingService
                                 'type' => 'commission_created',
                                 'invoice_id' => (string) $invoice->id,
                                 'period_month' => (string) $invoice->period_month,
+                                'period_label' => (string) $invoice->periodLabel(),
                                 'commission_amount' => (string) $invoice->commission_amount,
+                                'amount_formatted' => "Rp {$formatted}",
                                 'channel_id' => FcmService::CHANNEL_GENERAL,
                             ]
                         );
@@ -147,6 +149,7 @@ class CommissionBillingService
         foreach ($overdueInvoices as $invoice) {
             try {
                 if ($invoice->mitra) {
+                    $formatted = number_format((float) $invoice->commission_amount, 0, ',', '.');
                     app(FcmService::class)->sendToUser(
                         $invoice->mitra,
                         'Tagihan Komisi Jatuh Tempo',
@@ -155,7 +158,9 @@ class CommissionBillingService
                             'type' => 'commission_overdue',
                             'invoice_id' => (string) $invoice->id,
                             'period_month' => (string) $invoice->period_month,
+                            'period_label' => (string) $invoice->periodLabel(),
                             'commission_amount' => (string) $invoice->commission_amount,
+                            'amount_formatted' => "Rp {$formatted}",
                             'channel_id' => FcmService::CHANNEL_GENERAL,
                         ]
                     );

@@ -18,6 +18,65 @@ class FcmService
 
     public const CHANNEL_GENERAL = 'mogokin_general';
 
+    public const RICH_STYLE_MITRA_SOS_CARD = 'mitra_sos_card';
+
+    public const RICH_STYLE_MITRA_BIG_PICTURE = 'mitra_big_picture';
+
+    /**
+     * Daftar tipe notifikasi push Mitra yang dikirim via jalur FCM data-only
+     * (Android priority: high, tanpa blok `notification`) agar Android dapat merender
+     * Hybrid Rich Notification di background.
+     *
+     * @var array<string, array{rich_style: string, illustration_key: string, sub_text: string}>
+     */
+    public const MITRA_RICH_DATA_TYPES = [
+        'incoming_order' => [
+            'rich_style' => self::RICH_STYLE_MITRA_SOS_CARD,
+            'illustration_key' => 'emergency',
+            'sub_text' => 'Order Darurat Masuk',
+        ],
+        'payment_proof_uploaded' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'payment',
+            'sub_text' => 'Pembayaran Pelanggan',
+        ],
+        'payment_submitted' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'payment',
+            'sub_text' => 'Pembayaran Pelanggan',
+        ],
+        'review_received' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'review',
+            'sub_text' => 'Ulasan Pelanggan',
+        ],
+        'commission_paid' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Tagihan Komisi 10%',
+        ],
+        'commission_rejected' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Tagihan Komisi 10%',
+        ],
+        'commission_invoice' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Tagihan Komisi 10%',
+        ],
+        'commission_created' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Tagihan Komisi 10%',
+        ],
+        'commission_overdue' => [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Tagihan Komisi 10%',
+        ],
+    ];
+
     protected ?Messaging $messaging = null;
 
     public function __construct($messaging = null)
@@ -38,6 +97,37 @@ class FcmService
             'chat_message' => self::CHANNEL_CHAT,
             default => self::CHANNEL_GENERAL,
         };
+    }
+
+    public static function isMitraRichDataType(string $type): bool
+    {
+        return array_key_exists($type, self::MITRA_RICH_DATA_TYPES);
+    }
+
+    /**
+     * Lengkapi payload `data` untuk Hybrid Rich Notification Mitra.
+     *
+     * @return array<string, mixed>
+     */
+    public static function buildMitraRichDataPayload(string $title, string $body, array $data): array
+    {
+        $type = (string) ($data['type'] ?? '');
+        $defaults = self::MITRA_RICH_DATA_TYPES[$type] ?? [
+            'rich_style' => self::RICH_STYLE_MITRA_BIG_PICTURE,
+            'illustration_key' => 'commission',
+            'sub_text' => 'Notifikasi Mitra',
+        ];
+
+        $channelId = self::resolveChannelId($data);
+
+        return array_merge($data, [
+            'title' => isset($data['title']) && (string) $data['title'] !== '' ? (string) $data['title'] : $title,
+            'body' => isset($data['body']) && (string) $data['body'] !== '' ? (string) $data['body'] : $body,
+            'channel_id' => $channelId,
+            'rich_style' => isset($data['rich_style']) && (string) $data['rich_style'] !== '' ? (string) $data['rich_style'] : $defaults['rich_style'],
+            'sub_text' => isset($data['sub_text']) && (string) $data['sub_text'] !== '' ? (string) $data['sub_text'] : $defaults['sub_text'],
+            'illustration_key' => isset($data['illustration_key']) && (string) $data['illustration_key'] !== '' ? (string) $data['illustration_key'] : $defaults['illustration_key'],
+        ]);
     }
 
     protected function hasValidCredentials(): bool
@@ -100,6 +190,14 @@ class FcmService
      */
     public function sendToUser(User $user, string $title, string $body, array $data = []): bool
     {
+        $type = (string) ($data['type'] ?? '');
+        if (self::isMitraRichDataType($type)) {
+            return $this->sendDataOnlyToUser(
+                $user,
+                self::buildMitraRichDataPayload($title, $body, $data)
+            );
+        }
+
         if (! $this->hasValidCredentials()) {
             return false;
         }

@@ -625,6 +625,7 @@ class ServiceRequestController extends Controller
                             'payment_method' => (string) $method,
                             'payment_status' => $requiresConfirmation ? 'pending_confirmation' : 'paid',
                             'amount' => (string) $amount,
+                            'amount_formatted' => "Rp {$formatted}",
                             'channel_id' => FcmService::CHANNEL_GENERAL,
                         ]
                     );
@@ -773,8 +774,10 @@ class ServiceRequestController extends Controller
             $fcmService = app(FcmService::class);
             $pickupAddress = trim((string) ($order->pickup_address ?? 'lokasi pelanggan'));
             $problemLabel = ucwords(str_replace('_', ' ', (string) $order->problem_type));
+            $pickupLat = $order->pickup_latitude !== null ? (float) $order->pickup_latitude : null;
+            $pickupLng = $order->pickup_longitude !== null ? (float) $order->pickup_longitude : null;
 
-            $payload = [
+            $basePayload = [
                 'type' => 'incoming_order',
                 'service_request_id' => (string) $order->id,
                 'service_code' => (string) $order->service_code,
@@ -784,18 +787,20 @@ class ServiceRequestController extends Controller
             ];
 
             if ($preferredMitra) {
+                $distanceKm = ($pickupLat !== null && $pickupLng !== null && $preferredMitra->latitude !== null && $preferredMitra->longitude !== null)
+                    ? $this->haversineKm($pickupLat, $pickupLng, (float) $preferredMitra->latitude, (float) $preferredMitra->longitude)
+                    : null;
+
                 $fcmService->sendToUser(
                     $preferredMitra,
                     'Pesanan Darurat Khusus Bengkel Anda',
                     "{$problemLabel} di {$pickupAddress} ({$order->service_code}). Segera buka aplikasi untuk menerima.",
-                    $payload
+                    $this->withDistanceAndEta($basePayload, $distanceKm)
                 );
 
                 return;
             }
 
-            $pickupLat = $order->pickup_latitude !== null ? (float) $order->pickup_latitude : null;
-            $pickupLng = $order->pickup_longitude !== null ? (float) $order->pickup_longitude : null;
             $radiusKm = 15.0;
 
             $candidates = User::query()
@@ -808,6 +813,7 @@ class ServiceRequestController extends Controller
                 ->get();
 
             foreach ($candidates as $mitra) {
+                $distance = null;
                 if ($pickupLat !== null && $pickupLng !== null) {
                     $distance = $this->haversineKm(
                         $pickupLat,
@@ -824,12 +830,33 @@ class ServiceRequestController extends Controller
                     $mitra,
                     'Pesanan Darurat Baru',
                     "{$problemLabel} di {$pickupAddress} ({$order->service_code}). Segera buka aplikasi untuk menerima.",
-                    $payload
+                    $this->withDistanceAndEta($basePayload, $distance)
                 );
             }
         } catch (\Throwable $e) {
             Log::warning("Gagal mengirim notifikasi FCM order baru [{$order->id}]: ".$e->getMessage());
         }
+    }
+
+    /**
+     * @param  array<string, string>  $payload
+     * @return array<string, string>
+     */
+    private function withDistanceAndEta(array $payload, ?float $distanceKm): array
+    {
+        if ($distanceKm === null) {
+            return array_merge($payload, [
+                'distance_km' => '',
+                'eta_minutes' => '',
+            ]);
+        }
+
+        $etaMinutes = max(1, (int) ceil(($distanceKm / 25.0) * 60));
+
+        return array_merge($payload, [
+            'distance_km' => number_format($distanceKm, 1, '.', ''),
+            'eta_minutes' => (string) $etaMinutes,
+        ]);
     }
 
     private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
