@@ -26,6 +26,8 @@ const statusLabel = computed(() => (props.user.is_active ? 'Aktif' : 'Suspended'
 const suspendModalOpen = ref(false);
 const activateModalOpen = ref(false);
 const deleteModalOpen = ref(false);
+const qrisPreviewOpen = ref(false);
+const avatarLoadError = ref(false);
 const isSubmitting = ref(false);
 
 const selectedSuspendReason = ref('');
@@ -35,7 +37,38 @@ const formError = ref('');
 const operationalHours = computed(() => {
     const hours = props.user.operational_hours;
     if (!hours) return 'Belum diatur';
-    return typeof hours === 'string' ? hours : JSON.stringify(hours);
+    if (typeof hours === 'string') return hours;
+    if (typeof hours === 'object' && !Array.isArray(hours)) {
+        const dayOrder = [
+            ['senin', 'Senin'],
+            ['selasa', 'Selasa'],
+            ['rabu', 'Rabu'],
+            ['kamis', 'Kamis'],
+            ['jumat', 'Jumat'],
+            ['sabtu', 'Sabtu'],
+            ['minggu', 'Minggu'],
+        ];
+        const groups = [];
+        for (const [key, label] of dayOrder) {
+            const entry = hours[key];
+            if (!entry || typeof entry !== 'object') continue;
+            const slot = entry.is_open === false
+                ? 'Tutup'
+                : (entry.open && entry.close ? `${entry.open}-${entry.close}` : 'Buka');
+            const prev = groups[groups.length - 1];
+            if (prev && prev.slot === slot) {
+                prev.end = label;
+            } else {
+                groups.push({ start: label, end: label, slot });
+            }
+        }
+        if (groups.length > 0) {
+            return groups
+                .map((g) => (g.start === g.end ? `${g.start} ${g.slot}` : `${g.start}-${g.end} ${g.slot}`))
+                .join(', ');
+        }
+    }
+    return JSON.stringify(hours);
 });
 
 const bankAccountText = computed(() => {
@@ -183,7 +216,14 @@ function confirmDelete() {
                         class="profile-avatar"
                         :class="user.role === 'mitra' ? 'avatar-mitra' : 'avatar-user'"
                     >
-                        {{ initials }}
+                        <img
+                            v-if="user.profile_photo_url && !avatarLoadError"
+                            :src="user.profile_photo_url"
+                            :alt="user.name"
+                            class="profile-avatar-img"
+                            @error="avatarLoadError = true"
+                        >
+                        <span v-else>{{ initials }}</span>
                     </div>
                     <div class="hero-text">
                         <div class="hero-title-row">
@@ -354,8 +394,70 @@ function confirmDelete() {
                                     {{ bankAccountText }}
                                 </span>
                             </div>
+                            <div class="info-tile detail-span">
+                                <span class="detail-label">QRIS Statis Bengkel</span>
+                                <div v-if="user.qris_image_url" class="qris-inline-row">
+                                    <button
+                                        type="button"
+                                        class="qris-thumb-btn"
+                                        title="Perbesar gambar QRIS bengkel"
+                                        @click="qrisPreviewOpen = true"
+                                    >
+                                        <img
+                                            :src="user.qris_image_url"
+                                            :alt="`QRIS ${user.workshop_name || user.name}`"
+                                            class="qris-thumb-img"
+                                        >
+                                    </button>
+                                    <div class="qris-inline-meta">
+                                        <StatusPill label="QRIS Tersedia" variant="success" />
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline btn-sm"
+                                            @click="qrisPreviewOpen = true"
+                                        >
+                                            Lihat QRIS
+                                        </button>
+                                    </div>
+                                </div>
+                                <span v-else class="detail-value is-muted">Belum diunggah</span>
+                            </div>
                         </div>
                     </section>
+
+                    <Teleport to="body">
+                        <div
+                            v-if="qrisPreviewOpen && user.qris_image_url"
+                            class="qris-lightbox-backdrop"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Preview QRIS Bengkel"
+                            @click.self="qrisPreviewOpen = false"
+                        >
+                            <div class="qris-lightbox-card">
+                                <div class="qris-lightbox-head">
+                                    <div>
+                                        <div class="qris-lightbox-title">QRIS {{ user.workshop_name || user.name }}</div>
+                                        <div class="qris-lightbox-sub">{{ user.name }}</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline btn-sm"
+                                        @click="qrisPreviewOpen = false"
+                                    >
+                                        Tutup
+                                    </button>
+                                </div>
+                                <div class="qris-lightbox-body">
+                                    <img
+                                        :src="user.qris_image_url"
+                                        :alt="`QRIS ${user.workshop_name || user.name}`"
+                                        class="qris-lightbox-img"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </Teleport>
 
                     <!-- Registered Vehicles (User) -->
                     <section v-if="user.role === 'user'" class="admin-card info-card">
@@ -677,10 +779,105 @@ function confirmDelete() {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
     border-radius: 18px;
     font-size: 21px;
     font-weight: 800;
     letter-spacing: 0.02em;
+}
+
+.profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.qris-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+}
+
+.qris-thumb-btn {
+    padding: 0;
+    border: 1px solid var(--color-neutral-200, #e2e8f0);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    cursor: pointer;
+    width: 58px;
+    height: 72px;
+    flex-shrink: 0;
+}
+
+.qris-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.qris-inline-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.qris-lightbox-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    background: rgba(11, 27, 51, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.qris-lightbox-card {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 45px rgba(11, 27, 51, 0.3);
+}
+
+.qris-lightbox-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.qris-lightbox-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0b1b33;
+}
+
+.qris-lightbox-sub {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.qris-lightbox-body {
+    padding: 16px;
+    background: #f8fafc;
+    display: flex;
+    justify-content: center;
+}
+
+.qris-lightbox-img {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
 }
 
 .avatar-mitra {
