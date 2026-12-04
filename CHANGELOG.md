@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.10] - 2026-12-04
+
+### Fixed
+- Replaced the placeholder inline SVG monogram in Web Admin `/admin/transaksi/print` (`resources/views/admin/transactions/print.blade.php`) with the official MOGOKIN logo (`public/emails/logo_mogokin_red.png`, embedded as a base64 data URI with asset fallback) and aligned the `MOGOKIN ADMIN` header wordmark with `AdminLayout.vue`.
+
 ## [1.6.9] - 2026-12-04
 
 ### Fixed
