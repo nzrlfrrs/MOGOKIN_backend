@@ -97,14 +97,25 @@
     <circle class="pulse-live-be" cx="62" cy="44" r="4.5" fill="#22C55E"/>
     <text x="76" y="48" class="font-mono" font-size="11.5" font-weight="700" fill="#E2E8F0" letter-spacing="0.4">LIVE 24/7 ON AZURE · v1.6.11</text>
 
-    <rect x="296" y="30" width="130" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
-    <text x="361" y="48" text-anchor="middle" class="font-mono" font-size="11" font-weight="700" fill="#38BDF8">DOKPLOY HTTPS</text>
+    <rect x="296" y="30" width="188" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <text x="390" y="48" text-anchor="middle" class="font-mono" font-size="11" font-weight="700" fill="#38BDF8">GITEA PRIMARY · DOKPLOY</text>
 
-    <!-- Brand Mark & Headlines -->
+    <!-- Brand Mark (M + Gear) & Headlines -->
     <g transform="translate(44, 80)">
       <rect width="62" height="62" rx="16" fill="url(#badge-red-be)" filter="url(#soft-glow-be)"/>
       <rect x="1" y="1" width="60" height="60" rx="15" fill="none" stroke="#FCA5A5" stroke-opacity="0.35"/>
-      <text x="31" y="42" text-anchor="middle" class="font-sans" font-size="31" font-weight="900" fill="#FFFFFF">M.</text>
+      <text x="25" y="42" text-anchor="middle" class="font-sans" font-size="31" font-weight="900" fill="#FFFFFF">M</text>
+      <g transform="translate(47, 38)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round">
+        <circle cx="0" cy="0" r="4.2"/>
+        <line x1="0" y1="-6.8" x2="0" y2="-4.6"/>
+        <line x1="0" y1="4.6" x2="0" y2="6.8"/>
+        <line x1="-6.8" y1="0" x2="-4.6" y2="0"/>
+        <line x1="4.6" y1="0" x2="6.8" y2="0"/>
+        <line x1="-4.8" y1="-4.8" x2="-3.2" y2="-3.2"/>
+        <line x1="3.2" y1="3.2" x2="4.8" y2="4.8"/>
+        <line x1="-4.8" y1="4.8" x2="-3.2" y2="3.2"/>
+        <line x1="3.2" y1="-3.2" x2="4.8" y2="-4.8"/>
+      </g>
     </g>
 
     <text x="124" y="108" class="font-sans" font-size="32" font-weight="800" fill="#F8FAFC" letter-spacing="-0.4">MOGOKIN Backend</text>
@@ -112,25 +123,25 @@
 
     <!-- Feature Telemetry Chips -->
     <g transform="translate(44, 174)">
-      <rect x="0" y="0" width="160" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <rect x="0" y="0" width="146" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
       <circle cx="16" cy="16" r="3.5" fill="#38BDF8"/>
-      <text x="28" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">Sanctum FIFO (3 Dev)</text>
+      <text x="27" y="20" class="font-sans" font-size="11.5" font-weight="600" fill="#E2E8F0">Executive SPA Login</text>
 
-      <rect x="170" y="0" width="156" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
-      <circle cx="186" cy="16" r="3.5" fill="#F59E0B"/>
-      <text x="198" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">FCM Data-Only Push</text>
+      <rect x="154" y="0" width="134" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <circle cx="170" cy="16" r="3.5" fill="#F59E0B"/>
+      <text x="181" y="20" class="font-sans" font-size="11.5" font-weight="600" fill="#E2E8F0">Multi-Tab Guard</text>
 
-      <rect x="336" y="0" width="158" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
-      <circle cx="352" cy="16" r="3.5" fill="#EF4444"/>
-      <text x="364" y="20" class="font-sans" font-size="12" font-weight="600" fill="#E2E8F0">10%/90% Split Billing</text>
+      <rect x="296" y="0" width="152" height="32" rx="9" fill="#0F172A" fill-opacity="0.92" stroke="#334155"/>
+      <circle cx="312" cy="16" r="3.5" fill="#EF4444"/>
+      <text x="323" y="20" class="font-sans" font-size="11.5" font-weight="600" fill="#E2E8F0">A4 Corporate Print</text>
 
-      <rect x="504" y="0" width="162" height="32" rx="9" fill="#052E16" fill-opacity="0.88" stroke="#10B981" stroke-opacity="0.7"/>
-      <circle class="pulse-live-be" cx="520" cy="16" r="3.5" fill="#22C55E"/>
-      <text x="532" y="20" class="font-sans" font-size="12" font-weight="700" fill="#6EE7B7">299/299 PHPUnit Pass</text>
+      <rect x="456" y="0" width="168" height="32" rx="9" fill="#052E16" fill-opacity="0.88" stroke="#10B981" stroke-opacity="0.7"/>
+      <circle class="pulse-live-be" cx="472" cy="16" r="3.5" fill="#22C55E"/>
+      <text x="484" y="20" class="font-sans" font-size="11.5" font-weight="700" fill="#6EE7B7">299/299 PHPUnit Pass</text>
     </g>
 
     <!-- Bottom Architecture Tag -->
-    <text x="44" y="242" class="font-mono" font-size="11.5" fill="#64748B">Inertia Vue 3 Admin · Haversine Radius Lock · 2,274 Assertions Verified</text>
+    <text x="44" y="242" class="font-mono" font-size="11.5" fill="#64748B">Gitea kai/mogokin-web-laravel (Primary) · GitHub Mirror · 2,274 Assertions</text>
 
     <!-- Right Control-Tower Panel -->
     <rect x="726" y="26" width="430" height="228" rx="16" fill="#0B1220" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.5"/>
