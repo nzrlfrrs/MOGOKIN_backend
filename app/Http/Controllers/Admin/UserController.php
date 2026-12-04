@@ -64,6 +64,9 @@ class UserController extends Controller
             'phone' => $user->phone,
             'role' => $user->role,
             'workshop_name' => $user->workshop_name,
+            'profile_photo_url' => $user->profile_photo
+                ? '/storage/' . ltrim($user->profile_photo, '/')
+                : null,
             'is_active' => (bool) $user->is_active,
             'suspend_reason' => $user->suspend_reason,
             'created_at_formatted' => $user->created_at?->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i') ?? '-',
@@ -131,6 +134,9 @@ class UserController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'role' => $user->role,
+                'profile_photo_url' => $user->profile_photo
+                    ? '/storage/' . ltrim($user->profile_photo, '/')
+                    : null,
                 'is_active' => (bool) $user->is_active,
                 'is_online' => (bool) $user->is_online,
                 'suspend_reason' => $user->suspend_reason,
@@ -144,6 +150,9 @@ class UserController extends Controller
                 'bank_name' => $user->bank_name,
                 'bank_account_number' => $user->bank_account_number,
                 'bank_account_holder' => $user->bank_account_holder,
+                'qris_image_url' => $user->qris_image
+                    ? '/storage/' . ltrim($user->qris_image, '/')
+                    : null,
                 'latest_verification_id' => $user->latestVerification?->id,
                 'vehicles' => $user->vehicles->map(fn ($vehicle) => [
                     'id' => $vehicle->id,

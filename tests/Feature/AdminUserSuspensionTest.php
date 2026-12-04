@@ -25,6 +25,12 @@ class AdminUserSuspensionTest extends TestCase
     {
         $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
         $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $user->update(['profile_photo' => 'profiles/user_test.jpg']);
+        $mitra->update([
+            'profile_photo' => 'profiles/mitra_test.jpg',
+            'qris_image' => 'mitra_qris/qris_test.png',
+        ]);
 
         $this->actingAs($admin, 'web')
             ->get('/admin/users')
@@ -33,15 +39,20 @@ class AdminUserSuspensionTest extends TestCase
                 ->component('Admin/Users/Index')
                 ->where('suspendReasons', config('suspend.reasons'))
                 ->has('users.data')
+                ->where('users.data', fn ($rows) => collect($rows)->contains(
+                    fn ($row) => $row['id'] === $user->id && $row['profile_photo_url'] === '/storage/profiles/user_test.jpg'
+                ))
             );
 
         $this->actingAs($admin, 'web')
-            ->get("/admin/users/{$user->id}")
+            ->get("/admin/users/{$mitra->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Users/Show')
-                ->where('user.id', $user->id)
-                ->where('user.name', $user->name)
+                ->where('user.id', $mitra->id)
+                ->where('user.name', $mitra->name)
+                ->where('user.profile_photo_url', '/storage/profiles/mitra_test.jpg')
+                ->where('user.qris_image_url', '/storage/mitra_qris/qris_test.png')
                 ->where('suspendReasons', config('suspend.reasons'))
             );
     }

@@ -37,6 +37,7 @@ const search = ref(props.filters.search ?? '');
 const role = ref(props.filters.role ?? '');
 const status = ref(props.filters.status ?? '');
 const isLoading = ref(false);
+const failedAvatars = ref({});
 const firstError = computed(() => Object.values(page.props.errors ?? {})[0] ?? null);
 
 // Modal state untuk Suspend / Aktifkan akun
@@ -281,7 +282,17 @@ onUnmounted(() => {
                                 <tr v-for="user in users.data" :key="user.id">
                                     <td>
                                         <div style="display: flex; align-items: center; gap: 12px;">
-                                            <div class="user-avatar">{{ initials(user.name) }}</div>
+                                            <div class="user-avatar">
+                                                <img
+                                                    v-if="user.profile_photo_url && !failedAvatars[user.id]"
+                                                    :src="user.profile_photo_url"
+                                                    :alt="user.name"
+                                                    class="user-avatar-img"
+                                                    loading="lazy"
+                                                    @error="failedAvatars[user.id] = true"
+                                                >
+                                                <span v-else>{{ initials(user.name) }}</span>
+                                            </div>
                                             <div>
                                                 <div style="font-weight: 700; color: var(--color-navy);">{{ user.name }}</div>
                                                 <div
@@ -488,12 +499,20 @@ onUnmounted(() => {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
     border-radius: 50%;
     background: #e5e7eb;
     color: #374151;
     font-size: 13px;
     font-weight: 700;
     text-transform: uppercase;
+}
+
+.user-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .btn-danger {
