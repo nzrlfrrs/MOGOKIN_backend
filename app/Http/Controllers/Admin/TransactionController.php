@@ -66,6 +66,7 @@ class TransactionController extends Controller
                 'platform_fee' => (float) $p->platform_fee,
                 'mitra_earnings' => (float) $p->mitra_earnings,
                 'payment_method' => $p->payment_method,
+                'payment_method_label' => self::formatPaymentMethodLabel($p->payment_method),
                 'payment_status' => $p->payment_status,
                 'is_anomaly' => $isAnomaly,
             ];
@@ -145,21 +146,159 @@ class TransactionController extends Controller
 
     public function printReport(Request $request)
     {
+        $status = $this->stringQuery($request, 'status');
+        $method = $this->stringQuery($request, 'method');
+        $mitraId = $this->numericStringQuery($request, 'mitra_id');
+        $startDate = $this->validDateString($this->stringQuery($request, 'start_date'));
+        $endDate = $this->validDateString($this->stringQuery($request, 'end_date'));
+        $search = $this->stringQuery($request, 'search');
+
         $query = $this->buildFilteredQuery($request);
         $summaryQuery = clone $query;
         $totalNominal = (float) $summaryQuery->sum('amount');
         $totalPlatformFee = (float) $summaryQuery->sum('platform_fee');
         $totalMitraEarnings = (float) $summaryQuery->sum('mitra_earnings');
         $totalTransaksi = $summaryQuery->count();
+
+        $anomaly = FinancialService::getAnomalyRawSql();
+        $anomalyCount = (clone $query)->whereRaw($anomaly['sql'], $anomaly['bindings'])->count();
+
         $payments = $query->get();
+
+        $activeFilterBadges = [];
+        if ($startDate !== '' && $endDate !== '') {
+            $activeFilterBadges[] = [
+                'label' => 'Periode',
+                'value' => $this->formatIndonesianDate($startDate) . ' - ' . $this->formatIndonesianDate($endDate),
+            ];
+        } elseif ($startDate !== '') {
+            $activeFilterBadges[] = [
+                'label' => 'Mulai',
+                'value' => $this->formatIndonesianDate($startDate),
+            ];
+        } elseif ($endDate !== '') {
+            $activeFilterBadges[] = [
+                'label' => 'Sampai',
+                'value' => $this->formatIndonesianDate($endDate),
+            ];
+        }
+
+        if ($status !== '' && in_array($status, ['pending', 'pending_confirmation', 'paid', 'failed'], true)) {
+            $activeFilterBadges[] = [
+                'label' => 'Status',
+                'value' => self::formatPaymentStatusLabel($status),
+            ];
+        }
+
+        if ($method !== '' && in_array($method, ['qris', 'transfer_bank', 'tunai'], true)) {
+            $activeFilterBadges[] = [
+                'label' => 'Metode',
+                'value' => self::formatPaymentMethodLabel($method),
+            ];
+        }
+
+        if ($mitraId !== '') {
+            $mitra = User::find((int) $mitraId, ['id', 'name', 'workshop_name']);
+            $activeFilterBadges[] = [
+                'label' => 'Bengkel',
+                'value' => $mitra ? ($mitra->workshop_name ?: $mitra->name) : 'Mitra #' . $mitraId,
+            ];
+        }
+
+        if ($search !== '') {
+            $activeFilterBadges[] = [
+                'label' => 'Pencarian',
+                'value' => '"' . $search . '"',
+            ];
+        }
+
+        $statusBreakdown = [
+            'paid' => [
+                'label' => 'Lunas',
+                'count' => $payments->where('payment_status', 'paid')->count(),
+                'amount' => (float) $payments->where('payment_status', 'paid')->sum('amount'),
+            ],
+            'pending' => [
+                'label' => 'Menunggu',
+                'count' => $payments->whereIn('payment_status', ['pending', 'pending_confirmation'])->count(),
+                'amount' => (float) $payments->whereIn('payment_status', ['pending', 'pending_confirmation'])->sum('amount'),
+            ],
+            'failed' => [
+                'label' => 'Gagal',
+                'count' => $payments->where('payment_status', 'failed')->count(),
+                'amount' => (float) $payments->where('payment_status', 'failed')->sum('amount'),
+            ],
+        ];
+
+        $methodBreakdown = [
+            'qris' => [
+                'label' => 'QRIS',
+                'count' => $payments->where('payment_method', 'qris')->count(),
+                'amount' => (float) $payments->where('payment_method', 'qris')->sum('amount'),
+            ],
+            'transfer_bank' => [
+                'label' => 'Transfer Bank',
+                'count' => $payments->where('payment_method', 'transfer_bank')->count(),
+                'amount' => (float) $payments->where('payment_method', 'transfer_bank')->sum('amount'),
+            ],
+            'tunai' => [
+                'label' => 'Tunai',
+                'count' => $payments->where('payment_method', 'tunai')->count(),
+                'amount' => (float) $payments->where('payment_method', 'tunai')->sum('amount'),
+            ],
+        ];
+
+        $nowWib = now('Asia/Jakarta');
+        $reportNumber = 'RKP-' . $nowWib->format('Ymd-His');
+        $printedAtWib = $nowWib->format('d/m/Y H:i') . ' WIB';
+        $printedBy = $request->user()?->name ?: 'Admin MOGOKIN';
 
         return view('admin.transactions.print', compact(
             'payments',
             'totalNominal',
             'totalPlatformFee',
             'totalMitraEarnings',
-            'totalTransaksi'
+            'totalTransaksi',
+            'anomalyCount',
+            'activeFilterBadges',
+            'statusBreakdown',
+            'methodBreakdown',
+            'reportNumber',
+            'printedAtWib',
+            'printedBy'
         ));
+    }
+
+    public static function formatPaymentMethodLabel(?string $method): string
+    {
+        return match ($method) {
+            'qris' => 'QRIS',
+            'transfer_bank' => 'Transfer Bank',
+            'tunai' => 'Tunai',
+            default => $method ? ucwords(str_replace('_', ' ', $method)) : '-',
+        };
+    }
+
+    public static function formatPaymentStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'paid' => 'Lunas',
+            'pending_confirmation' => 'Menunggu Konfirmasi',
+            'failed' => 'Gagal',
+            default => 'Menunggu',
+        };
+    }
+
+    private function formatIndonesianDate(string $ymd): string
+    {
+        $months = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $parsed = Carbon::createFromFormat('Y-m-d', $ymd, 'Asia/Jakarta');
+
+        return $parsed->format('d') . ' ' . ($months[$parsed->month] ?? $parsed->format('M')) . ' ' . $parsed->format('Y');
     }
 
     private function buildFilteredQuery(Request $request): Builder
