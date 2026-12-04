@@ -116,9 +116,9 @@
 
         /* A4 Landscape Paper Sheet */
         .sheet {
-            max-width: 1140px;
+            max-width: 1180px;
             margin: 24px auto 40px;
-            padding: 32px 36px;
+            padding: 28px 28px;
             background: #FFFFFF;
             border: 1px solid var(--slate-200);
             border-radius: 12px;
@@ -387,21 +387,21 @@
         }
 
         th {
-            padding: 9px 10px;
+            padding: 8px 7px;
             background: var(--navy);
             color: #FFFFFF;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
             text-align: left;
             white-space: nowrap;
         }
 
         td {
-            padding: 8px 10px;
+            padding: 7px 7px;
             border-bottom: 1px solid var(--slate-200);
-            font-size: 11.5px;
+            font-size: 11px;
             color: var(--slate-700);
             vertical-align: middle;
         }
@@ -509,13 +509,13 @@
 
         /* Grand Total Footer Row */
         tfoot td {
-            padding: 10px 10px;
+            padding: 9px 7px;
             background: var(--slate-100);
             border-top: 2px solid var(--navy);
             border-bottom: none;
             font-weight: 800;
             color: var(--navy);
-            font-size: 12px;
+            font-size: 11.5px;
         }
 
         /* Report Footer & Sign-Off */
@@ -777,8 +777,8 @@
                         <th>Metode</th>
                         <th>Status</th>
                         <th class="col-amount">Total Nominal</th>
-                        <th class="col-amount">Komisi Platform (10%)</th>
-                        <th class="col-amount">Pendapatan Mitra (90%)</th>
+                        <th class="col-amount">Komisi (10%)</th>
+                        <th class="col-amount">Mitra (90%)</th>
                     </tr>
                 </thead>
                 <tbody>
