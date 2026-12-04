@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.11] - 2026-12-04
+
+### Added
+- Cross-tab Web Admin logout synchronization (`localStorage` event + Inertia `httpException` & `before` guards) displaying an accessible "Anda Telah Keluar" dialog with direct navigation back to `/admin/login?session_expired=1`, eliminating unresponsive Inertia iframe login modals when another tab logs out (`resources/js/app.js`, `resources/js/layouts/AdminLayout.vue`, `resources/js/pages/Admin/Overview.vue`).
+- Server-side `401` JSON + `X-Mogokin-Session-Expired: 1` response for unauthenticated `X-Inertia` requests and version-change passthrough in `bootstrap/app.php`, `Admin\AuthController`, and `HandleInertiaRequests` (`AdminAuthWebTest`: 12/12 passed).
+
+### Changed
+- Redesigned Web Admin login page (`resources/views/admin/auth/login.blade.php`) into a responsive full-viewport split layout (`100dvh`) with fluid `clamp()` proportions and compact laptop height breakpoints (`1092x614` / `1366x768 @ 125%`, `1280x720`, `1440x900`, `1920x1080`, and mobile), real operational highlights, session-expired banner, and double-submit protection.
+- Updated API health endpoint (`routes/api.php`), Web Admin sidebar version (`AdminLayout.vue`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.11`.
+
 ## [1.6.10] - 2026-12-04
 
 ### Fixed
