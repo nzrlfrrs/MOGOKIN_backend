@@ -331,16 +331,16 @@ function methodLabel(method) {
 
             <div class="admin-table-container">
                 <div class="admin-table-scroll">
-                    <table class="admin-table">
+                    <table class="admin-table tx-table">
                         <thead>
                             <tr>
-                                <th style="white-space: nowrap;">Kode Order</th>
+                                <th style="white-space: nowrap;">Kode</th>
                                 <th style="white-space: nowrap;">Tanggal</th>
-                                <th style="min-width: 125px;">Pengendara</th>
-                                <th style="min-width: 135px;">Mitra Bengkel</th>
+                                <th>Pengendara</th>
+                                <th>Mitra</th>
                                 <th style="white-space: nowrap; text-align: right;">Nominal</th>
-                                <th style="white-space: nowrap; text-align: right;">Komisi (10%)</th>
-                                <th style="white-space: nowrap; text-align: right;">Mitra (90%)</th>
+                                <th style="white-space: nowrap; text-align: right;">Komisi 10%</th>
+                                <th style="white-space: nowrap; text-align: right;">Mitra 90%</th>
                                 <th style="white-space: nowrap;">Metode</th>
                                 <th style="white-space: nowrap;">Status</th>
                                 <th style="white-space: nowrap; text-align: right;">Aksi</th>
@@ -357,7 +357,7 @@ function methodLabel(method) {
                                     <td style="white-space: nowrap;">
                                         <Link
                                             :href="`/admin/orders/${p.service_request_id}`"
-                                            style="font-family: monospace; font-size: 13px; font-weight: 700; color: var(--color-navy); text-decoration: none;"
+                                            style="font-family: monospace; font-size: 11.5px; font-weight: 700; color: var(--color-navy); text-decoration: none;"
                                         >
                                             {{ p.service_code }}
                                         </Link>
@@ -434,3 +434,17 @@ function methodLabel(method) {
         </div>
     </AdminLayout>
 </template>
+
+<style scoped>
+.tx-table th,
+.tx-table td {
+    padding: 9px 7px;
+    font-size: 12px;
+}
+
+.tx-table td:nth-child(3),
+.tx-table td:nth-child(4) {
+    max-width: 125px;
+    word-break: break-word;
+}
+</style>
