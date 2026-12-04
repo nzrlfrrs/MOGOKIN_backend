@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.7] - 2026-12-04
+
+### Added
+- Rendered user and partner profile photos (`profile_photo_url`) with graceful initials fallback in Web Admin `Users/Index.vue` and `Users/Show.vue` (`app/Http/Controllers/Admin/UserController.php`).
+- Added partner static QRIS preview (`qris_image_url`) with a clickable zoom lightbox modal and human-readable Indonesian weekly `operational_hours` formatting in `Admin/Users/Show.vue`.
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin sidebar version label (`AdminLayout.vue`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.7`.
+
 ## [1.6.6] - 2026-12-04
 
 ### Fixed
