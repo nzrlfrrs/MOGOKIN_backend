@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import ToastStack from '../components/admin/ToastStack.vue';
 
 const props = defineProps({
@@ -9,6 +9,7 @@ const props = defineProps({
 });
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = 'mogokin_admin_sidebar_collapsed';
+const LOGOUT_SYNC_STORAGE_KEY = 'mogokin_admin_logout_at';
 
 const page = usePage();
 const sidebarOpen = ref(false);
@@ -17,6 +18,11 @@ const sidebarCollapsed = ref(
 );
 const profileMenuOpen = ref(false);
 const profileMenuRef = ref(null);
+const sessionExpiredModalOpen = ref(false);
+const sessionExpiredReason = ref('logged_out');
+const otherTabLoggedOut = ref(false);
+const sessionLoginBtnRef = ref(null);
+let removeInertiaBeforeListener = null;
 
 const user = computed(() => page.props.auth?.user ?? null);
 const flash = computed(() => page.props.flash ?? {});
@@ -138,9 +144,49 @@ function onDocumentClick(e) {
     }
 }
 
-watch(sidebarOpen, (open) => {
+function redirectToAdminLogin() {
+    window.location.assign('/admin/login?session_expired=1');
+}
+
+function openSessionExpiredModal(reason = 'logged_out') {
+    sessionExpiredReason.value = reason === 'expired' ? 'expired' : 'logged_out';
+    otherTabLoggedOut.value = true;
+    closeSidebar();
+    closeProfileMenu();
+    if (!sessionExpiredModalOpen.value) {
+        sessionExpiredModalOpen.value = true;
+        nextTick(() => {
+            sessionLoginBtnRef.value?.focus();
+        });
+    }
+}
+
+function onSessionExpiredEvent(event) {
+    openSessionExpiredModal(event?.detail?.reason);
+}
+
+function onStorageEvent(event) {
+    if (event.key === LOGOUT_SYNC_STORAGE_KEY && event.newValue) {
+        otherTabLoggedOut.value = true;
+    }
+}
+
+function handleLogoutSubmit(event) {
+    if (otherTabLoggedOut.value || sessionExpiredModalOpen.value) {
+        event.preventDefault();
+        redirectToAdminLogin();
+        return;
+    }
+    try {
+        window.localStorage?.setItem(LOGOUT_SYNC_STORAGE_KEY, String(Date.now()));
+    } catch {
+        // Abaikan jika storage tidak tersedia
+    }
+}
+
+watch([sidebarOpen, sessionExpiredModalOpen], ([open, modalOpen]) => {
     if (typeof document !== 'undefined') {
-        document.body.style.overflow = open ? 'hidden' : '';
+        document.body.style.overflow = open || modalOpen ? 'hidden' : '';
     }
 });
 
@@ -150,6 +196,13 @@ watch(currentRoute, () => {
 });
 
 function onKeydown(e) {
+    if (sessionExpiredModalOpen.value) {
+        if (e.key === 'Escape' || e.key === 'Enter') {
+            e.preventDefault();
+            redirectToAdminLogin();
+        }
+        return;
+    }
     if (e.key === 'Escape') {
         if (sidebarOpen.value) {
             closeSidebar();
@@ -170,12 +223,26 @@ onMounted(() => {
     document.addEventListener('keydown', onKeydown);
     document.addEventListener('click', onDocumentClick);
     window.addEventListener('resize', onResize);
+    window.addEventListener('storage', onStorageEvent);
+    window.addEventListener('mogokin:session-expired', onSessionExpiredEvent);
+    removeInertiaBeforeListener = router.on('before', () => {
+        if (otherTabLoggedOut.value) {
+            openSessionExpiredModal('logged_out');
+            return false;
+        }
+    });
 });
 
 onUnmounted(() => {
     document.removeEventListener('keydown', onKeydown);
     document.removeEventListener('click', onDocumentClick);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('storage', onStorageEvent);
+    window.removeEventListener('mogokin:session-expired', onSessionExpiredEvent);
+    if (typeof removeInertiaBeforeListener === 'function') {
+        removeInertiaBeforeListener();
+        removeInertiaBeforeListener = null;
+    }
     if (typeof document !== 'undefined') {
         document.body.style.overflow = '';
     }
@@ -308,10 +375,10 @@ onUnmounted(() => {
 
             <div class="sidebar-footer">
                 <div class="sidebar-footer-full">
-                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.10</div>
+                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.11</div>
                     <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
                 </div>
-                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.10">v1.6.10</div>
+                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.11">v1.6.11</div>
             </div>
         </aside>
 
@@ -420,7 +487,7 @@ onUnmounted(() => {
 
                         <div class="profile-dropdown-divider" />
 
-                        <form action="/admin/logout" method="POST">
+                        <form action="/admin/logout" method="POST" @submit="handleLogoutSubmit">
                             <input type="hidden" name="_token" :value="csrfToken">
                             <button type="submit" class="profile-dropdown-item profile-dropdown-item--danger" role="menuitem">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -455,6 +522,48 @@ onUnmounted(() => {
             </main>
         </div>
     </div>
+
+    <!-- Modal Sesi Berakhir / Logout dari Tab Lain -->
+    <Teleport to="body">
+        <div
+            v-if="sessionExpiredModalOpen"
+            class="session-expired-backdrop"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="session-expired-title"
+            aria-describedby="session-expired-desc"
+        >
+            <div class="session-expired-dialog">
+                <div class="session-expired-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                </div>
+                <h2 id="session-expired-title" class="session-expired-title">
+                    Anda Telah Keluar
+                </h2>
+                <p id="session-expired-desc" class="session-expired-desc">
+                    {{
+                        sessionExpiredReason === 'expired'
+                            ? 'Masa sesi administrator Anda telah habis. Silakan masuk kembali melalui halaman login untuk melanjutkan.'
+                            : 'Sesi administrator Anda telah berakhir karena keluar dari tab atau jendela lain. Silakan masuk kembali untuk melanjutkan.'
+                    }}
+                </p>
+                <div class="session-expired-actions">
+                    <button
+                        ref="sessionLoginBtnRef"
+                        type="button"
+                        class="session-expired-btn"
+                        @click="redirectToAdminLogin"
+                    >
+                        Ke Halaman Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </Teleport>
 </template>
 
 <style scoped>
@@ -589,5 +698,110 @@ onUnmounted(() => {
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+}
+
+.session-expired-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(11, 27, 51, 0.58);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overscroll-behavior: contain;
+}
+
+.session-expired-dialog {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 24px 48px -12px rgba(11, 27, 51, 0.28);
+    padding: 28px 26px 24px;
+    text-align: center;
+    animation: sessionModalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sessionModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.session-expired-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.session-expired-title {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0b1b33;
+}
+
+.session-expired-desc {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #475569;
+    text-wrap: pretty;
+}
+
+.session-expired-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.session-expired-btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    background: #0b1b33;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.session-expired-btn:hover {
+    background: #142b52;
+}
+
+.session-expired-btn:active {
+    transform: scale(0.99);
+}
+
+.session-expired-btn:focus-visible {
+    outline: 2px solid #e11d2e;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .session-expired-dialog {
+        animation: none;
+    }
 }
 </style>
