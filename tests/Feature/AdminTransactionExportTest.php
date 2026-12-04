@@ -59,6 +59,31 @@ class AdminTransactionExportTest extends TestCase
         $response->assertDontSee($unpaidPayment->serviceRequest->service_code);
         $response->assertSee('Platform 10%');
         $response->assertSee('Mitra 90%');
+        $response->assertSee('Total Keseluruhan');
+    }
+
+    public function test_print_report_renders_human_readable_filters_and_method_labels(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $payment = Payment::with('serviceRequest.mitra')
+            ->where('payment_status', 'paid')
+            ->firstOrFail();
+
+        $payment->update(['payment_method' => 'transfer_bank']);
+        $mitra = $payment->serviceRequest->mitra;
+        $mitraLabel = $mitra->workshop_name ?: $mitra->name;
+
+        $response = $this->actingAs($admin, 'web')->get(
+            '/admin/transaksi/print?status=paid&method=transfer_bank&mitra_id=' . $mitra->id
+        );
+
+        $response->assertOk();
+        $response->assertSee('Status');
+        $response->assertSee('Lunas');
+        $response->assertSee('Transfer Bank');
+        $response->assertSee($mitraLabel);
+        $response->assertDontSee('mitra_id:');
+        $response->assertDontSee('>transfer_bank<', false);
     }
 
     public function test_non_admin_cannot_export_or_print_transactions(): void
