@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.13] - 2026-12-05
+
+### Added
+- Added `GET /api/mitra/documents` (`MitraDocumentController::index`) returning partner verification status, rejection reason, `verified_at`, saved `id_card_number` (NIK), and all 4 document slots (`id_card`, `workshop_photo`, `business_permit`, `mechanic_certificate`) with `uploaded`, `filename`, and `preview_url` (returns clean empty state HTTP 200 when uninitialized, HTTP 403 for non-mitra) (`#151`, PR `#152`).
+- Added owner-only authenticated document preview streaming at `GET /api/mitra/documents/{type}` (`MitraDocumentController::show`) reading from private `Storage::disk('local')` with legacy fallback to `Storage::disk('public')`, strict allowlist validation (`422`), traversal guard (`..`), and cross-partner isolation (`404`/`403`) (`#151`, PR `#152`).
+- Exposed `operational_hours` and `emergency_24h` on `GET /api/mitra` (`MitraPublicController::index`) so mobile workshop discovery displays live schedules and 24-hour emergency readiness (`#151`, PR `#152`).
+- Added PHPUnit feature coverage in `MitraDocumentApiTest` and `MitraPublicListTest` (`307/307` passed, `2,436` assertions).
+
+### Security
+- Hardened `MitraDocumentController::upload()` with MIME-detected file extensions, 8-hex random filename suffixes, automatic storage rollback on database save failure, and post-save cleanup of replaced files under `verifications/`.
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.13`.
+
 ## [1.6.12] - 2026-12-05
 
 ### Added

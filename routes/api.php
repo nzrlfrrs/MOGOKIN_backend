@@ -18,7 +18,7 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.12',
+        'version' => '1.6.13',
         'server_time' => now()->toIso8601String(),
     ]);
 });
@@ -97,6 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
             Route::post('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'uploadQris']);
             Route::delete('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'deleteQris']);
+            Route::get('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'index']);
+            Route::get('/documents/{type}', [\App\Http\Controllers\Api\MitraDocumentController::class, 'show']);
             Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
             Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
             Route::patch('/location', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateLocation']);
