@@ -55,6 +55,32 @@ Route::get('/problem-types', function () {
 // Master Data: Daftar Bengkel Mitra Terverifikasi (dibuka tanpa login)
 Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'index']);
 
+// Konfigurasi & Estimator Tarif Panggilan Otomatis Berbasis Jarak (model Gojek/ShopeeFood, flat 24 jam)
+Route::get('/pricing', function (\Illuminate\Http\Request $request) {
+    $config = \App\Services\CallFeePricingService::getConfig();
+    $distanceParam = $request->query('distance_km');
+    $estimate = null;
+
+    if ($distanceParam !== null && is_numeric($distanceParam)) {
+        $estimate = \App\Services\CallFeePricingService::calculateForDistance((float) $distanceParam, $config);
+    } elseif ($request->filled(['lat', 'lng', 'mitra_lat', 'mitra_lng'])) {
+        $estimate = \App\Services\CallFeePricingService::calculateFromCoords(
+            (float) $request->query('mitra_lat'),
+            (float) $request->query('mitra_lng'),
+            (float) $request->query('lat'),
+            (float) $request->query('lng'),
+            $config
+        );
+    }
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Konfigurasi tarif panggilan otomatis berbasis jarak.',
+        'data' => $config,
+        'estimate' => $estimate,
+    ]);
+});
+
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

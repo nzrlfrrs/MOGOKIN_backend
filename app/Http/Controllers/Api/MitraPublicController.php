@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MitraCommissionInvoice;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\CallFeePricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -68,7 +69,9 @@ class MitraPublicController extends Controller
                 ->get()
                 ->keyBy('mitra_id');
 
-        $data = $mitras->map(function (User $mitra) use ($lat, $lng, $reviewStatsByMitra) {
+        $pricingConfig = CallFeePricingService::getConfig();
+
+        $data = $mitras->map(function (User $mitra) use ($lat, $lng, $reviewStatsByMitra, $pricingConfig) {
             $stats = $reviewStatsByMitra->get($mitra->id);
             $ratingCount = $stats ? (int) $stats->rating_count : 0;
             $avgRating = $ratingCount > 0 ? round((float) $stats->avg_rating, 1) : null;
@@ -76,14 +79,17 @@ class MitraPublicController extends Controller
             // Hitung jarak Haversine bila koordinat user dikirim.
             $distanceKm = null;
             if ($lat !== null && $lng !== null) {
-                $R   = 6371;
-                $dLat = deg2rad($mitra->latitude - $lat);
-                $dLng = deg2rad($mitra->longitude - $lng);
-                $a   = sin($dLat / 2) ** 2
-                     + cos(deg2rad($lat)) * cos(deg2rad($mitra->latitude))
-                     * sin($dLng / 2) ** 2;
-                $distanceKm = round($R * 2 * atan2(sqrt($a), sqrt(1 - $a)), 2);
+                $distanceKm = CallFeePricingService::haversineKm(
+                    (float) $lat,
+                    (float) $lng,
+                    (float) $mitra->latitude,
+                    (float) $mitra->longitude
+                );
             }
+
+            $estimatedCallFee = $distanceKm !== null
+                ? CallFeePricingService::calculateForDistance($distanceKm, $pricingConfig)['call_fee']
+                : $pricingConfig['base_fee'];
 
             return [
                 'id'                  => $mitra->id,
@@ -100,7 +106,10 @@ class MitraPublicController extends Controller
                 'profile_photo'       => $mitra->profile_photo ?: null,
                 'operational_hours'   => $mitra->operational_hours ?: null,
                 'emergency_24h'       => (bool) $mitra->emergency_24h,
+                'has_qris'            => trim((string) ($mitra->qris_image ?? '')) !== '',
+                'has_bank_account'    => trim((string) ($mitra->bank_account_number ?? '')) !== '',
                 'distance_km'         => $distanceKm,
+                'estimated_call_fee'  => (float) $estimatedCallFee,
             ];
         })->values();
 
@@ -116,6 +125,7 @@ class MitraPublicController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Daftar bengkel mitra terverifikasi',
+            'pricing' => $pricingConfig,
             'data' => $data,
         ], 200);
     }
