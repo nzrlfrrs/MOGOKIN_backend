@@ -16,6 +16,14 @@ class FcmFake extends FcmService
 
     public function sendToUser(User $user, string $title, string $body, array $data = []): bool
     {
+        $type = (string) ($data['type'] ?? '');
+        if (self::isMitraRichDataType($type)) {
+            return $this->sendDataOnlyToUser(
+                $user,
+                self::buildMitraRichDataPayload($title, $body, $data)
+            );
+        }
+
         $this->sent[] = [
             'user' => $user,
             'title' => $title,

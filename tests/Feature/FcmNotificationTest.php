@@ -617,8 +617,12 @@ class FcmNotificationTest extends TestCase
         $generated = $billing->generateForMonth($period);
         $this->assertEquals(1, $generated);
 
-        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'commission_created'
-            && $d['period_month'] === $period);
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => $d['type'] === 'commission_created'
+            && $d['period_month'] === $period
+            && ! empty($d['period_label'])
+            && ($d['amount_formatted'] ?? null) === 'Rp 10.000'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'commission');
 
         $fake->sent = [];
         $invoice = MitraCommissionInvoice::where('mitra_id', $this->mitra->id)->firstOrFail();
@@ -627,8 +631,12 @@ class FcmNotificationTest extends TestCase
         $overdueCount = $billing->enforceOverdue(now('Asia/Jakarta'));
         $this->assertEquals(1, $overdueCount);
 
-        $fake->assertSentTo($this->mitra, fn ($t, $b, $d) => $d['type'] === 'commission_overdue'
-            && $d['invoice_id'] === (string) $invoice->id);
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => $d['type'] === 'commission_overdue'
+            && $d['invoice_id'] === (string) $invoice->id
+            && ($d['period_label'] ?? null) === $invoice->periodLabel()
+            && ($d['amount_formatted'] ?? null) === 'Rp 10.000'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'commission');
     }
 
     public function test_review_submission_sends_fcm_to_mitra(): void
@@ -804,5 +812,187 @@ class FcmNotificationTest extends TestCase
         ));
         $this->assertArrayHasKey('notification', $generalPayload);
         $this->assertSame('Pesan Baru', $generalPayload['notification']['title'] ?? null);
+    }
+
+    /**
+     * Issue #149: Seluruh event push Mitra yang terdaftar wajib melewati jalur data-only
+     * (tanpa blok `notification`, Android `priority: high`) dengan metadata rich lengkap.
+     */
+    public function test_fcm_service_routes_mitra_rich_types_through_data_only_with_metadata(): void
+    {
+        config(['services.fcm.credentials' => '{"type":"service_account","project_id":"mogokin-test"}']);
+
+        $cases = [
+            ['type' => 'incoming_order', 'rich_style' => 'mitra_sos_card', 'illustration_key' => 'emergency', 'channel_id' => FcmService::CHANNEL_EMERGENCY],
+            ['type' => 'payment_proof_uploaded', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'payment', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'payment_submitted', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'payment', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'review_received', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'review', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'commission_paid', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'commission', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'commission_rejected', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'commission', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'commission_invoice', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'commission', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'commission_created', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'commission', 'channel_id' => FcmService::CHANNEL_GENERAL],
+            ['type' => 'commission_overdue', 'rich_style' => 'mitra_big_picture', 'illustration_key' => 'commission', 'channel_id' => FcmService::CHANNEL_GENERAL],
+        ];
+
+        foreach ($cases as $case) {
+            $capturedPayload = null;
+            $messagingMock = Mockery::mock(Messaging::class);
+            $messagingMock->shouldReceive('send')
+                ->once()
+                ->with(Mockery::on(function ($message) use (&$capturedPayload) {
+                    $capturedPayload = method_exists($message, 'jsonSerialize')
+                        ? $message->jsonSerialize()
+                        : (is_array($message) ? $message : []);
+
+                    return true;
+                }))
+                ->andReturn([]);
+
+            $service = new FcmService($messagingMock);
+            $sent = $service->sendToUser(
+                $this->mitra,
+                "Judul {$case['type']}",
+                "Isi {$case['type']}",
+                ['type' => $case['type']]
+            );
+
+            $this->assertTrue($sent, "Gagal mengirim {$case['type']}");
+            $this->assertIsArray($capturedPayload);
+            $this->assertArrayNotHasKey('notification', $capturedPayload, "{$case['type']} tidak boleh membawa blok notification.");
+            $this->assertSame('high', $capturedPayload['android']['priority'] ?? null);
+            $this->assertArrayNotHasKey('notification', $capturedPayload['android'] ?? []);
+
+            $data = $capturedPayload['data'] ?? [];
+            $this->assertSame("Judul {$case['type']}", $data['title'] ?? null);
+            $this->assertSame("Isi {$case['type']}", $data['body'] ?? null);
+            $this->assertSame($case['channel_id'], $data['channel_id'] ?? null);
+            $this->assertSame($case['rich_style'], $data['rich_style'] ?? null);
+            $this->assertSame($case['illustration_key'], $data['illustration_key'] ?? null);
+            $this->assertNotEmpty($data['sub_text'] ?? null);
+        }
+    }
+
+    /**
+     * Issue #149: Caller incoming_order, payment, review, dan commission menyertakan
+     * metadata terstruktur lengkap via jalur data-only.
+     */
+    public function test_mitra_rich_callers_send_structured_metadata_via_data_only(): void
+    {
+        $fake = FcmService::fake();
+
+        // 1. incoming_order (preferred mitra) -> distance_km & eta_minutes + mitra_sos_card
+        $preferredMitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+            'is_online' => true,
+            'latitude' => -6.9950,
+            'longitude' => 110.4250,
+            'fcm_token' => 'token-pref-rich',
+        ]);
+        Verification::create([
+            'user_id' => $preferredMitra->id,
+            'id_card_number' => '3301012345670077',
+            'id_card_photo' => 'documents/ktp.jpg',
+            'workshop_photo' => 'documents/bengkel.jpg',
+            'verification_status' => 'approved',
+        ]);
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson('/api/service-requests', [
+                'vehicle_id' => $this->vehicle->id,
+                'problem_type' => 'ban_bocor',
+                'problem_description' => 'Ban belakang bocor di simpang lima.',
+                'pickup_address' => 'Jl. Pahlawan No. 10, Semarang',
+                'pickup_latitude' => -6.9900,
+                'pickup_longitude' => 110.4200,
+                'preferred_mitra_id' => $preferredMitra->id,
+            ])
+            ->assertStatus(201);
+
+        $fake->assertDataOnlySentTo($preferredMitra, fn (array $d) => ($d['type'] ?? null) === 'incoming_order'
+            && ($d['rich_style'] ?? null) === 'mitra_sos_card'
+            && ($d['illustration_key'] ?? null) === 'emergency'
+            && ! empty($d['service_code'])
+            && ($d['problem_type'] ?? null) === 'ban_bocor'
+            && ($d['pickup_address'] ?? null) === 'Jl. Pahlawan No. 10, Semarang'
+            && is_numeric($d['distance_km'] ?? null)
+            && (int) ($d['eta_minutes'] ?? 0) >= 1);
+
+        // 2. payment_submitted -> amount_formatted & payment_method + payment illustration
+        $fake->sent = [];
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menunggu_pembayaran',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $this->serviceRequest->update(['total_amount' => 75000]);
+        $fake->sent = [];
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/payment", [
+                'payment_method' => 'tunai',
+            ])
+            ->assertStatus(201);
+
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => ($d['type'] ?? null) === 'payment_submitted'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'payment'
+            && ($d['service_code'] ?? null) === $this->serviceRequest->service_code
+            && ($d['amount_formatted'] ?? null) === 'Rp 75.000'
+            && ($d['payment_method'] ?? null) === 'tunai');
+
+        // 3. review_received -> service_code & rating + review illustration
+        $fake->sent = [];
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/review", [
+                'rating' => 5,
+                'comment' => 'Mantap!',
+            ])
+            ->assertStatus(201);
+
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => ($d['type'] ?? null) === 'review_received'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'review'
+            && ($d['service_code'] ?? null) === $this->serviceRequest->service_code
+            && ($d['rating'] ?? null) === '5');
+
+        // 4. commission_created, commission_overdue, commission_rejected, commission_paid -> period_label, amount_formatted, invoice_id
+        $fake->sent = [];
+        $admin = User::factory()->create(['role' => 'admin']);
+        $invoice = MitraCommissionInvoice::create([
+            'mitra_id' => $this->mitra->id,
+            'period_month' => '2026-10',
+            'total_orders' => 2,
+            'total_revenue' => 200000,
+            'commission_amount' => 20000,
+            'due_date' => now('Asia/Jakarta')->addDays(5)->toDateString(),
+            'status' => MitraCommissionInvoice::STATUS_PENDING_REVIEW,
+        ]);
+
+        $this->actingAs($admin, 'web')
+            ->post("/admin/komisi/{$invoice->id}/reject", [
+                'rejection_note' => 'Bukti transfer buram, mohon unggah ulang.',
+            ])
+            ->assertRedirect();
+
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => ($d['type'] ?? null) === 'commission_rejected'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'commission'
+            && ($d['invoice_id'] ?? null) === (string) $invoice->id
+            && ($d['period_label'] ?? null) === $invoice->periodLabel()
+            && ($d['amount_formatted'] ?? null) === 'Rp 20.000');
+
+        $fake->sent = [];
+        $this->actingAs($admin, 'web')
+            ->post("/admin/komisi/{$invoice->id}/approve")
+            ->assertRedirect();
+
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => ($d['type'] ?? null) === 'commission_paid'
+            && ($d['rich_style'] ?? null) === 'mitra_big_picture'
+            && ($d['illustration_key'] ?? null) === 'commission'
+            && ($d['invoice_id'] ?? null) === (string) $invoice->id
+            && ($d['period_label'] ?? null) === $invoice->periodLabel()
+            && ($d['amount_formatted'] ?? null) === 'Rp 20.000');
     }
 }

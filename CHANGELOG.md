@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.12] - 2026-12-05
+
+### Added
+- Converted all partner (Mitra) push notification types (`incoming_order`, `payment_proof_uploaded`, `payment_submitted`, `review_received`, `commission_paid`, `commission_rejected`, `commission_invoice`, `commission_created`, `commission_overdue`) in `FcmService::sendToUser()` to high-priority `data-only` FCM payloads (no top-level `notification` block) enriched with `rich_style`, `sub_text`, `illustration_key`, and `channel_id` so Android renders custom SOS RemoteViews and BigPicture cards cleanly without duplicate system banners (`#149`, PR `#150`).
+- Enriched caller metadata across `ServiceRequestController`, `MitraOrderController`, `CommissionController`, and `CommissionBillingService` with `service_code`, `problem_type`, `pickup_address`, `distance_km`, `eta_minutes`, `amount_formatted`, `payment_method`, `rating`, `period_label`, and `invoice_id`.
+- Added PHPUnit coverage in `FcmNotificationTest` verifying data-only CloudMessage payloads (`android.priority = high`, no notification block) and caller metadata (`301/301` passed, `2,397` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.12`.
+
 ## [1.6.11] - 2026-12-04
 
 ### Added

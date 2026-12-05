@@ -166,6 +166,7 @@ class CommissionController extends Controller
         );
 
         if ($updated->mitra) {
+            $formattedAmount = 'Rp '.number_format((float) $updated->commission_amount, 0, ',', '.');
             $this->fcmService->sendToUser(
                 $updated->mitra,
                 'Tagihan Komisi Lunas',
@@ -173,6 +174,10 @@ class CommissionController extends Controller
                 [
                     'type' => 'commission_paid',
                     'invoice_id' => (string) $updated->id,
+                    'period_month' => (string) $updated->period_month,
+                    'period_label' => (string) $updated->periodLabel(),
+                    'amount_formatted' => $formattedAmount,
+                    'channel_id' => FcmService::CHANNEL_GENERAL,
                 ]
             );
         }
@@ -214,6 +219,7 @@ class CommissionController extends Controller
         );
 
         if ($updated->mitra) {
+            $formattedAmount = 'Rp '.number_format((float) $updated->commission_amount, 0, ',', '.');
             $this->fcmService->sendToUser(
                 $updated->mitra,
                 'Bukti Setor Komisi Ditolak',
@@ -221,6 +227,10 @@ class CommissionController extends Controller
                 [
                     'type' => 'commission_rejected',
                     'invoice_id' => (string) $updated->id,
+                    'period_month' => (string) $updated->period_month,
+                    'period_label' => (string) $updated->periodLabel(),
+                    'amount_formatted' => $formattedAmount,
+                    'channel_id' => FcmService::CHANNEL_GENERAL,
                 ]
             );
         }

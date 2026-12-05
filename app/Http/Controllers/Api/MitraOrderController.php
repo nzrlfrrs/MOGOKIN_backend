@@ -437,8 +437,10 @@ class MitraOrderController extends Controller
             $fcmService = app(FcmService::class);
             $pickupAddress = trim((string) ($order->pickup_address ?? 'lokasi pelanggan'));
             $problemLabel = ucwords(str_replace('_', ' ', (string) $order->problem_type));
+            $pickupLat = $order->pickup_latitude !== null ? (float) $order->pickup_latitude : null;
+            $pickupLng = $order->pickup_longitude !== null ? (float) $order->pickup_longitude : null;
 
-            $payload = [
+            $basePayload = [
                 'type' => 'incoming_order',
                 'service_request_id' => (string) $order->id,
                 'service_code' => (string) $order->service_code,
@@ -448,6 +450,15 @@ class MitraOrderController extends Controller
             ];
 
             foreach ($candidates as $mitra) {
+                $distanceKm = ($pickupLat !== null && $pickupLng !== null && $mitra->latitude !== null && $mitra->longitude !== null)
+                    ? $this->haversineKm($pickupLat, $pickupLng, (float) $mitra->latitude, (float) $mitra->longitude)
+                    : null;
+
+                $payload = array_merge($basePayload, [
+                    'distance_km' => $distanceKm !== null ? number_format($distanceKm, 1, '.', '') : '',
+                    'eta_minutes' => $distanceKm !== null ? (string) max(1, (int) ceil(($distanceKm / 25.0) * 60)) : '',
+                ]);
+
                 $fcmService->sendToUser(
                     $mitra,
                     'Pesanan Darurat Baru',
