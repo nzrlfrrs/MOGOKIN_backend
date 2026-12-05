@@ -98,6 +98,8 @@ class MitraPublicController extends Controller
                 'services'            => $mitra->description ?: null,
                 'verification_status' => 'approved',
                 'profile_photo'       => $mitra->profile_photo ?: null,
+                'operational_hours'   => $mitra->operational_hours ?: null,
+                'emergency_24h'       => (bool) $mitra->emergency_24h,
                 'distance_km'         => $distanceKm,
             ];
         })->values();
