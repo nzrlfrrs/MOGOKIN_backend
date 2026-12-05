@@ -167,6 +167,7 @@ class OverviewController extends Controller
                     'status_label' => $statusLabels[$status] ?? $status,
                     'pickup_address' => $order->pickup_address ?? 'Lokasi TKP',
                     'mitra_name' => $order->mitra?->workshop_name ?: ($order->mitra?->name ?? 'Belum ditugaskan'),
+                    'is_unassigned' => $status === 'mencari_montir',
                     'latitude' => (float) $order->pickup_latitude,
                     'longitude' => (float) $order->pickup_longitude,
                     'detail_url' => "/admin/orders/{$order->id}",
@@ -176,31 +177,105 @@ class OverviewController extends Controller
     }
 
     /**
-     * Ambil data mitra bengkel beserta koordinat lokasi untuk Leaflet.
+     * Ambil data mitra bengkel beserta koordinat lokasi dan status order aktif untuk Leaflet.
      */
     private function getMontirData()
     {
-        return User::where('role', 'mitra')
+        $mitras = User::where('role', 'mitra')
             ->where('is_active', true)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->whereHas('latestVerification', function ($q) {
                 $q->where('verification_status', 'approved');
             })
-            ->select('id', 'name', 'workshop_name', 'workshop_address', 'phone', 'latitude', 'longitude', 'is_online', 'is_active')
-            ->get()
-            ->map(function ($mitra) {
-                return [
-                    'id' => $mitra->id,
-                    'name' => $mitra->name,
-                    'workshop_name' => $mitra->workshop_name ?? 'Bengkel Mitra',
-                    'workshop_address' => $mitra->workshop_address ?? '-',
-                    'phone' => $mitra->phone ?? '-',
-                    'latitude' => (float) $mitra->latitude,
-                    'longitude' => (float) $mitra->longitude,
-                    'is_online' => (bool) $mitra->is_online,
-                    'status_label' => $mitra->is_online ? 'Siaga Online' : 'Offline',
-                ];
-            });
+            ->select(
+                'id',
+                'name',
+                'workshop_name',
+                'workshop_address',
+                'phone',
+                'latitude',
+                'longitude',
+                'is_online',
+                'is_active',
+                'emergency_24h'
+            )
+            ->get();
+
+        $mitraIds = $mitras->pluck('id')->all();
+        $activeOrdersByMitra = empty($mitraIds)
+            ? collect()
+            : ServiceRequest::query()
+                ->whereIn('mitra_id', $mitraIds)
+                ->whereHas('activeStatusLog', function ($q) {
+                    $q->whereIn('status', [
+                        'diterima',
+                        'menuju_lokasi',
+                        'tiba',
+                        'inspeksi',
+                        'menunggu_pembayaran',
+                    ]);
+                })
+                ->with([
+                    'user:id,name',
+                    'activeStatusLog:id,service_request_id,status,status_at',
+                ])
+                ->latest('id')
+                ->get()
+                ->unique('mitra_id')
+                ->keyBy('mitra_id');
+
+        $orderStatusLabels = [
+            'diterima' => 'Diterima Montir',
+            'menuju_lokasi' => 'Menuju Lokasi',
+            'tiba' => 'Tiba di Lokasi',
+            'inspeksi' => 'Sedang Inspeksi',
+            'menunggu_pembayaran' => 'Menunggu Pembayaran',
+        ];
+
+        return $mitras->map(function ($mitra) use ($activeOrdersByMitra, $orderStatusLabels) {
+            /** @var ServiceRequest|null $activeOrder */
+            $activeOrder = $activeOrdersByMitra->get($mitra->id);
+            $orderStatus = $activeOrder?->activeStatusLog?->status;
+
+            $operationalState = $mitra->is_online ? 'online_idle' : 'offline';
+            $operationalLabel = $mitra->is_online ? 'Siaga Online' : 'Offline';
+
+            if ($orderStatus !== null) {
+                if (in_array($orderStatus, ['diterima', 'menuju_lokasi'], true)) {
+                    $operationalState = 'en_route';
+                    $operationalLabel = $orderStatusLabels[$orderStatus];
+                } elseif (in_array($orderStatus, ['tiba', 'inspeksi'], true)) {
+                    $operationalState = 'inspecting';
+                    $operationalLabel = $orderStatusLabels[$orderStatus];
+                } elseif ($orderStatus === 'menunggu_pembayaran') {
+                    $operationalState = 'waiting_payment';
+                    $operationalLabel = $orderStatusLabels[$orderStatus];
+                }
+            }
+
+            return [
+                'id' => $mitra->id,
+                'name' => $mitra->name,
+                'workshop_name' => $mitra->workshop_name ?? 'Bengkel Mitra',
+                'workshop_address' => $mitra->workshop_address ?? '-',
+                'phone' => $mitra->phone ?? '-',
+                'latitude' => (float) $mitra->latitude,
+                'longitude' => (float) $mitra->longitude,
+                'is_online' => (bool) $mitra->is_online,
+                'emergency_24h' => (bool) $mitra->emergency_24h,
+                'operational_state' => $operationalState,
+                'operational_label' => $operationalLabel,
+                'status_label' => $operationalLabel,
+                'active_order' => $activeOrder ? [
+                    'id' => $activeOrder->id,
+                    'service_code' => $activeOrder->service_code,
+                    'status' => $orderStatus,
+                    'status_label' => $orderStatusLabels[$orderStatus] ?? $orderStatus,
+                    'rider_name' => $activeOrder->user?->name ?? 'Pengendara',
+                    'detail_url' => "/admin/orders/{$activeOrder->id}",
+                ] : null,
+            ];
+        })->values();
     }
 }

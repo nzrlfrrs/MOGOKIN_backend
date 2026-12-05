@@ -147,8 +147,18 @@ const isTwilightAtmosphere = computed(
     () => !isDarkMap.value && mapThemePreference.value === 'auto' && timePhase.value === 'senja',
 );
 
+function resolveOperationalState(m) {
+    if (m?.operational_state) return m.operational_state;
+    return m?.is_online ? 'online_idle' : 'offline';
+}
+
+function isBusyState(state) {
+    return state === 'en_route' || state === 'inspecting' || state === 'waiting_payment';
+}
+
 const onlineMontirs = computed(() => montirItems.value.filter((m) => Boolean(m.is_online)));
-const offlineMontirs = computed(() => montirItems.value.filter((m) => !m.is_online));
+const busyMontirs = computed(() => montirItems.value.filter((m) => isBusyState(resolveOperationalState(m))));
+const offlineMontirs = computed(() => montirItems.value.filter((m) => resolveOperationalState(m) === 'offline'));
 const activeOrdersCount = computed(() => orderItems.value.length);
 
 const filteredDirectoryItems = computed(() => {
@@ -173,20 +183,23 @@ const filteredDirectoryItems = computed(() => {
         });
     }
 
-    if (mapFilter.value === 'all' || mapFilter.value === 'online' || mapFilter.value === 'offline') {
+    if (mapFilter.value === 'all' || mapFilter.value === 'online' || mapFilter.value === 'busy' || mapFilter.value === 'offline') {
         montirItems.value.forEach((m) => {
+            const state = resolveOperationalState(m);
             const isOnline = Boolean(m.is_online);
             if (mapFilter.value === 'online' && !isOnline) return;
-            if (mapFilter.value === 'offline' && isOnline) return;
+            if (mapFilter.value === 'busy' && !isBusyState(state)) return;
+            if (mapFilter.value === 'offline' && state !== 'offline') return;
 
+            const orderSuffix = m.active_order?.service_code ? ` • ${m.active_order.service_code}` : '';
             items.push({
                 key: `mitra:${m.id}`,
-                kind: isOnline ? 'online' : 'offline',
+                kind: state,
                 id: m.id,
                 title: m.workshop_name || 'Bengkel Mitra',
-                subtitle: [m.name || 'Montir', m.phone || '-'].join(' • '),
+                subtitle: [m.name || 'Montir', m.phone || '-'].join(' • ') + orderSuffix,
                 meta: m.workshop_address && m.workshop_address !== '-' ? m.workshop_address : 'Area Semarang',
-                badgeLabel: isOnline ? 'Online' : 'Offline',
+                badgeLabel: m.operational_label || m.status_label || (isOnline ? 'Siaga Online' : 'Offline'),
                 latitude: Number(m.latitude),
                 longitude: Number(m.longitude),
                 hasCoords: hasValidCoords(m),
@@ -263,28 +276,46 @@ function applyMapTiles() {
     }).addTo(map);
 }
 
-const onlineIcon = L.divIcon({
-    className: 'custom-div-icon',
-    html: `<div style="background-color: #16A34A; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 2px 8px rgba(22,163,74,0.45); display: flex; align-items: center; justify-content: center;">
-             <div style="width: 6px; height: 6px; border-radius: 50%; background-color: #FFFFFF;"></div>
-           </div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-});
+function makeStatusCircleIcon(fillHex, shadowRgba, size = 22, innerDot = true) {
+    const outer = document.createElement('div');
+    outer.style.backgroundColor = fillHex;
+    outer.style.width = `${size}px`;
+    outer.style.height = `${size}px`;
+    outer.style.borderRadius = '50%';
+    outer.style.border = '3px solid #FFFFFF';
+    outer.style.boxShadow = `0 2px 8px ${shadowRgba}`;
+    outer.style.display = 'flex';
+    outer.style.alignItems = 'center';
+    outer.style.justifyContent = 'center';
 
-const offlineIcon = L.divIcon({
-    className: 'custom-div-icon',
-    html: `<div style="background-color: #64748B; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(15,23,42,0.35);"></div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-});
+    if (innerDot) {
+        const dot = document.createElement('div');
+        dot.style.width = '6px';
+        dot.style.height = '6px';
+        dot.style.borderRadius = '50%';
+        dot.style.backgroundColor = '#FFFFFF';
+        outer.appendChild(dot);
+    }
+
+    return L.divIcon({
+        className: 'custom-div-icon',
+        html: outer.outerHTML,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+    });
+}
+
+const mitraIcons = {
+    online_idle: makeStatusCircleIcon('#10B981', 'rgba(16,185,129,0.45)', 22, true),
+    en_route: makeStatusCircleIcon('#2563EB', 'rgba(37,99,235,0.45)', 24, true),
+    inspecting: makeStatusCircleIcon('#F59E0B', 'rgba(245,158,11,0.45)', 24, true),
+    waiting_payment: makeStatusCircleIcon('#7C3AED', 'rgba(124,58,237,0.45)', 24, true),
+    offline: makeStatusCircleIcon('#64748B', 'rgba(15,23,42,0.35)', 20, false),
+};
 
 const sosIcon = L.divIcon({
     className: 'custom-div-icon',
-    html: `<div class="sos-marker-wrap" aria-label="Order Darurat SOS">
-             <span class="sos-marker-ring"></span>
-             <span class="sos-marker-core">SOS</span>
-           </div>`,
+    html: '<div class="sos-marker-wrap" aria-label="Order Darurat SOS"><span class="sos-marker-ring"></span><span class="sos-marker-core">SOS</span></div>',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
 });
@@ -401,26 +432,44 @@ function buildMontirPopup(m) {
     workshopEl.style.color = '#0B1B33';
     workshopEl.textContent = m.workshop_name || 'Bengkel Mitra';
 
+    const state = resolveOperationalState(m);
+    const badgePalette = {
+        online_idle: { bg: '#ECFDF5', color: '#059669', border: '#A7F3D0', label: 'SIAGA ONLINE' },
+        en_route: { bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE', label: (m.operational_label || 'MENUJU LOKASI').toUpperCase() },
+        inspecting: { bg: '#FFFBEB', color: '#B45309', border: '#FDE68A', label: (m.operational_label || 'INSPEKSI').toUpperCase() },
+        waiting_payment: { bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE', label: 'MENUNGGU BAYAR' },
+        offline: { bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1', label: 'OFFLINE' },
+    }[state] || { bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1', label: 'OFFLINE' };
+
     const badgeEl = document.createElement('span');
     badgeEl.style.fontSize = '10px';
     badgeEl.style.fontWeight = '700';
     badgeEl.style.padding = '2px 8px';
     badgeEl.style.borderRadius = '9999px';
-    if (m.is_online) {
-        badgeEl.style.backgroundColor = '#F0FDF4';
-        badgeEl.style.color = '#16A34A';
-        badgeEl.style.border = '1px solid #BBF7D0';
-        badgeEl.textContent = 'ONLINE';
-    } else {
-        badgeEl.style.backgroundColor = '#F1F5F9';
-        badgeEl.style.color = '#64748B';
-        badgeEl.style.border = '1px solid #CBD5E1';
-        badgeEl.textContent = 'OFFLINE';
-    }
+    badgeEl.style.whiteSpace = 'nowrap';
+    badgeEl.style.backgroundColor = badgePalette.bg;
+    badgeEl.style.color = badgePalette.color;
+    badgeEl.style.border = `1px solid ${badgePalette.border}`;
+    badgeEl.textContent = badgePalette.label;
 
     header.appendChild(workshopEl);
     header.appendChild(badgeEl);
     container.appendChild(header);
+
+    if (m.emergency_24h) {
+        const emgEl = document.createElement('div');
+        emgEl.style.display = 'inline-block';
+        emgEl.style.fontSize = '10px';
+        emgEl.style.fontWeight = '700';
+        emgEl.style.padding = '2px 7px';
+        emgEl.style.borderRadius = '9999px';
+        emgEl.style.marginBottom = '6px';
+        emgEl.style.backgroundColor = '#F0FDFA';
+        emgEl.style.color = '#0F766E';
+        emgEl.style.border = '1px solid #99F6E4';
+        emgEl.textContent = 'Siaga 24 Jam';
+        container.appendChild(emgEl);
+    }
 
     const montirRow = document.createElement('div');
     montirRow.style.fontSize = '12px';
@@ -448,6 +497,51 @@ function buildMontirPopup(m) {
         container.appendChild(addrRow);
     }
 
+    if (m.active_order && m.active_order.service_code) {
+        const orderBox = document.createElement('div');
+        orderBox.style.marginTop = '8px';
+        orderBox.style.paddingTop = '8px';
+        orderBox.style.borderTop = '1px solid #E2E8F0';
+        orderBox.style.fontSize = '11.5px';
+
+        const orderInfo = document.createElement('div');
+        orderInfo.style.color = '#0B1B33';
+        orderInfo.style.fontWeight = '700';
+        orderInfo.textContent = `Order Aktif: ${m.active_order.service_code}`;
+        orderBox.appendChild(orderInfo);
+
+        if (m.active_order.rider_name) {
+            const riderInfo = document.createElement('div');
+            riderInfo.style.color = '#475569';
+            riderInfo.style.fontSize = '11px';
+            riderInfo.textContent = `Pengendara: ${m.active_order.rider_name}`;
+            orderBox.appendChild(riderInfo);
+        }
+
+        const detailUrl =
+            typeof m.active_order.detail_url === 'string' && /^\/admin\/orders\/\d+$/.test(m.active_order.detail_url)
+                ? m.active_order.detail_url
+                : null;
+        if (detailUrl) {
+            const linkEl = document.createElement('a');
+            linkEl.href = detailUrl;
+            linkEl.textContent = 'Buka Timeline Order';
+            linkEl.style.display = 'inline-block';
+            linkEl.style.marginTop = '4px';
+            linkEl.style.fontSize = '11.5px';
+            linkEl.style.fontWeight = '700';
+            linkEl.style.color = badgePalette.color;
+            linkEl.style.textDecoration = 'none';
+            linkEl.addEventListener('click', (event) => {
+                event.preventDefault();
+                router.visit(detailUrl);
+            });
+            orderBox.appendChild(linkEl);
+        }
+
+        container.appendChild(orderBox);
+    }
+
     return container;
 }
 
@@ -466,8 +560,10 @@ function fitMapToPins(montirData = montirItems.value, ordersData = orderItems.va
     let coords = [];
     if (mapFilter.value === 'online') {
         coords = list.filter((m) => m.is_online).map((m) => [Number(m.latitude), Number(m.longitude)]);
+    } else if (mapFilter.value === 'busy') {
+        coords = list.filter((m) => isBusyState(resolveOperationalState(m))).map((m) => [Number(m.latitude), Number(m.longitude)]);
     } else if (mapFilter.value === 'offline') {
-        coords = list.filter((m) => !m.is_online).map((m) => [Number(m.latitude), Number(m.longitude)]);
+        coords = list.filter((m) => resolveOperationalState(m) === 'offline').map((m) => [Number(m.latitude), Number(m.longitude)]);
     } else if (mapFilter.value === 'sos') {
         coords = orders.map((o) => [Number(o.latitude), Number(o.longitude)]);
     } else {
@@ -518,20 +614,28 @@ function updateMarkers(montirData, ordersData = orderItems.value) {
     orderItems.value = Array.isArray(ordersData) ? [...ordersData] : [];
 
     const showOnline = mapFilter.value === 'all' || mapFilter.value === 'online';
+    const showBusy = mapFilter.value === 'all' || mapFilter.value === 'busy';
     const showOffline = mapFilter.value === 'all' || mapFilter.value === 'offline';
     const showSos = mapFilter.value === 'all' || mapFilter.value === 'sos';
 
     montirItems.value.forEach((m) => {
         if (!hasValidCoords(m)) return;
+        const state = resolveOperationalState(m);
         const isOnline = Boolean(m.is_online);
-        if (isOnline && !showOnline) return;
-        if (!isOnline && !showOffline) return;
+        const busy = isBusyState(state);
+
+        if (mapFilter.value === 'online' && !isOnline) return;
+        if (mapFilter.value === 'busy' && !busy) return;
+        if (mapFilter.value === 'offline' && state !== 'offline') return;
+        if (mapFilter.value === 'sos') return;
+        if (mapFilter.value === 'all' && !(showOnline || showBusy || showOffline)) return;
 
         const key = `mitra:${m.id}`;
-        const icon = isOnline ? onlineIcon : offlineIcon;
-        const marker = L.marker([Number(m.latitude), Number(m.longitude)], { icon }).bindPopup(
-            buildMontirPopup(m),
-        );
+        const icon = mitraIcons[state] || (isOnline ? mitraIcons.online_idle : mitraIcons.offline);
+        const marker = L.marker([Number(m.latitude), Number(m.longitude)], {
+            icon,
+            zIndexOffset: busy ? 250 : isOnline ? 100 : 0,
+        }).bindPopup(buildMontirPopup(m));
         marker.on('click', () => {
             selectedPinKey.value = key;
         });
@@ -986,6 +1090,34 @@ onUnmounted(() => {
                     </div>
                 </div>
 
+                <!-- 6-Color Operational Legend Bar -->
+                <div class="map-legend-bar" aria-label="Legenda Warna Pin Peta">
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot" style="background-color: #10B981;" />
+                        Siaga Online
+                    </span>
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot" style="background-color: #2563EB;" />
+                        Menuju Lokasi
+                    </span>
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot" style="background-color: #F59E0B;" />
+                        Tiba / Inspeksi
+                    </span>
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot" style="background-color: #7C3AED;" />
+                        Menunggu Bayar
+                    </span>
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot" style="background-color: #64748B;" />
+                        Offline / Luring
+                    </span>
+                    <span class="map-legend-item">
+                        <span class="map-legend-dot map-legend-dot--pulse" style="background-color: #DC2626;" />
+                        Order SOS TKP
+                    </span>
+                </div>
+
                 <!-- Layout Peta Full-Width + Slide-Over Sidebar Daftar Sebaran -->
                 <div class="map-full-layout">
                     <div
@@ -1086,6 +1218,17 @@ onUnmounted(() => {
                                 >
                                     Online
                                     <span class="map-dir-count">{{ onlineMontirs.length }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    class="map-dir-tab"
+                                    :class="{ active: mapFilter === 'busy' }"
+                                    :aria-selected="mapFilter === 'busy'"
+                                    @click="selectMapFilter('busy')"
+                                >
+                                    Tugas
+                                    <span class="map-dir-count">{{ busyMontirs.length }}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -1603,10 +1746,59 @@ onUnmounted(() => {
     background: currentColor;
 }
 
+.map-legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    background: var(--color-neutral-50, #f8fafc);
+    border: 1px solid var(--color-neutral-200, #e2e8f0);
+    border-radius: 12px;
+}
+
+.map-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-navy, #0b1b33);
+}
+
+.map-legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    flex-shrink: 0;
+}
+
+.map-dir-badge--online_idle,
 .map-dir-badge--online {
-    background: #f0fdf4;
-    color: #16a34a;
-    border: 1px solid #bbf7d0;
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+}
+
+.map-dir-badge--en_route {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.map-dir-badge--inspecting {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.map-dir-badge--waiting_payment {
+    background: #f5f3ff;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
 }
 
 .map-dir-badge--offline {
