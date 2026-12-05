@@ -97,6 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
             Route::post('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'uploadQris']);
             Route::delete('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'deleteQris']);
+            Route::get('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'index']);
+            Route::get('/documents/{type}', [\App\Http\Controllers\Api\MitraDocumentController::class, 'show']);
             Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
             Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
             Route::patch('/location', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateLocation']);

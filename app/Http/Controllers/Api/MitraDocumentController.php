@@ -11,6 +11,111 @@ use Illuminate\Validation\Rule;
 
 class MitraDocumentController extends Controller
 {
+    private const DOCUMENT_COLUMNS = [
+        'id_card' => 'id_card_photo',
+        'workshop_photo' => 'workshop_photo',
+        'business_permit' => 'business_permit',
+        'mechanic_certificate' => 'mechanic_certificate',
+    ];
+
+    /**
+     * GET /api/mitra/documents
+     * Ambil status verifikasi & daftar berkas legalitas milik mitra yang sedang login.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun mitra yang dapat mengakses berkas verifikasi.',
+            ], 403);
+        }
+
+        $verification = Verification::where('user_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        $documents = [];
+        foreach (self::DOCUMENT_COLUMNS as $type => $column) {
+            $storedPath = $verification?->$column;
+            $hasFile = is_string($storedPath) && trim($storedPath) !== '';
+            $documents[$type] = [
+                'uploaded' => $hasFile,
+                'filename' => $hasFile ? basename($storedPath) : null,
+                'preview_url' => $hasFile ? "/api/mitra/documents/{$type}" : null,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data dokumen legalitas bengkel berhasil dimuat.',
+            'data' => [
+                'verification_status' => $verification?->verification_status,
+                'rejection_reason' => $verification?->rejection_reason,
+                'verified_at' => $verification?->verified_at?->toIso8601String(),
+                'id_card_number' => $verification?->id_card_number,
+                'documents' => $documents,
+            ],
+        ], 200);
+    }
+
+    /**
+     * GET /api/mitra/documents/{type}
+     * Preview berkas legalitas milik mitra sendiri (owner-only).
+     */
+    public function show(Request $request, string $type)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'mitra') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun mitra yang dapat mengakses berkas verifikasi.',
+            ], 403);
+        }
+
+        if (! array_key_exists($type, self::DOCUMENT_COLUMNS)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jenis dokumen tidak valid.',
+                'errors' => [
+                    'type' => ['Jenis dokumen harus salah satu dari: id_card, workshop_photo, business_permit, mechanic_certificate.'],
+                ],
+            ], 422);
+        }
+
+        $verification = Verification::where('user_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        $column = self::DOCUMENT_COLUMNS[$type];
+        $storedPath = $verification?->$column;
+
+        if (! is_string($storedPath) || trim($storedPath) === '' || str_contains($storedPath, '..')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dokumen belum diunggah.',
+            ], 404);
+        }
+
+        $cleanPath = ltrim($storedPath, '/');
+
+        if (Storage::disk('local')->exists($cleanPath)) {
+            return Storage::disk('local')->response($cleanPath);
+        }
+
+        if (Storage::disk('public')->exists($cleanPath)) {
+            return Storage::disk('public')->response($cleanPath);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Berkas dokumen tidak ditemukan.',
+        ], 404);
+    }
+
     /**
      * Unggah berkas legalitas mitra (KTP, NIB, Foto Bengkel, Sertifikat).
      */
@@ -25,7 +130,9 @@ class MitraDocumentController extends Controller
             ], 403);
         }
 
-        $existingVerification = Verification::where('user_id', $user->id)->first();
+        $existingVerification = Verification::where('user_id', $user->id)
+            ->latest('id')
+            ->first();
 
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'string', 'in:id_card,business_permit,workshop_photo,mechanic_certificate'],
@@ -69,17 +176,14 @@ class MitraDocumentController extends Controller
         }
 
         $file = $request->file('file');
-        $fileName = "{$type}_{$user->id}_" . time() . '.' . $file->getClientOriginalExtension();
+        $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'jpg');
+        $fileName = "{$type}_{$user->id}_" . time() . '_' . bin2hex(random_bytes(4)) . ".{$extension}";
         $path = $file->storeAs('verifications', $fileName, 'local');
 
-        $column = match ($type) {
-            'id_card' => 'id_card_photo',
-            'workshop_photo' => 'workshop_photo',
-            'business_permit' => 'business_permit',
-            'mechanic_certificate' => 'mechanic_certificate',
-        };
+        $column = self::DOCUMENT_COLUMNS[$type];
 
         $verification = $existingVerification ?? new Verification(['user_id' => $user->id]);
+        $oldPath = $existingVerification?->$column;
 
         if (! $verification->exists) {
             $verification->id_card_number = $request->input('id_card_number');
@@ -101,7 +205,16 @@ class MitraDocumentController extends Controller
             $verification->created_at = now();
         }
 
-        $verification->save();
+        try {
+            $verification->save();
+        } catch (\Throwable $e) {
+            $this->deleteManagedVerificationFile($path);
+            throw $e;
+        }
+
+        if ($oldPath && $oldPath !== $path) {
+            $this->deleteManagedVerificationFile($oldPath);
+        }
 
         return response()->json([
             'success' => true,
@@ -112,5 +225,16 @@ class MitraDocumentController extends Controller
                 'verification_status' => $verification->verification_status,
             ],
         ], 200);
+    }
+
+    private function deleteManagedVerificationFile(?string $path): void
+    {
+        if (! is_string($path) || ! str_starts_with($path, 'verifications/')) {
+            return;
+        }
+
+        if (Storage::disk('local')->exists($path)) {
+            Storage::disk('local')->delete($path);
+        }
     }
 }

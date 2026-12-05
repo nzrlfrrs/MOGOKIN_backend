@@ -135,4 +135,30 @@ class MitraPublicListTest extends TestCase
             ->assertJsonPath('data.active_order.user.profile_photo', 'profile_photos/rider_99.jpg')
             ->assertJsonPath('data.active_order.mitra.profile_photo', 'profile_photos/mitra_99.jpg');
     }
+
+    public function test_public_list_exposes_operational_hours_and_emergency_24h(): void
+    {
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $schedule = [
+            'senin' => ['is_open' => true, 'open' => '08:00', 'close' => '17:00'],
+            'selasa' => ['is_open' => true, 'open' => '08:00', 'close' => '17:00'],
+            'rabu' => ['is_open' => true, 'open' => '08:00', 'close' => '17:00'],
+            'kamis' => ['is_open' => true, 'open' => '08:00', 'close' => '17:00'],
+            'jumat' => ['is_open' => true, 'open' => '08:00', 'close' => '17:00'],
+            'sabtu' => ['is_open' => true, 'open' => '09:00', 'close' => '15:00'],
+            'minggu' => ['is_open' => false, 'open' => null, 'close' => null],
+        ];
+        $mitra->update([
+            'operational_hours' => $schedule,
+            'emergency_24h' => true,
+        ]);
+
+        $response = $this->getJson('/api/mitra');
+        $response->assertStatus(200);
+
+        $item = collect($response->json('data'))->firstWhere('id', $mitra->id);
+        $this->assertNotNull($item);
+        $this->assertSame($schedule, $item['operational_hours'] ?? null);
+        $this->assertTrue($item['emergency_24h'] ?? false);
+    }
 }
