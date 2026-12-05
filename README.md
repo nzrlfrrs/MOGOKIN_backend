@@ -157,6 +157,8 @@ mogokin_backend/
 ├── docker/                          # nginx.conf, supervisord.conf, entrypoint.sh (auto storage:link, migrate, optimize)
 ├── docs/
 │   ├── DEPLOY.md                    # Azure Dokploy & Docker Compose production deployment runbook
+│   ├── SWIMLANE_SCENARIO_TESTING_BACKEND.md # 6 UML 2.5 Swimlane Activity Diagrams & Scenario/Integration Testing (#147)
+│   ├── diagrams/                    # 6 static SVG UML swimlanes (SCN-01..SCN-06) & printable PNG-export HTML gallery
 │   └── readme/                      # Animated SVG hero banner &amp; live Web Admin screenshots
 ├── resources/js/
 │   ├── components/admin/            # Reusable Vue 3 components (AdminConfirmModal, AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
