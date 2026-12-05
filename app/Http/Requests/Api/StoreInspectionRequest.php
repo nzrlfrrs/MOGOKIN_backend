@@ -28,7 +28,7 @@ class StoreInspectionRequest extends FormRequest
             'inspection_photo' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:5120',
             'inspection_photos' => 'nullable|array|max:4',
             'inspection_photos.*' => 'file|image|mimes:jpg,jpeg,png,webp|max:5120',
-            'call_fee' => 'required|numeric|min:0',
+            'call_fee' => 'nullable|numeric|min:0',
             'service_items' => 'required|array|min:1',
             'service_items.*.item_name' => 'required|string|max:100',
             'service_items.*.item_price' => 'required|numeric|min:0',

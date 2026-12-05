@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
+use App\Services\CallFeePricingService;
 use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use App\Services\FinancialService;
@@ -267,8 +268,19 @@ class MitraOrderController extends Controller
                 return ['error' => 'Pesanan ini sedang diprioritaskan untuk bengkel pilihan pelanggan.'];
             }
 
-            // Assign mitra ke pesanan
-            $lockedOrder->update(['mitra_id' => $user->id]);
+            // Hitung & kunci biaya panggilan otomatis berbasis jarak (Gojek/ShopeeFood model, flat 24 jam)
+            $callFeePricing = CallFeePricingService::calculateFromCoords(
+                $user->latitude !== null ? (float) $user->latitude : null,
+                $user->longitude !== null ? (float) $user->longitude : null,
+                $lockedOrder->pickup_latitude !== null ? (float) $lockedOrder->pickup_latitude : null,
+                $lockedOrder->pickup_longitude !== null ? (float) $lockedOrder->pickup_longitude : null
+            );
+
+            // Assign mitra dan kunci call_fee ke pesanan
+            $lockedOrder->update([
+                'mitra_id' => $user->id,
+                'call_fee' => $callFeePricing['call_fee'],
+            ]);
 
             // Nonaktifkan log aktif sebelumnya
             $activeLog->update(['is_active' => false]);
@@ -615,9 +627,6 @@ class MitraOrderController extends Controller
             ];
         }
 
-        $callFee = (float) $request->call_fee;
-        $totalAmount = $callFee + $serviceFee;
-
         $uploadedPhotoPaths = [];
         if ($request->hasFile('inspection_photos')) {
             foreach ($request->file('inspection_photos') as $index => $file) {
@@ -636,7 +645,7 @@ class MitraOrderController extends Controller
         }
 
         try {
-            $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPaths, $callFee, $serviceFee, $totalAmount, $itemsData) {
+            $result = DB::transaction(function () use ($id, $user, $request, $uploadedPhotoPaths, $serviceFee, $itemsData) {
                 $lockedOrder = ServiceRequest::where('id', $id)->lockForUpdate()->firstOrFail();
 
                 if ($lockedOrder->mitra_id !== $user->id) {
@@ -652,9 +661,21 @@ class MitraOrderController extends Controller
                     return ['error' => 'Inspeksi hanya dapat dilakukan saat status pesanan adalah inspeksi.', 'status' => 422];
                 }
 
+                // Server source of truth: gunakan tarif jarak yang sudah dikunci saat accept(),
+                // atau hitung dari koordinat bila pesanan lama belum memiliki call_fee.
+                $lockedCallFee = (float) $lockedOrder->call_fee > 0
+                    ? (float) $lockedOrder->call_fee
+                    : (float) CallFeePricingService::calculateFromCoords(
+                        $user->latitude !== null ? (float) $user->latitude : null,
+                        $user->longitude !== null ? (float) $user->longitude : null,
+                        $lockedOrder->pickup_latitude !== null ? (float) $lockedOrder->pickup_latitude : null,
+                        $lockedOrder->pickup_longitude !== null ? (float) $lockedOrder->pickup_longitude : null
+                    )['call_fee'];
+                $totalAmount = round($lockedCallFee + $serviceFee, 2);
+
                 $updatePayload = [
                     'diagnosis' => $request->diagnosis,
-                    'call_fee' => $callFee,
+                    'call_fee' => $lockedCallFee,
                     'service_fee' => $serviceFee,
                     'total_amount' => $totalAmount,
                 ];

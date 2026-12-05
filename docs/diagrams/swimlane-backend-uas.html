@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOGOKIN UAS | 6 Swimlane Activity Diagrams (Backend &amp; Web Admin #147)</title>
+  <style>
+    :root { --bg:#F1F5F9; --card:#FFFFFF; --ink:#0F172A; --muted:#475569; --border:#CBD5E1; --brand:#1D4ED8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Segoe UI','Inter',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+    header { background:#0F172A; color:#FFF; padding:24px 32px; position:sticky; top:0; z-index:20; box-shadow:0 4px 16px rgba(15,23,42,.18); }
+    header h1 { margin:0 0 6px; font-size:20px; }
+    header p { margin:0 0 14px; color:#CBD5E1; font-size:13px; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; }
+    .pill { text-decoration:none; color:#E2E8F0; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; }
+    .pill:hover { background:rgba(255,255,255,.22); }
+    main { max-width:1320px; margin:24px auto 64px; padding:0 20px; display:grid; gap:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; box-shadow:0 2px 10px rgba(15,23,42,.05); break-inside:avoid; }
+    .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+    .tag { display:inline-block; background:var(--brand); color:#FFF; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; margin-right:8px; }
+    .pic { display:inline-block; background:#F1F5F9; color:#334155; border:1px solid var(--border); font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; }
+    h2 { margin:8px 0 4px; font-size:17px; }
+    .sub { margin:0; color:var(--muted); font-size:13px; }
+    .actions { display:flex; gap:8px; flex-shrink:0; }
+    button { cursor:pointer; border:1px solid var(--border); background:#FFF; color:var(--ink); padding:7px 12px; border-radius:8px; font-size:12px; font-weight:600; }
+    button:hover { background:#F8FAFC; }
+    button.primary { background:var(--brand); color:#FFF; border-color:var(--brand); }
+    button.primary:hover { background:#1E40AF; }
+    .svg-wrap { overflow-x:auto; padding:4px 0; text-align:center; }
+    .svg-wrap svg { max-width:100%; height:auto; display:inline-block; }
+    @media print {
+      header, .actions { display:none !important; }
+      body { background:#FFF; }
+      main { margin:0; padding:0; max-width:none; }
+      .card { border:none; box-shadow:none; page-break-after:always; padding:8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MOGOKIN UAS | 6 Swimlane Activity Diagrams (Backend &amp; Web Admin #147)</h1>
+    <p>PBL-202601-07 Polines | Backend Laravel 12 v1.6.13 | 307/307 PHPUnit Passed | Siap Ekspor PNG 2x &amp; Cetak PDF</p>
+    <nav>
+      <a class="pill" href="#scn-01">SCN-01 &middot; KYC &amp; SLA 7 Hari</a>
+      <a class="pill" href="#scn-02">SCN-02 &middot; Komisi 10% Bulanan</a>
+      <a class="pill" href="#scn-03">SCN-03 &middot; Overdue 403 -&gt; Reaktivasi</a>
+      <a class="pill" href="#scn-04">SCN-04 &middot; Transaksi, CSV &amp; A4</a>
+      <a class="pill" href="#scn-05">SCN-05 &middot; Suspend &amp; Reaktivasi</a>
+      <a class="pill" href="#scn-06">SCN-06 &middot; Peta SOS &amp; Timeline</a>
+    </nav>
+  </header>
+  <main>
+    <section class="card" id="scn-01">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-01</span>
+          <span class="pic">PIC: Rangga</span>
+          <h2>Verifikasi &amp; Approval/Reject Berkas Bengkel Mitra (KYC &amp; SLA 7 Hari)</h2>
+          <p class="sub">POST /api/mitra/documents  |  GET/POST /admin/bengkel/{id}/approve|reject  |  Verification::autoRejectExpired()</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-01-kyc-verification.svg', 'scn-01')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-01-kyc-verification.png', 'scn-01')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-01">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1142 1118" width="1142" height="1118" role="img" aria-label="SCN-01: Verifikasi &amp; Approval/Reject Berkas Bengkel Mitra (KYC &amp; SLA 7 Hari)">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1142" height="1118" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1140" height="1116" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1130 1 Q 1141 1 1141 12 L 1141 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1141" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-01</text>
+  <text x="110" y="33" class="f-sans" font-size="14.8" font-weight="700" fill="#0F172A">Verifikasi &amp; Approval/Reject Berkas Bengkel Mitra (KYC &amp; SLA 7 Hari)</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">POST /api/mitra/documents  |  GET/POST /admin/bengkel/{id}/approve|reject  |  Verification::autoRejectExpired()</text>
+  <rect x="881.2" y="16" width="236.8" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="999.6" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Rangga  |  Backend v1.6.13</text>
+  <text x="1118" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="264" height="932.0" fill="#FBFEFD"/>
+  <rect x="24" y="86" width="264" height="46" fill="#F0FDFA"/>
+  <rect x="24" y="86" width="264" height="3.5" fill="#0D9488"/>
+  <text x="156.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#115E59">Mitra (Mobile Flutter)</text>
+  <text x="156.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">MitraDocumentsScreen</text>
+  <rect x="288" y="132" width="264" height="932.0" fill="#FAFBFC"/>
+  <rect x="288" y="86" width="264" height="46" fill="#F1F5F9"/>
+  <rect x="288" y="86" width="264" height="3.5" fill="#334155"/>
+  <text x="420.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend API &amp; Storage</text>
+  <text x="420.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">MitraDocument &amp; Verification</text>
+  <rect x="552" y="132" width="264" height="932.0" fill="#FBFDFF"/>
+  <rect x="552" y="86" width="264" height="46" fill="#EFF6FF"/>
+  <rect x="552" y="86" width="264" height="3.5" fill="#1D4ED8"/>
+  <text x="684.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Admin Web (Vue/Inertia)</text>
+  <text x="684.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">/admin/bengkel</text>
+  <rect x="816" y="132" width="264" height="932.0" fill="#FFFDF9"/>
+  <rect x="816" y="86" width="264" height="46" fill="#FFFBEB"/>
+  <rect x="816" y="86" width="264" height="3.5" fill="#D97706"/>
+  <text x="948.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#92400E">FCM &amp; SLA Engine</text>
+  <text x="948.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">SLA 7 Hari &amp; Push</text>
+  <rect x="24" y="86" width="1056" height="978.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1080" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="288" y1="86" x2="288" y2="1064.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="552" y1="86" x2="552" y2="1064.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="816" y1="86" x2="816" y2="1064.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="156.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="156.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="244.0" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Unggah NIK 16 Digit, KTP &amp;</text>
+  <text x="156.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Foto Bengkel</text>
+  <text x="156.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST /api/mitra/documents</text>
+  <rect x="308.0" y="244.0" width="224.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Validasi MIME, NIK Unik &amp;</text>
+  <text x="420.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Simpan Privat</text>
+  <text x="420.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">MitraDocumentController@upload</text>
+  <rect x="44.0" y="356.0" width="224.0" height="81.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="156.0" y="378.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Tolak Berkas &amp; Rollback</text>
+  <text x="156.0" y="393.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">File</text>
+  <text x="156.0" y="410.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">HTTP 422 Validasi / NIK</text>
+  <text x="156.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">Duplikat</text>
+  <polygon points="420.0,365.5 513.0,396.5 420.0,427.5 327.0,396.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="420.0" y="393.5" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Berkas valid &amp;</text>
+  <text x="420.0" y="407.5" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">lengkap?</text>
+  <rect x="308.0" y="481.0" width="224.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Simpan pending &amp; Reset</text>
+  <text x="420.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">created_at</text>
+  <text x="420.0" y="535.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">verifications.verification_status</text>
+  <rect x="572.0" y="481.0" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Buka /admin/bengkel &amp; Picu</text>
+  <text x="684.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Cek SLA</text>
+  <text x="684.0" y="535.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">VerificationController@index</text>
+  <polygon points="948.0,484.0 1041.0,515.0 948.0,546.0 855.0,515.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="948.0" y="519.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Pending &gt; 7 hari?</text>
+  <rect x="572.0" y="593.0" width="224.0" height="94.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="615.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Preview Berkas Inline Modal</text>
+  <text x="684.0" y="630.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">/ Tab</text>
+  <text x="684.0" y="647.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET</text>
+  <text x="684.0" y="660.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/admin/bengkel/{id}/document/</text>
+  <text x="684.0" y="673.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">{type}</text>
+  <rect x="836.0" y="606.0" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="628.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Auto-Reject SLA &amp; Push FCM</text>
+  <text x="948.0" y="643.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Kedaluwarsa</text>
+  <text x="948.0" y="660.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">Verification::autoRejectExpired()</text>
+  <polygon points="684.0,740.5 777.0,771.5 684.0,802.5 591.0,771.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="684.0" y="775.5" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Keputusan Admin?</text>
+  <rect x="836.0" y="731.0" width="224.0" height="81.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="753.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Set rejected, Alasan Wajib</text>
+  <text x="948.0" y="768.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">&amp; Push FCM</text>
+  <text x="948.0" y="785.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">POST</text>
+  <text x="948.0" y="798.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">/admin/bengkel/{id}/reject</text>
+  <rect x="44.0" y="856.0" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="156.0" y="878.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Status Disetujui &amp; Tampil</text>
+  <text x="156.0" y="893.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">di /api/mitra</text>
+  <text x="156.0" y="910.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Siap Aktifkan Siaga Online</text>
+  <rect x="308.0" y="856.0" width="224.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="878.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Set approved,</text>
+  <text x="420.0" y="893.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">is_active=true &amp; Push FCM</text>
+  <text x="420.0" y="910.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">AdminActivityLog tercatat</text>
+  <rect x="572.0" y="857.0" width="224.0" height="66.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="879.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Klik Setujui Berkas Bengkel</text>
+  <text x="684.0" y="896.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST</text>
+  <text x="684.0" y="909.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/admin/bengkel/{id}/approve</text>
+  <circle cx="156.0" cy="987.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="156.0" cy="987.0" r="7" fill="#0F172A"/>
+  <text x="156.0" y="1011.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <circle cx="948.0" cy="987.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="948.0" cy="987.0" r="7" fill="#0F172A"/>
+  <text x="948.0" y="1011.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 156.0 198.5 L 156.0 241.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 269.0 278.0 L 305.0 278.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 313.0 L 420.0 362.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 326.0 396.5 L 271.0 396.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="269.5" y="376.5" width="56.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="297.5" y="388.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Tidak]</text>
+  <path d="M 420.0 428.5 L 420.0 478.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="405.0" y="445.2" width="38.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="424.0" y="457.4" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Ya]</text>
+  <path d="M 533.0 515.0 L 569.0 515.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 797.0 515.0 L 852.0 515.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 948.0 547.0 L 948.0 603.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="915.0" y="567.0" width="74.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="952.0" y="579.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Ya / SLA]</text>
+  <path d="M 948.0 547.0 L 948.0 569.5 L 684.0 569.5 L 684.0 590.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="788.0" y="550.5" width="56.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="816.0" y="562.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Tidak]</text>
+  <path d="M 684.0 688.0 L 684.0 737.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 778.0 771.5 L 833.0 771.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="778.5" y="751.5" width="56.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="806.5" y="763.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Tolak]</text>
+  <path d="M 684.0 803.5 L 684.0 854.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="654.0" y="820.8" width="68.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="688.0" y="833.0" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Setujui]</text>
+  <path d="M 571.0 890.0 L 535.0 890.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 307.0 890.0 L 271.0 890.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 156.0 925.0 L 156.0 971.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 1061.0 771.5 L 1069.0 771.5 L 1069.0 987.0 L 963.5 987.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 1061.0 640.0 L 1094.0 640.0 L 1094.0 987.0 L 963.5 987.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <circle cx="32" cy="1087.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="1080.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,1079.0 189,1087.0 178,1095.0 167,1087.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="1080.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="1080.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="1087.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="1087.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="1091.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1118" y="1091.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>    <section class="card" id="scn-02">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-02</span>
+          <span class="pic">PIC: Raskha</span>
+          <h2>Pembuatan, Upload Bukti, &amp; Verifikasi Tagihan Komisi 10% Bulanan</h2>
+          <p class="sub">POST /admin/komisi/generate  |  POST /api/mitra/commissions/{id}/proof  |  POST /admin/komisi/{id}/approve|reject</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-02-commission-billing.svg', 'scn-02')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-02-commission-billing.png', 'scn-02')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-02">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1142 1230" width="1142" height="1230" role="img" aria-label="SCN-02: Pembuatan, Upload Bukti, &amp; Verifikasi Tagihan Komisi 10% Bulanan">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1142" height="1230" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1140" height="1228" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1130 1 Q 1141 1 1141 12 L 1141 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1141" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-02</text>
+  <text x="110" y="33" class="f-sans" font-size="16.2" font-weight="700" fill="#0F172A">Pembuatan, Upload Bukti, &amp; Verifikasi Tagihan Komisi 10% Bulanan</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">POST /admin/komisi/generate  |  POST /api/mitra/commissions/{id}/proof  |  POST /admin/komisi/{id}/approve|reject</text>
+  <rect x="881.2" y="16" width="236.8" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="999.6" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Raskha  |  Backend v1.6.13</text>
+  <text x="1118" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="264" height="1044.0" fill="#FBFDFF"/>
+  <rect x="24" y="86" width="264" height="46" fill="#EFF6FF"/>
+  <rect x="24" y="86" width="264" height="3.5" fill="#1D4ED8"/>
+  <text x="156.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Admin Web (Vue/Inertia)</text>
+  <text x="156.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">/admin/komisi</text>
+  <rect x="288" y="132" width="264" height="1044.0" fill="#FAFBFC"/>
+  <rect x="288" y="86" width="264" height="46" fill="#F1F5F9"/>
+  <rect x="288" y="86" width="264" height="3.5" fill="#334155"/>
+  <text x="420.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend Billing &amp; DB</text>
+  <text x="420.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">CommissionBillingService</text>
+  <rect x="552" y="132" width="264" height="1044.0" fill="#FBFEFD"/>
+  <rect x="552" y="86" width="264" height="46" fill="#F0FDFA"/>
+  <rect x="552" y="86" width="264" height="3.5" fill="#0D9488"/>
+  <text x="684.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#115E59">Mitra (Mobile Flutter)</text>
+  <text x="684.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">MitraCommissionScreen</text>
+  <rect x="816" y="132" width="264" height="1044.0" fill="#FFFDF9"/>
+  <rect x="816" y="86" width="264" height="46" fill="#FFFBEB"/>
+  <rect x="816" y="86" width="264" height="3.5" fill="#D97706"/>
+  <text x="948.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#92400E">FCM &amp; Audit Log</text>
+  <text x="948.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Notifikasi &amp; Jejak Audit</text>
+  <rect x="24" y="86" width="1056" height="1090.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1080" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="288" y1="86" x2="288" y2="1176.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="552" y1="86" x2="552" y2="1176.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="816" y1="86" x2="816" y2="1176.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="156.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="156.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="250.5" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="273.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Pilih Periode &amp; Generate</text>
+  <text x="156.0" y="288.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tagihan</text>
+  <text x="156.0" y="305.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST /admin/komisi/generate</text>
+  <rect x="308.0" y="244.0" width="224.0" height="81.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Agregasi 10% platform_fee</text>
+  <text x="420.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">paid</text>
+  <text x="420.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">generateForMonth() +</text>
+  <text x="420.0" y="311.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">enforceOverdue()</text>
+  <rect x="308.0" y="369.0" width="224.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="391.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Terbit Invoice unpaid,</text>
+  <text x="420.0" y="406.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Jatuh Tempo Tgl 5</text>
+  <text x="420.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">mitra_commission_invoices</text>
+  <rect x="836.0" y="369.0" width="224.0" height="68.0" rx="11" fill="#FFFDF7" stroke="#D97706" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="948.0" y="391.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Push FCM commission_created</text>
+  <text x="948.0" y="406.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">&amp; Audit Log</text>
+  <text x="948.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">commission.generated</text>
+  <rect x="572.0" y="481.0" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Lihat Nominal &amp; Rekening</text>
+  <text x="684.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tujuan BRI</text>
+  <text x="684.0" y="535.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /api/mitra/commissions</text>
+  <rect x="308.0" y="606.0" width="224.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="628.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Validasi MIME, Rollback</text>
+  <text x="420.0" y="643.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">jika Gagal &amp; pending_review</text>
+  <text x="420.0" y="660.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">MitraCommissionController@uploadProof</text>
+  <rect x="572.0" y="593.0" width="224.0" height="94.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="615.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Transfer &amp; Unggah Foto</text>
+  <text x="684.0" y="630.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Bukti Setor</text>
+  <text x="684.0" y="647.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST</text>
+  <text x="684.0" y="660.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/api/mitra/commissions/{id}/</text>
+  <text x="684.0" y="673.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">proof</text>
+  <rect x="44.0" y="731.0" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="753.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tinjau Bukti Transfer di</text>
+  <text x="156.0" y="768.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Modal Preview</text>
+  <text x="156.0" y="785.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /admin/komisi/{id}/proof</text>
+  <polygon points="156.0,846.0 249.0,877.0 156.0,908.0 63.0,877.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="156.0" y="874.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Bukti setor</text>
+  <text x="156.0" y="888.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">valid?</text>
+  <rect x="308.0" y="843.0" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="865.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Set unpaid/overdue +</text>
+  <text x="420.0" y="880.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Catatan Tolak</text>
+  <text x="420.0" y="897.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">POST /admin/komisi/{id}/reject</text>
+  <rect x="572.0" y="843.0" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="865.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Baca Catatan &amp; Unggah Bukti</text>
+  <text x="684.0" y="880.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Ulang</text>
+  <text x="684.0" y="897.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Status kembali perlu dibayar</text>
+  <rect x="44.0" y="962.5" width="224.0" height="66.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="985.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Klik Verifikasi Lunas</text>
+  <text x="156.0" y="1002.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST</text>
+  <text x="156.0" y="1015.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/admin/komisi/{id}/approve</text>
+  <rect x="308.0" y="955.0" width="224.0" height="81.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="977.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Set status=&#x27;paid&#x27;,</text>
+  <text x="420.0" y="992.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">verified_by &amp; paid_at</text>
+  <text x="420.0" y="1009.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">approvePayment() dalam</text>
+  <text x="420.0" y="1022.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">DB::transaction</text>
+  <rect x="836.0" y="961.5" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="984.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Catat Audit</text>
+  <text x="948.0" y="999.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">commission.approved</text>
+  <text x="948.0" y="1016.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Tagihan Bulanan Selesai</text>
+  <circle cx="948.0" cy="1099.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="948.0" cy="1099.0" r="7" fill="#0F172A"/>
+  <text x="948.0" y="1123.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 156.0 198.5 L 156.0 247.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 269.0 284.5 L 305.0 284.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 326.0 L 420.0 366.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 533.0 403.0 L 833.0 403.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 438.0 L 420.0 459.0 L 684.0 459.0 L 684.0 478.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 684.0 550.0 L 684.0 590.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 571.0 640.0 L 535.0 640.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 675.0 L 420.0 702.5 L 156.0 702.5 L 156.0 728.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 156.0 800.0 L 156.0 843.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 250.0 877.0 L 305.0 877.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="250.5" y="857.0" width="56.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="278.5" y="869.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Tolak]</text>
+  <path d="M 533.0 877.0 L 569.0 877.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 797.0 877.0 L 1094.0 877.0 L 1094.0 640.0 L 799.0 640.0" fill="none" stroke="#D97706" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="5 3.5" marker-end="url(#arr-amber)"/>
+  <rect x="1054.0" y="749.5" width="68.0" height="18" rx="9" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+  <text x="1088.0" y="761.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#92400E">Re-upload</text>
+  <path d="M 156.0 909.0 L 156.0 959.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="132.0" y="926.2" width="56.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="160.0" y="938.5" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Valid]</text>
+  <path d="M 269.0 995.5 L 305.0 995.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 533.0 995.5 L 833.0 995.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 948.0 1030.5 L 948.0 1083.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <circle cx="32" cy="1199.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="1192.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,1191.0 189,1199.0 178,1207.0 167,1199.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="1192.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="1192.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="1199.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="1199.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="1203.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1118" y="1203.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>    <section class="card" id="scn-03">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-03</span>
+          <span class="pic">PIC: Jizdan</span>
+          <h2>Penanganan Overdue Komisi (Blokir 403 -&gt; Bayar -&gt; Auto-Reaktivasi)</h2>
+          <p class="sub">enforceOverdue()  |  HTTP 403 code:&#x27;commission_overdue&#x27;  |  approvePayment() Auto-Unlock</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-03-overdue-commission.svg', 'scn-03')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-03-overdue-commission.png', 'scn-03')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-03">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1142 1146" width="1142" height="1146" role="img" aria-label="SCN-03: Penanganan Overdue Komisi (Blokir 403 -&gt; Bayar -&gt; Auto-Reaktivasi)">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1142" height="1146" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1140" height="1144" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1130 1 Q 1141 1 1141 12 L 1141 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1141" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-03</text>
+  <text x="110" y="33" class="f-sans" font-size="16.2" font-weight="700" fill="#0F172A">Penanganan Overdue Komisi (Blokir 403 -&gt; Bayar -&gt; Auto-Reaktivasi)</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">enforceOverdue()  |  HTTP 403 code:&#x27;commission_overdue&#x27;  |  approvePayment() Auto-Unlock</text>
+  <rect x="881.2" y="16" width="236.8" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="999.6" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Jizdan  |  Backend v1.6.13</text>
+  <text x="1118" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="264" height="960.0" fill="#FBFDFF"/>
+  <rect x="24" y="86" width="264" height="46" fill="#EFF6FF"/>
+  <rect x="24" y="86" width="264" height="3.5" fill="#1D4ED8"/>
+  <text x="156.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Scheduler / Admin</text>
+  <text x="156.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Penegakan &amp; Verifikasi</text>
+  <rect x="288" y="132" width="264" height="960.0" fill="#FAFBFC"/>
+  <rect x="288" y="86" width="264" height="46" fill="#F1F5F9"/>
+  <rect x="288" y="86" width="264" height="3.5" fill="#334155"/>
+  <text x="420.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend Guard &amp; DB</text>
+  <text x="420.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">MitraOrder &amp; BillingService</text>
+  <rect x="552" y="132" width="264" height="960.0" fill="#FBFEFD"/>
+  <rect x="552" y="86" width="264" height="46" fill="#F0FDFA"/>
+  <rect x="552" y="86" width="264" height="3.5" fill="#0D9488"/>
+  <text x="684.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#115E59">Mitra (Mobile Flutter)</text>
+  <text x="684.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Dashboard &amp; Komisi</text>
+  <rect x="816" y="132" width="264" height="960.0" fill="#FFFBFB"/>
+  <rect x="816" y="86" width="264" height="46" fill="#FEF2F2"/>
+  <rect x="816" y="86" width="264" height="3.5" fill="#DC2626"/>
+  <text x="948.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#991B1B">Pengendara (Publik)</text>
+  <text x="948.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">GET /api/mitra &amp; SOS</text>
+  <rect x="24" y="86" width="1056" height="1006.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1080" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="288" y1="86" x2="288" y2="1092.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="552" y1="86" x2="552" y2="1092.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="816" y1="86" x2="816" y2="1092.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="156.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="156.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="251.5" width="224.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="274.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Cek Invoice unpaid Lewat</text>
+  <text x="156.0" y="289.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tgl 5</text>
+  <text x="156.0" y="306.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">enforceOverdue() + Push FCM</text>
+  <rect x="308.0" y="244.0" width="224.0" height="83.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Set overdue,</text>
+  <text x="420.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">is_active=false,</text>
+  <text x="420.0" y="296.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">is_online=false</text>
+  <text x="420.0" y="313.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">suspend_reason = OVERDUE</text>
+  <rect x="572.0" y="371.0" width="224.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="393.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tetap Bisa Login, Coba</text>
+  <text x="684.0" y="408.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Siaga / Radar</text>
+  <text x="684.0" y="425.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">PATCH /status atau GET</text>
+  <text x="684.0" y="438.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/orders/nearby</text>
+  <rect x="836.0" y="377.5" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="400.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Bengkel Hilang dari</text>
+  <text x="948.0" y="415.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">/api/mitra</text>
+  <text x="948.0" y="432.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">Tolak preferred_mitra_id (422)</text>
+  <rect x="308.0" y="510.0" width="224.0" height="53.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="532.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Blokir Operasional HTTP 403</text>
+  <text x="420.0" y="549.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">code: &#x27;commission_overdue&#x27;</text>
+  <rect x="572.0" y="496.0" width="224.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Kunci OnlineToggle &amp;</text>
+  <text x="684.0" y="533.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Redirect /mitra/commissions</text>
+  <text x="684.0" y="550.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Dashboard +</text>
+  <text x="684.0" y="563.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">OrderIncomingScreen</text>
+  <rect x="308.0" y="627.5" width="224.0" height="81.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="650.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Terima Bukti meski</text>
+  <text x="420.0" y="665.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">is_active=false</text>
+  <text x="420.0" y="682.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Route komisi di luar</text>
+  <text x="420.0" y="695.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">middleware active</text>
+  <rect x="572.0" y="621.0" width="224.0" height="94.0" rx="11" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="684.0" y="643.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Unggah Bukti Pelunasan</text>
+  <text x="684.0" y="658.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tunggakan</text>
+  <text x="684.0" y="675.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST</text>
+  <text x="684.0" y="688.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/api/mitra/commissions/{id}/</text>
+  <text x="684.0" y="701.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">proof</text>
+  <rect x="44.0" y="759.0" width="224.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="781.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Admin Verifikasi Lunas di</text>
+  <text x="156.0" y="796.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">/admin/komisi</text>
+  <text x="156.0" y="813.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">POST</text>
+  <text x="156.0" y="826.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">/admin/komisi/{id}/approve</text>
+  <polygon points="420.0,768.5 513.0,799.5 420.0,830.5 327.0,799.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="420.0" y="803.5" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Ada overdue lain?</text>
+  <rect x="572.0" y="765.5" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="684.0" y="788.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Tetap Terkunci hingga Semua</text>
+  <text x="684.0" y="803.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Overdue Lunas</text>
+  <text x="684.0" y="820.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">Anti premature unlock</text>
+  <circle cx="948.0" cy="795.5" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="948.0" cy="795.5" r="7" fill="#0F172A"/>
+  <text x="948.0" y="819.5" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <rect x="308.0" y="884.0" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="906.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Auto-Reaktivasi:</text>
+  <text x="420.0" y="921.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">is_active=true</text>
+  <text x="420.0" y="938.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Bersihkan suspend_reason/at/by</text>
+  <rect x="836.0" y="884.0" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="906.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Bengkel Tampil Lagi &amp; Siap</text>
+  <text x="948.0" y="921.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Terima Order</text>
+  <text x="948.0" y="938.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">GET /api/mitra &amp; Radar aktif</text>
+  <circle cx="948.0" cy="1015.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="948.0" cy="1015.0" r="7" fill="#0F172A"/>
+  <text x="948.0" y="1039.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 156.0 198.5 L 156.0 248.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 269.0 285.5 L 305.0 285.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 328.0 L 420.0 349.0 L 684.0 349.0 L 684.0 368.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 328.0 L 420.0 352.2 L 948.0 352.2 L 948.0 374.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 684.0 453.0 L 684.0 481.0 L 420.0 481.0 L 420.0 507.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 533.0 536.5 L 569.0 536.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 684.0 578.0 L 684.0 618.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 571.0 668.0 L 535.0 668.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 420.0 709.5 L 420.0 733.8 L 156.0 733.8 L 156.0 756.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 269.0 799.5 L 324.0 799.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 514.0 799.5 L 569.0 799.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="523.5" y="779.5" width="38.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="542.5" y="791.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Ya]</text>
+  <path d="M 420.0 831.5 L 420.0 881.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="396.0" y="848.2" width="56.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="424.0" y="860.5" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Tidak]</text>
+  <path d="M 533.0 918.0 L 833.0 918.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 797.0 799.5 L 932.5 795.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 948.0 953.0 L 948.0 999.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <circle cx="32" cy="1115.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="1108.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,1107.0 189,1115.0 178,1123.0 167,1115.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="1108.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="1108.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="1115.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="1115.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="1119.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1118" y="1119.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>    <section class="card" id="scn-04">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-04</span>
+          <span class="pic">PIC: Rangga</span>
+          <h2>Rekonsiliasi Transaksi 10%/90%, Deteksi Anomali, Export CSV, &amp; Laporan Cetak A4</h2>
+          <p class="sub">GET /admin/transaksi  |  GET /admin/transaksi/export-csv  |  GET /admin/transaksi/print</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-04-transaction-reconciliation.svg', 'scn-04')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-04-transaction-reconciliation.png', 'scn-04')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-04">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 965" width="1070" height="965" role="img" aria-label="SCN-04: Rekonsiliasi Transaksi 10%/90%, Deteksi Anomali, Export CSV, &amp; Laporan Cetak A4">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1070" height="965" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1068" height="963" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1058 1 Q 1069 1 1069 12 L 1069 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1069" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-04</text>
+  <text x="110" y="33" class="f-sans" font-size="14.8" font-weight="700" fill="#0F172A">Rekonsiliasi Transaksi 10%/90%, Deteksi Anomali, Export CSV, &amp; Laporan Cetak A4</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">GET /admin/transaksi  |  GET /admin/transaksi/export-csv  |  GET /admin/transaksi/print</text>
+  <rect x="809.2" y="16" width="236.8" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="927.6" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Rangga  |  Backend v1.6.13</text>
+  <text x="1046" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="328" height="779.0" fill="#FBFDFF"/>
+  <rect x="24" y="86" width="328" height="46" fill="#EFF6FF"/>
+  <rect x="24" y="86" width="328" height="3.5" fill="#1D4ED8"/>
+  <text x="188.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Admin Web (Vue/Inertia)</text>
+  <text x="188.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Transactions/Index.vue</text>
+  <rect x="352" y="132" width="328" height="779.0" fill="#FAFBFC"/>
+  <rect x="352" y="86" width="328" height="46" fill="#F1F5F9"/>
+  <rect x="352" y="86" width="328" height="3.5" fill="#334155"/>
+  <text x="516.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend Transaksi &amp; Split</text>
+  <text x="516.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">TransactionController &amp; FinancialService</text>
+  <rect x="680" y="132" width="328" height="779.0" fill="#FFFDF9"/>
+  <rect x="680" y="86" width="328" height="46" fill="#FFFBEB"/>
+  <rect x="680" y="86" width="328" height="3.5" fill="#D97706"/>
+  <text x="844.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#92400E">Output Berkas &amp; Cetak</text>
+  <text x="844.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">CSV UTF-8 BOM &amp; Laporan A4</text>
+  <rect x="24" y="86" width="984" height="825.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1008" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="352" y1="86" x2="352" y2="911.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="680" y1="86" x2="680" y2="911.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="188.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="188.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="244.0" width="288.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Buka /admin/transaksi &amp; Atur</text>
+  <text x="188.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Filter</text>
+  <text x="188.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Tanggal WIB, Status, Metode, Mitra,</text>
+  <text x="188.0" y="311.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Cari</text>
+  <rect x="372.0" y="250.5" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="273.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Query Terfilter Zona Asia/Jakarta</text>
+  <text x="516.0" y="288.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">(WIB)</text>
+  <text x="516.0" y="305.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">buildFilteredQuery() + sum agregat</text>
+  <polygon points="516.0,372.0 609.0,403.0 516.0,434.0 423.0,403.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="516.0" y="400.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Selisih split &gt;</text>
+  <text x="516.0" y="414.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Rp 0,01?</text>
+  <rect x="700.0" y="369.0" width="288.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="844.0" y="391.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Tandai Badge Anomali &amp;</text>
+  <text x="844.0" y="406.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">anomalyCount</text>
+  <text x="844.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">FinancialService::getAnomalyRawSql()</text>
+  <rect x="44.0" y="481.0" width="288.0" height="66.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Tampilkan Tabel &amp; KPI 10% / 90%</text>
+  <text x="188.0" y="520.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Model Bagi Hasil Tanpa Dompet</text>
+  <text x="188.0" y="533.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Internal</text>
+  <polygon points="188.0,594.0 281.0,625.0 188.0,656.0 95.0,625.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="188.0" y="622.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Pilih Aksi</text>
+  <text x="188.0" y="636.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Ekspor?</text>
+  <rect x="372.0" y="591.0" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="613.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Stream CSV + Guard Anti-Formula</text>
+  <text x="516.0" y="628.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Injection</text>
+  <text x="516.0" y="645.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /admin/transaksi/export-csv</text>
+  <rect x="700.0" y="598.5" width="288.0" height="53.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="844.0" y="621.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Unduh File .csv UTF-8 BOM WIB</text>
+  <text x="844.0" y="638.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Sinkron dengan filter aktif</text>
+  <rect x="372.0" y="703.0" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="725.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Render Laporan A4 &amp; Label Metode</text>
+  <text x="516.0" y="740.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Rapi</text>
+  <text x="516.0" y="757.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /admin/transaksi/print</text>
+  <rect x="700.0" y="703.0" width="288.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="844.0" y="725.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Preview &amp; Cetak Laporan Keuangan</text>
+  <text x="844.0" y="740.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">A4</text>
+  <text x="844.0" y="757.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Header filter &amp; ringkasan 10%/90%</text>
+  <circle cx="844.0" cy="834.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="844.0" cy="834.0" r="7" fill="#0F172A"/>
+  <text x="844.0" y="858.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 188.0 198.5 L 188.0 241.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 333.0 284.5 L 369.0 284.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 516.0 319.5 L 516.0 369.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 610.0 403.0 L 697.0 403.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="635.5" y="383.0" width="38.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="654.5" y="395.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Ya]</text>
+  <path d="M 516.0 435.0 L 516.0 457.5 L 188.0 457.5 L 188.0 478.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="321.0" y="438.5" width="62.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="352.0" y="450.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Normal]</text>
+  <path d="M 844.0 438.0 L 844.0 459.0 L 188.0 459.0 L 188.0 478.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 188.0 548.0 L 188.0 591.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 282.0 625.0 L 369.0 625.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="283.5" y="605.0" width="86.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="326.5" y="617.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Export CSV]</text>
+  <path d="M 661.0 625.0 L 697.0 625.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 188.0 657.0 L 188.0 679.5 L 516.0 679.5 L 516.0 700.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="315.0" y="660.5" width="74.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="352.0" y="672.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Cetak A4]</text>
+  <path d="M 661.0 737.0 L 697.0 737.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 844.0 772.0 L 844.0 818.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 989.0 625.0 L 1022.0 625.0 L 1022.0 834.0 L 859.5 834.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <circle cx="32" cy="934.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="927.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,926.0 189,934.0 178,942.0 167,934.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="927.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="927.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="934.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="934.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="938.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1046" y="938.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>    <section class="card" id="scn-05">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-05</span>
+          <span class="pic">PIC: Ifa</span>
+          <h2>Manajemen Pengguna (Suspend dengan Alasan Preset &amp; Aktivasi Ulang)</h2>
+          <p class="sub">GET /admin/users  |  PATCH /admin/users/{id}/toggle-status  |  config/suspend.php (6 Preset User / 7 Preset Mitra)</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-05-user-suspension.svg', 'scn-05')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-05-user-suspension.png', 'scn-05')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-05">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1142 1133" width="1142" height="1133" role="img" aria-label="SCN-05: Manajemen Pengguna (Suspend dengan Alasan Preset &amp; Aktivasi Ulang)">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1142" height="1133" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1140" height="1131" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1130 1 Q 1141 1 1141 12 L 1141 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1141" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-05</text>
+  <text x="110" y="33" class="f-sans" font-size="16.2" font-weight="700" fill="#0F172A">Manajemen Pengguna (Suspend dengan Alasan Preset &amp; Aktivasi Ulang)</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">GET /admin/users  |  PATCH /admin/users/{id}/toggle-status  |  config/suspend.php (6 Preset User / 7 Preset Mitra)</text>
+  <rect x="901.6" y="16" width="216.4" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1009.8" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Ifa  |  Backend v1.6.13</text>
+  <text x="1118" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="264" height="947.0" fill="#FBFDFF"/>
+  <rect x="24" y="86" width="264" height="46" fill="#EFF6FF"/>
+  <rect x="24" y="86" width="264" height="3.5" fill="#1D4ED8"/>
+  <text x="156.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Admin Web (Vue/Inertia)</text>
+  <text x="156.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Users/Index &amp; Show</text>
+  <rect x="288" y="132" width="264" height="947.0" fill="#FAFBFC"/>
+  <rect x="288" y="86" width="264" height="46" fill="#F1F5F9"/>
+  <rect x="288" y="86" width="264" height="3.5" fill="#334155"/>
+  <text x="420.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend User &amp; Middleware</text>
+  <text x="420.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">UserController &amp; active</text>
+  <rect x="552" y="132" width="264" height="947.0" fill="#FBFEFD"/>
+  <rect x="552" y="86" width="264" height="46" fill="#F0FDFA"/>
+  <rect x="552" y="86" width="264" height="3.5" fill="#0D9488"/>
+  <text x="684.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#115E59">Akun User / Mitra</text>
+  <text x="684.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Sesi Mobile Sanctum</text>
+  <rect x="816" y="132" width="264" height="947.0" fill="#FFFDF9"/>
+  <rect x="816" y="86" width="264" height="46" fill="#FFFBEB"/>
+  <rect x="816" y="86" width="264" height="3.5" fill="#D97706"/>
+  <text x="948.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#92400E">FCM &amp; Audit Log</text>
+  <text x="948.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">account_status &amp; Log</text>
+  <rect x="24" y="86" width="1056" height="993.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1080" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="288" y1="86" x2="288" y2="1079.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="552" y1="86" x2="552" y2="1079.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="816" y1="86" x2="816" y2="1079.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="156.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="156.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="244.0" width="224.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="156.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Buka /admin/users, Filter</text>
+  <text x="156.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Role &amp; Detail</text>
+  <text x="156.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Status Aktif / Disuspend +</text>
+  <text x="156.0" y="311.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Tooltip Alasan</text>
+  <polygon points="156.0,372.0 249.0,403.0 156.0,434.0 63.0,403.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="156.0" y="400.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Target akun</text>
+  <text x="156.0" y="414.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">admin?</text>
+  <rect x="308.0" y="369.0" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="391.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Tolak Suspend/Hapus Admin &amp;</text>
+  <text x="420.0" y="406.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Diri Sendiri</text>
+  <text x="420.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">HTTP 403 / 422 Guard</text>
+  <polygon points="156.0,490.5 249.0,521.5 156.0,552.5 63.0,521.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="156.0" y="525.5" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Pilih Aksi Akun?</text>
+  <rect x="308.0" y="481.0" width="224.0" height="81.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="420.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Validasi Alasan Preset per</text>
+  <text x="420.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Role</text>
+  <text x="420.0" y="535.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">config/suspend.php (Lainnya</text>
+  <text x="420.0" y="548.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">wajib catatan)</text>
+  <polygon points="420.0,609.0 513.0,640.0 420.0,671.0 327.0,640.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="420.0" y="644.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Alasan valid?</text>
+  <rect x="572.0" y="606.0" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="684.0" y="628.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Tolak Suspend Tanpa Alasan</text>
+  <text x="684.0" y="643.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Preset</text>
+  <text x="684.0" y="660.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">HTTP 422 Validasi</text>
+  <rect x="308.0" y="718.0" width="224.0" height="96.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="740.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Set is_active=false,</text>
+  <text x="420.0" y="755.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">is_online=false, Cabut</text>
+  <text x="420.0" y="770.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Token</text>
+  <text x="420.0" y="787.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">tokens()-&gt;delete() +</text>
+  <text x="420.0" y="800.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">suspend_reason</text>
+  <rect x="572.0" y="732.0" width="224.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="684.0" y="754.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">API Terblokir 401/403 &amp;</text>
+  <text x="684.0" y="769.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Hilang dari Peta</text>
+  <text x="684.0" y="786.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">EnsureUserIsActive</text>
+  <rect x="836.0" y="732.0" width="224.0" height="68.0" rx="11" fill="#FFFDF7" stroke="#D97706" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="948.0" y="754.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Push FCM Suspend &amp; Catat</text>
+  <text x="948.0" y="769.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Audit Log</text>
+  <text x="948.0" y="786.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">user.suspended</text>
+  <rect x="308.0" y="858.0" width="224.0" height="81.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="420.0" y="880.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Set is_active=true &amp; Hapus</text>
+  <text x="420.0" y="895.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Data Suspend</text>
+  <text x="420.0" y="912.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">PATCH /admin/users/{id}/</text>
+  <text x="420.0" y="925.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">toggle-status</text>
+  <rect x="572.0" y="864.5" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="684.0" y="887.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Akun Kembali Aktif &amp; Bisa</text>
+  <text x="684.0" y="902.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Login Ulang</text>
+  <text x="684.0" y="919.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Status berubah Aktif</text>
+  <rect x="836.0" y="864.5" width="224.0" height="68.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="948.0" y="887.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Push FCM Reaktivasi &amp; Audit</text>
+  <text x="948.0" y="902.0" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">user.activated</text>
+  <text x="948.0" y="919.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Selesai Terverifikasi</text>
+  <circle cx="948.0" cy="1002.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="948.0" cy="1002.0" r="7" fill="#0F172A"/>
+  <text x="948.0" y="1026.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 156.0 198.5 L 156.0 241.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 156.0 326.0 L 156.0 369.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 250.0 403.0 L 305.0 403.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="259.5" y="383.0" width="38.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="278.5" y="395.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Ya]</text>
+  <path d="M 156.0 435.0 L 156.0 487.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="132.0" y="453.2" width="56.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="160.0" y="465.4" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Tidak]</text>
+  <path d="M 250.0 521.5 L 305.0 521.5" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="244.5" y="501.5" width="68.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="278.5" y="513.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Suspend]</text>
+  <path d="M 420.0 563.0 L 420.0 606.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 514.0 640.0 L 569.0 640.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="514.5" y="620.0" width="56.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="542.5" y="632.2" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Tidak]</text>
+  <path d="M 420.0 672.0 L 420.0 715.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="405.0" y="685.5" width="38.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="424.0" y="697.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Ya]</text>
+  <path d="M 533.0 766.0 L 569.0 766.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <path d="M 797.0 766.0 L 833.0 766.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 156.0 553.5 L 156.0 898.5 L 305.0 898.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="194.5" y="879.5" width="74.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="231.5" y="891.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Aktifkan]</text>
+  <path d="M 533.0 898.5 L 569.0 898.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 797.0 898.5 L 833.0 898.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 948.0 933.5 L 948.0 986.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 1061.0 766.0 L 1094.0 766.0 L 1094.0 1002.0 L 963.5 1002.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <circle cx="32" cy="1102.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="1095.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,1094.0 189,1102.0 178,1110.0 167,1102.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="1095.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="1095.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="1102.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="1102.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="1106.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1118" y="1106.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>    <section class="card" id="scn-06">
+      <div class="card-head">
+        <div>
+          <span class="tag">SCN-06</span>
+          <span class="pic">PIC: Jizdan</span>
+          <h2>Monitoring Real-Time Peta SOS Overview &amp; Detail Timeline Order</h2>
+          <p class="sub">GET /admin/overview  |  Polling 15 dtk GET /admin/montir-sebaran  |  GET /admin/orders/{id}</p>
+        </div>
+        <div class="actions">
+          <button onclick="downloadSvg('scn-06-overview-monitoring.svg', 'scn-06')">Unduh SVG</button>
+          <button class="primary" onclick="exportPng('scn-06-overview-monitoring.png', 'scn-06')">Ekspor PNG 2x</button>
+        </div>
+      </div>
+      <div class="svg-wrap" data-diagram="scn-06">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 980" width="1070" height="980" role="img" aria-label="SCN-06: Monitoring Real-Time Peta SOS Overview &amp; Detail Timeline Order">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif; }
+      .f-mono { font-family: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1070" height="980" rx="12" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1068" height="978" rx="11" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 1 12 Q 1 1 12 1 L 1058 1 Q 1069 1 1069 12 L 1069 86 L 1 86 Z" fill="#F8FAFC"/>
+  <line x1="1" y1="86" x2="1069" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="24" y="16" width="76" height="24" rx="12" fill="#1D4ED8"/>
+  <text x="62" y="32" text-anchor="middle" class="f-sans" font-size="11.5" font-weight="700" fill="#FFFFFF">SCN-06</text>
+  <text x="110" y="33" class="f-sans" font-size="16.2" font-weight="700" fill="#0F172A">Monitoring Real-Time Peta SOS Overview &amp; Detail Timeline Order</text>
+  <text x="24" y="61" class="f-sans" font-size="11.5" fill="#475569">GET /admin/overview  |  Polling 15 dtk GET /admin/montir-sebaran  |  GET /admin/orders/{id}</text>
+  <rect x="809.2" y="16" width="236.8" height="24" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="927.6" y="31.5" text-anchor="middle" class="f-sans" font-size="10.8" font-weight="600" fill="#334155">PIC: Jizdan  |  Backend v1.6.13</text>
+  <text x="1046" y="61" text-anchor="end" class="f-sans" font-size="10.5" font-weight="600" fill="#64748B">UML 2.5 Swimlane Activity Diagram</text>
+  <rect x="24" y="132" width="328" height="794.0" fill="#FBFDFF"/>
+  <rect x="24" y="86" width="328" height="46" fill="#EFF6FF"/>
+  <rect x="24" y="86" width="328" height="3.5" fill="#1D4ED8"/>
+  <text x="188.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#1E3A8A">Admin Web (Overview.vue)</text>
+  <text x="188.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Leaflet + Slide-Over Drawer</text>
+  <rect x="352" y="132" width="328" height="794.0" fill="#FAFBFC"/>
+  <rect x="352" y="86" width="328" height="46" fill="#F1F5F9"/>
+  <rect x="352" y="86" width="328" height="3.5" fill="#334155"/>
+  <text x="516.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#0F172A">Backend Overview &amp; Order</text>
+  <text x="516.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">OverviewController &amp; OrderController</text>
+  <rect x="680" y="132" width="328" height="794.0" fill="#FFFDF9"/>
+  <rect x="680" y="86" width="328" height="46" fill="#FFFBEB"/>
+  <rect x="680" y="86" width="328" height="3.5" fill="#D97706"/>
+  <text x="844.0" y="107" text-anchor="middle" class="f-sans" font-size="12.5" font-weight="700" fill="#92400E">PostgreSQL &amp; Cuaca WIB</text>
+  <text x="844.0" y="122" text-anchor="middle" class="f-sans" font-size="10" font-weight="500" fill="#64748B">Sebaran, Audit Timeline &amp; WIB</text>
+  <rect x="24" y="86" width="984" height="840.0" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="24" y1="132" x2="1008" y2="132" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="352" y1="86" x2="352" y2="926.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <line x1="680" y1="86" x2="680" y2="926.0" stroke="#CBD5E1" stroke-width="1.2"/>
+  <circle cx="188.0" cy="173.0" r="10" fill="#0F172A"/>
+  <text x="188.0" y="196.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Mulai</text>
+  <rect x="44.0" y="244.0" width="288.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Buka /admin/overview &amp; Pilih</text>
+  <text x="188.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Periode</text>
+  <text x="188.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Hari Ini / 7 Hari / Bulan Ini</text>
+  <rect x="372.0" y="244.0" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Hitung KPI Montir, Order, Volume,</text>
+  <text x="516.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Fee 10%</text>
+  <text x="516.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">OverviewController@index</text>
+  <rect x="700.0" y="244.0" width="288.0" height="68.0" rx="11" fill="#FFFDF7" stroke="#D97706" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="844.0" y="266.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Muat Mitra approved, Order Aktif &amp;</text>
+  <text x="844.0" y="281.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">WIB</text>
+  <text x="844.0" y="298.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Tanpa duplikat hari ke-7</text>
+  <rect x="44.0" y="356.0" width="288.0" height="81.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="378.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Render Peta Full-Width &amp; Drawer</text>
+  <text x="188.0" y="393.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Bengkel</text>
+  <text x="188.0" y="410.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Tema Siang/Malam + Escape HTML</text>
+  <text x="188.0" y="423.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Anti-XSS</text>
+  <rect x="44.0" y="488.5" width="288.0" height="53.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="511.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Polling Otomatis Setiap 15 Detik</text>
+  <text x="188.0" y="528.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /admin/montir-sebaran</text>
+  <rect x="372.0" y="481.0" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="503.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Balas JSON Sebaran Montir &amp; Pin</text>
+  <text x="516.0" y="518.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">SOS WIB</text>
+  <text x="516.0" y="535.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">Termasuk status menunggu_pembayaran</text>
+  <polygon points="844.0,484.0 937.0,515.0 844.0,546.0 751.0,515.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" filter="url(#card-shadow)"/>
+  <text x="844.0" y="519.0" text-anchor="middle" class="f-sans" font-size="11" font-weight="700" fill="#92400E">Sesi Admin valid?</text>
+  <rect x="372.0" y="593.0" width="288.0" height="68.0" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="516.0" y="615.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">Hentikan Timer &amp; Redirect</text>
+  <text x="516.0" y="630.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#991B1B">/admin/login</text>
+  <text x="516.0" y="647.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#B91C1C">HTTP 401 X-Session-Expired</text>
+  <rect x="44.0" y="593.0" width="288.0" height="68.0" rx="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="188.0" y="615.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Update Pin Peta, Filter &amp; Klik</text>
+  <text x="188.0" y="630.5" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Order SOS</text>
+  <text x="188.0" y="647.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">GET /admin/orders/{id}</text>
+  <rect x="372.0" y="711.5" width="288.0" height="68.0" rx="11" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="516.0" y="734.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Muat Detail User, Mitra, Item &amp;</text>
+  <text x="516.0" y="749.0" text-anchor="middle" class="f-sans" font-size="11.3" font-weight="600" fill="#0F172A">Bukti Bayar</text>
+  <text x="516.0" y="766.0" text-anchor="middle" class="f-mono" font-size="9.6" fill="#475569">OrderController@show</text>
+  <rect x="700.0" y="705.0" width="288.0" height="81.0" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.7" filter="url(#card-shadow)"/>
+  <text x="844.0" y="727.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">Tampilkan Timeline Status ASC</text>
+  <text x="844.0" y="742.5" text-anchor="middle" class="f-sans" font-size="11.2" font-weight="700" fill="#065F46">(WIB)</text>
+  <text x="844.0" y="759.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">Audit lengkap mencari_montir -&gt;</text>
+  <text x="844.0" y="772.5" text-anchor="middle" class="f-mono" font-size="9.6" fill="#047857">selesai</text>
+  <circle cx="844.0" cy="849.0" r="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2"/>
+  <circle cx="844.0" cy="849.0" r="7" fill="#0F172A"/>
+  <text x="844.0" y="873.0" text-anchor="middle" class="f-sans" font-size="10.5" font-weight="700" fill="#334155">Selesai</text>
+  <path d="M 188.0 198.5 L 188.0 241.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 333.0 278.0 L 369.0 278.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 661.0 278.0 L 697.0 278.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 844.0 313.0 L 844.0 334.0 L 188.0 334.0 L 188.0 353.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 188.0 438.0 L 188.0 485.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 333.0 515.0 L 369.0 515.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 661.0 515.0 L 748.0 515.0" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 844.0 547.0 L 844.0 569.5 L 516.0 569.5 L 516.0 590.0" fill="none" stroke="#DC2626" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="634.0" y="550.5" width="92.0" height="18" rx="9" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="680.0" y="562.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#991B1B">[Tidak / 401]</text>
+  <path d="M 844.0 547.0 L 844.0 569.5 L 188.0 569.5 L 188.0 590.0" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="479.0" y="550.5" width="74.0" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="516.0" y="562.7" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="700" fill="#065F46">[Ya / 200]</text>
+  <path d="M 188.0 662.0 L 188.0 686.2 L 516.0 686.2 L 516.0 708.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <path d="M 661.0 745.5 L 697.0 745.5" fill="none" stroke="#059669" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <path d="M 844.0 787.0 L 844.0 833.5" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round" marker-end="url(#arr-dark)"/>
+  <circle cx="32" cy="949.0" r="5.5" fill="#0F172A"/>
+  <text x="43" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Mulai</text>
+  <rect x="86" y="942.0" width="20" height="14" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.3"/>
+  <text x="112" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Aktivitas</text>
+  <polygon points="178,941.0 189,949.0 178,957.0 167,949.0" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="195" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Percabangan</text>
+  <rect x="275" y="942.0" width="20" height="14" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="301" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Guard / Tolak</text>
+  <rect x="386" y="942.0" width="20" height="14" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+  <text x="412" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Sukses / Terverifikasi</text>
+  <circle cx="534" cy="949.0" r="6.5" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="534" cy="949.0" r="3.6" fill="#0F172A"/>
+  <text x="546" y="953.0" class="f-sans" font-size="10.2" fill="#475569">Selesai</text>
+  <text x="1046" y="953.0" text-anchor="end" class="f-sans" font-size="10" fill="#64748B">MOGOKIN PBL-202601-07 Polines  |  Terverifikasi Terhadap Kode &amp; Test</text>
+</svg>
+      </div>
+    </section>
+  </main>
+  <script>
+    function downloadSvg(filename, key) {
+      const svg = document.querySelector('[data-diagram="' + key + '"] svg');
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    function exportPng(filename, key) {
+      const svg = document.querySelector('[data-diagram="' + key + '"] svg');
+      const vb = svg.viewBox.baseVal;
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = vb.width * scale;
+      canvas.height = vb.height * scale;
+      const ctx = canvas.getContext('2d');
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+      img.onload = () => {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = filename;
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

@@ -72,6 +72,13 @@ const primaryNav = [
         icon: 'notifications',
         spa: true,
     },
+    {
+        label: 'Tarif Panggilan',
+        href: '/admin/tarif',
+        routePrefix: 'admin.tarif.',
+        icon: 'pricing',
+        spa: true,
+    },
 ];
 
 const accountNav = [
@@ -331,6 +338,10 @@ onUnmounted(() => {
                             <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor" />
                             <circle cx="14.5" cy="14.5" r="0.8" fill="currentColor" />
                         </svg>
+                        <svg v-else-if="item.icon === 'pricing'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2v20" />
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                        </svg>
                         <svg v-else class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                             <path d="M10 21h4" />
@@ -364,6 +375,10 @@ onUnmounted(() => {
                             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                         </svg>
+                        <svg v-else-if="item.icon === 'pricing'" class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2v20" />
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                        </svg>
                         <svg v-else class="nav-link-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                             <path d="m9 12 2 2 4-4" />
@@ -375,10 +390,10 @@ onUnmounted(() => {
 
             <div class="sidebar-footer">
                 <div class="sidebar-footer-full">
-                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.13</div>
+                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.14</div>
                     <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
                 </div>
-                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.13">v1.6.13</div>
+                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.14">v1.6.14</div>
             </div>
         </aside>
 

@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.14] - 2026-12-06
+
+### Added
+- **Distance-Based Automatic Call Fee Pricing & Web Admin `/admin/tarif` (`#154`, PR `#156`)**:
+  - Added `app_settings` table migration (`database/migrations/2026_12_06_000001_create_app_settings_table.php`), `App\Models\AppSetting`, and `App\Services\CallFeePricingService` implementing Gojek/ShopeeFood-style distance billing (`base_fee = Rp 10.000` for `0-2 km`, `+ Rp 2.500/km` extra via `ceil(distance_km - base_distance_km)`, flat 24 hours).
+  - Exposed public pricing rule endpoint `GET /api/pricing`, attached `pricing` config and per-workshop `estimated_call_fee`, `has_qris`, and `has_bank_account` to `GET /api/mitra` (`MitraPublicController::index`), initialized Haversine-locked `call_fee` in `ServiceRequestController@store` / `MitraOrderController@accept`, and enforced server-side call fee in `MitraOrderController@storeInspection` (optional `call_fee` in `StoreInspectionRequest`).
+  - Added `/admin/tarif` SPA module (`Admin\PricingController`, `resources/js/pages/Admin/Pricing/Index.vue`, sidebar navigation in `AdminLayout.vue`, and `pricing.updated` activity log entries) with live preview calculator (`TestFeature: CallFeePricingTest`).
+- **Overview Map 6-Color Operational Fleet Pins (`#155`, PR `#157`)**:
+  - Enriched `GET /admin/montir-sebaran` (`Admin\OverviewController`) with `operational_state`, `operational_label`, `emergency_24h`, `active_order`, and `is_unassigned`, mapping mechanics cleanly into Emerald `#10B981` (`online_idle`), Sky `#2563EB` (`en_route`), Amber `#F59E0B` (`inspecting`), Violet `#7C3AED` (`waiting_payment`), Slate `#64748B` (`offline`), and Crimson pulsing SOS pins (`mencari_montir`).
+  - Added 6-color interactive legend bar, `Tugas` drawer tab, and DOM-safe `buildMontirPopup` nodes in `resources/js/pages/Admin/Overview.vue` (`SecurityAuditFixTest` compliant; `312/312` PHPUnit tests, `2,499` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.14`.
+
 ## [1.6.13] - 2026-12-05
 
 ### Added

@@ -7,6 +7,7 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\CallFeePricingService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -430,12 +431,21 @@ class MitraOrderFlowApiTest extends TestCase
 
         $photo = UploadedFile::fake()->create('inspeksi_ban.jpg', 150, 'image/jpeg');
 
-        // Input hasil inspeksi
+        $expectedPricing = CallFeePricingService::calculateFromCoords(
+            (float) $mitra->latitude,
+            (float) $mitra->longitude,
+            (float) $order->pickup_latitude,
+            (float) $order->pickup_longitude
+        );
+        $expectedCallFee = (float) $expectedPricing['call_fee'];
+        $expectedTotal = $expectedCallFee + 35000;
+
+        // Input hasil inspeksi (menguji juga bahwa payload call_fee klien diabaikan & tetap terkunci sesuai jarak server)
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson("/api/mitra/orders/{$order->id}/inspection", [
                 'diagnosis' => 'Paku baja 5cm menancap pada ban belakang. Velg aman.',
                 'inspection_photo' => $photo,
-                'call_fee' => 20000,
+                'call_fee' => 99999,
                 'service_items' => [
                     [
                         'item_name' => 'Jasa Tambal Ban Tubeless',
@@ -450,7 +460,7 @@ class MitraOrderFlowApiTest extends TestCase
                 ],
             ]);
 
-        // Total: 20.000 (call) + 25.000 + (5.000 * 2) = 55.000
+        // Total: call_fee jarak server + 25.000 + (5.000 * 2)
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
@@ -458,9 +468,9 @@ class MitraOrderFlowApiTest extends TestCase
                 'data' => [
                     'id' => $order->id,
                     'diagnosis' => 'Paku baja 5cm menancap pada ban belakang. Velg aman.',
-                    'call_fee' => 20000,
+                    'call_fee' => $expectedCallFee,
                     'service_fee' => 35000,
-                    'total_amount' => 55000,
+                    'total_amount' => $expectedTotal,
                     'active_status_log' => [
                         'status' => 'menunggu_pembayaran',
                         'is_active' => true,
@@ -471,9 +481,9 @@ class MitraOrderFlowApiTest extends TestCase
         // Verifikasi database
         $this->assertDatabaseHas('service_requests', [
             'id' => $order->id,
-            'call_fee' => 20000,
+            'call_fee' => $expectedCallFee,
             'service_fee' => 35000,
-            'total_amount' => 55000,
+            'total_amount' => $expectedTotal,
         ]);
 
         $this->assertDatabaseHas('service_items', [
