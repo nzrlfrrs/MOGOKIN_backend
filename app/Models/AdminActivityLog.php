@@ -20,6 +20,7 @@ class AdminActivityLog extends Model
         'commission.generated' => 'Sinkron Rekap Komisi Bulanan',
         'commission.approved' => 'Verifikasi Lunas Tagihan Komisi',
         'commission.rejected' => 'Tolak Bukti Setor Komisi',
+        'pricing.updated' => 'Perbarui Tarif Panggilan Jarak',
     ];
 
     protected $fillable = [

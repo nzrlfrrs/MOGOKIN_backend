@@ -13,6 +13,7 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\CallFeePricingService;
 use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use App\Services\FinancialService;
@@ -184,6 +185,17 @@ class ServiceRequestController extends Controller
             }
             $serviceCode = sprintf('%s%04d', $prefix, $sequence);
 
+            $pricingConfig = CallFeePricingService::getConfig();
+            $initialCallFee = $preferredMitra
+                ? CallFeePricingService::calculateFromCoords(
+                    $preferredMitra->latitude !== null ? (float) $preferredMitra->latitude : null,
+                    $preferredMitra->longitude !== null ? (float) $preferredMitra->longitude : null,
+                    (float) $request->pickup_latitude,
+                    (float) $request->pickup_longitude,
+                    $pricingConfig
+                )['call_fee']
+                : $pricingConfig['base_fee'];
+
             $order = ServiceRequest::create([
                 'service_code' => $serviceCode,
                 'user_id' => $user->id,
@@ -198,7 +210,7 @@ class ServiceRequestController extends Controller
                 'pickup_address' => $request->pickup_address,
                 'pickup_latitude' => $request->pickup_latitude,
                 'pickup_longitude' => $request->pickup_longitude,
-                'call_fee' => 0,
+                'call_fee' => $initialCallFee,
                 'service_fee' => 0,
                 'total_amount' => 0,
                 'cancellation_reason' => null,

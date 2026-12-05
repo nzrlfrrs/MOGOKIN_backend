@@ -51,7 +51,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Modul M4: Pusat Notifikasi (riwayat & rekap notifikasi status servis)
         Route::get('/notifikasi', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifikasi.index');
 
-        // Modul Administrator Internal
+        // Modul Administrator Internal & Pengaturan Tarif
+        Route::get('/tarif', [\App\Http\Controllers\Admin\PricingController::class, 'index'])->name('tarif.index');
+        Route::put('/tarif', [\App\Http\Controllers\Admin\PricingController::class, 'update'])->name('tarif.update');
         Route::get('/administrators', [\App\Http\Controllers\Admin\AdministratorController::class, 'index'])->name('administrators.index');
         Route::get('/administrators/{id}', [\App\Http\Controllers\Admin\AdministratorController::class, 'show'])->whereNumber('id')->name('administrators.show');
         Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityLogController::class, 'index'])->name('aktivitas.index');
