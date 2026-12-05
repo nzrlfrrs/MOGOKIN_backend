@@ -224,4 +224,62 @@ class AdminOverviewTest extends TestCase
         $this->assertSame('menunggu_pembayaran', $matchingOrder['status']);
         $this->assertSame('Menunggu Pembayaran', $matchingOrder['status_label']);
     }
+
+    public function test_montir_sebaran_reports_distinct_operational_states_by_active_order(): void
+    {
+        $admin = User::where('email', 'admin@mogokin.id')->firstOrFail();
+        $user = User::where('email', 'user@mogokin.id')->firstOrFail();
+        $mitra = User::where('email', 'mitra@mogokin.id')->firstOrFail();
+        $vehicle = $user->vehicles()->firstOrFail();
+
+        // Bersihkan order aktif lama milik mitra agar status awalnya bersih
+        ServiceStatusLog::whereHas('serviceRequest', fn ($q) => $q->where('mitra_id', $mitra->id))
+            ->where('is_active', true)
+            ->update(['is_active' => false]);
+
+        $mitra->update(['is_online' => true]);
+        $idleRow = collect($this->actingAs($admin, 'web')->getJson('/admin/montir-sebaran')->json('data'))
+            ->firstWhere('id', $mitra->id);
+        $this->assertSame('online_idle', $idleRow['operational_state']);
+        $this->assertNull($idleRow['active_order']);
+
+        $mitra->update(['is_online' => false]);
+        $offRow = collect($this->actingAs($admin, 'web')->getJson('/admin/montir-sebaran')->json('data'))
+            ->firstWhere('id', $mitra->id);
+        $this->assertSame('offline', $offRow['operational_state']);
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261206-0155',
+            'user_id' => $user->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'problem_description' => 'Tes warna pin peta',
+            'pickup_address' => 'Simpang Lima',
+            'pickup_latitude' => -6.9902,
+            'pickup_longitude' => 110.4228,
+            'call_fee' => 10000,
+            'service_fee' => 0,
+            'total_amount' => 10000,
+        ]);
+
+        foreach ([
+            ['menuju_lokasi', 'en_route'],
+            ['inspeksi', 'inspecting'],
+            ['menunggu_pembayaran', 'waiting_payment'],
+        ] as [$status, $expectedState]) {
+            ServiceStatusLog::where('service_request_id', $order->id)->update(['is_active' => false]);
+            ServiceStatusLog::create([
+                'service_request_id' => $order->id,
+                'status' => $status,
+                'is_active' => true,
+                'status_at' => now(),
+            ]);
+
+            $row = collect($this->actingAs($admin, 'web')->getJson('/admin/montir-sebaran')->json('data'))
+                ->firstWhere('id', $mitra->id);
+            $this->assertSame($expectedState, $row['operational_state']);
+            $this->assertSame('MGN-20261206-0155', $row['active_order']['service_code']);
+        }
+    }
 }
