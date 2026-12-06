@@ -161,14 +161,14 @@
             border-radius: 16px;
             overflow: hidden;
             background: #0F2342;
-            outline: 1px solid rgba(255, 255, 255, 0.12);
+            outline: 1px solid oklch(1 0 0 / 0.1);
             outline-offset: -1px;
             box-shadow: 0 20px 36px -14px rgba(3, 10, 24, 0.55);
         }
 
         .showcase-media img {
             width: 100%;
-            aspect-ratio: 16 / 10;
+            aspect-ratio: 16 / 9;
             max-height: clamp(175px, 33vh, 300px);
             height: auto;
             display: block;
@@ -563,10 +563,10 @@
             <div class="showcase-center">
                 <div class="showcase-media">
                     <img
-                        src="{{ asset('images/illustration_admin_login.png') }}"
-                        alt="Ilustrasi monitoring sebaran armada dan layanan darurat MOGOKIN"
-                        width="960"
-                        height="600"
+                        src="{{ asset('images/illustration_admin_login.png') }}?v=1619"
+                        alt="Ilustrasi pusat kendali dan layanan darurat MOGOKIN"
+                        width="1200"
+                        height="675"
                         fetchpriority="high"
                     >
                 </div>
