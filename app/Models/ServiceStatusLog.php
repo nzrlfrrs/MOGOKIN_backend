@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Observers\ServiceStatusLogObserver;
 use App\Services\FcmService;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,66 @@ class ServiceStatusLog extends Model
             'is_active' => 'boolean',
             'status_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Label status pesanan berbahasa Indonesia bebas snake_case.
+     */
+    public static function statusLabel(?string $status): string
+    {
+        $normalized = strtolower(trim((string) $status));
+
+        return match ($normalized) {
+            'mencari_montir' => 'Mencari Montir',
+            'diterima' => 'Pesanan Diterima',
+            'menuju_lokasi' => 'Menuju Lokasi',
+            'tiba' => 'Tiba di Lokasi',
+            'inspeksi' => 'Inspeksi Kendaraan',
+            'menunggu_pembayaran' => 'Menunggu Pembayaran',
+            'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan',
+            '' => '-',
+            default => ucwords(str_replace('_', ' ', $normalized)),
+        };
+    }
+
+    /**
+     * Rapikan catatan log status lama atau baru agar bebas token mentah.
+     */
+    public static function sanitizeNotes(?string $notes): ?string
+    {
+        if ($notes === null) {
+            return null;
+        }
+
+        $clean = (string) Payment::sanitizeNotes($notes);
+
+        $clean = preg_replace_callback(
+            '/\b(Status diperbarui menjadi)\s+(mencari_montir|diterima|menuju_lokasi|tiba|inspeksi|menunggu_pembayaran|selesai|dibatalkan)(?=\s*$|[.,;!?])/i',
+            function (array $m): string {
+                $raw = $m[2];
+                // Hindari mengganti teks berformat huruf kapital ("Selesai." / "Dibatalkan.") bila sudah rapi.
+                if ($raw !== strtolower($raw)) {
+                    return $m[0];
+                }
+
+                return $m[1] . ' ' . self::statusLabel($raw);
+            },
+            $clean
+        ) ?? $clean;
+
+        return preg_replace_callback(
+            '/\b(mencari_montir|menuju_lokasi|menunggu_pembayaran)\b/i',
+            fn (array $m) => self::statusLabel(strtolower($m[1])),
+            $clean
+        ) ?? $clean;
+    }
+
+    protected function notes(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => self::sanitizeNotes($value),
+        );
     }
 
     public function serviceRequest()
@@ -80,7 +141,7 @@ class ServiceStatusLog extends Model
             ],
             default => [
                 'title' => 'Pembaruan Status Pesanan',
-                'body' => "Status pesanan servis {$code} diperbarui menjadi {$this->status}.",
+                'body' => 'Status pesanan servis ' . $code . ' diperbarui menjadi ' . self::statusLabel($this->status) . '.',
             ],
         };
     }

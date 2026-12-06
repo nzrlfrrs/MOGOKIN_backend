@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.18] - 2026-12-06
+
+### Fixed
+- **Humanized Order Status Log Notes & Admin Login Email Placeholder (`#164`, PR `#165`; `#167`, PR `#168`)**:
+  - Updated Web Admin login email placeholder from `admin@mogokin.id` to `"Masukkan email administrator"` (`resources/views/admin/auth/login.blade.php`, `AdminAuthWebTest`).
+  - Added `ServiceStatusLog::statusLabel()`, `ServiceStatusLog::sanitizeNotes()`, and an Eloquent `notes` `Attribute` accessor so both new `MitraOrderController::updateStatus()` logs and legacy database status logs automatically render clean Indonesian phrases (`Status diperbarui menjadi Menuju Lokasi.`) without raw `snake_case` tokens across Mobile API and Web Admin (`Admin\OrderController::show`), backed by `UasMitraAssetSyncService::sanitizeLegacyStatusLogs()` reading `getRawOriginal('notes')` and `StatusLogNotesSanitizationTest` (`325/325` PHPUnit tests, `2,692` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.18`.
+
 ## [1.6.17] - 2026-12-06
 
 ### Fixed

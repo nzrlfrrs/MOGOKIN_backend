@@ -602,7 +602,7 @@
 
             <div class="showcase-footer">
                 <span>PBL-202601-07 Polines</span>
-                <span>Portal Administrator v1.6.17</span>
+                <span>Portal Administrator v1.6.18</span>
             </div>
         </section>
 
@@ -670,7 +670,7 @@
                                 required
                                 autofocus
                                 autocomplete="email"
-                                placeholder="admin@mogokin.id"
+                                placeholder="Masukkan email administrator"
                                 class="input-control"
                             >
                         </div>
