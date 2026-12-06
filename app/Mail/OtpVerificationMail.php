@@ -21,16 +21,17 @@ class OtpVerificationMail extends Mailable
 
     public function build()
     {
-        $basePath = public_path('emails');
         $subject = match ($this->purpose) {
             'registration' => 'Selesaikan Pendaftaran MOGOKIN Anda',
             'password_reset' => 'Setel Ulang Kata Sandi MOGOKIN Anda',
             default => 'Kode Verifikasi Masuk MOGOKIN',
         };
 
-        $base = $this
+        // Asset logo dan ilustrasi disematkan langsung di template HTML via $message->embed()
+        // agar tampil inline tanpa berubah menjadi file lampiran terpisah.
+        return $this
             ->subject($subject)
-            ->from(config('mail.from.address'), 'MOGOKIN Roadside')
+            ->from(config('mail.from.address'), 'MOGOKIN')
             ->to($this->userEmail)
             ->view('emails.otp', [
                 'code' => $this->code,
@@ -40,17 +41,12 @@ class OtpVerificationMail extends Mailable
                 ],
                 'purpose' => $this->purpose,
                 'ttlMinutes' => $this->ttlMinutes,
+                'heading' => self::purposeHeading($this->purpose),
+                'activityLabel' => self::purposeActivity($this->purpose),
+                'headerTag' => self::purposeTag($this->purpose),
+                'preheader' => self::purposePreheader($this->purpose, $this->code, $this->ttlMinutes),
             ])
-            ->attach($basePath.'/logo_mogokin_red.png', [
-                'as' => 'logo_mogokin_red.png',
-                'mime' => 'image/png',
-            ])
-            ->attach($basePath.'/illustration_hero.png', [
-                'as' => 'illustration_hero.png',
-                'mime' => 'image/png',
-            ]);
-
-        return $base->text('emails.otp-plain');
+            ->text('emails.otp-plain');
     }
 
     /**
@@ -58,10 +54,75 @@ class OtpVerificationMail extends Mailable
      */
     public static function purposeLabel(string $purpose): string
     {
+        return self::purposeMeta($purpose)['label'];
+    }
+
+    /**
+     * Judul utama kartu email sesuai tujuan permintaan OTP.
+     */
+    public static function purposeHeading(string $purpose): string
+    {
+        return self::purposeMeta($purpose)['heading'];
+    }
+
+    /**
+     * Label aktivitas singkat pada tabel ringkasan transaksi OTP.
+     */
+    public static function purposeActivity(string $purpose): string
+    {
+        return self::purposeMeta($purpose)['activity'];
+    }
+
+    /**
+     * Badge konteks singkat pada baris header kanan atas email.
+     */
+    public static function purposeTag(string $purpose): string
+    {
+        return self::purposeMeta($purpose)['tag'];
+    }
+
+    /**
+     * Cuplikan preheader tersembunyi untuk preview inbox Gmail/Outlook.
+     */
+    public static function purposePreheader(string $purpose, string $code, int $ttlMinutes): string
+    {
+        return sprintf(
+            '%s: %s. Berlaku %d menit.',
+            self::purposeMeta($purpose)['preheaderPrefix'],
+            $code,
+            $ttlMinutes
+        );
+    }
+
+    /**
+     * Peta salinan pesan per tujuan OTP agar konsisten antara tampilan HTML dan teks.
+     *
+     * @return array{label: string, heading: string, activity: string, tag: string, preheaderPrefix: string}
+     */
+    private static function purposeMeta(string $purpose): array
+    {
         return match ($purpose) {
-            'registration' => 'menyelesaikan pendaftaran',
-            'password_reset' => 'menyetel ulang kata sandi',
-            default => 'masuk ke akun',
+            'registration' => [
+                'label' => 'menyelesaikan pendaftaran',
+                'heading' => 'Kode pendaftaran MOGOKIN Anda',
+                'activity' => 'Pendaftaran akun MOGOKIN',
+                'tag' => 'Verifikasi Pendaftaran',
+                'preheaderPrefix' => 'Kode verifikasi pendaftaran MOGOKIN Anda',
+            ],
+            'password_reset' => [
+                'label' => 'menyetel ulang kata sandi',
+                'heading' => 'Kode reset sandi MOGOKIN Anda',
+                'activity' => 'Reset kata sandi MOGOKIN',
+                'tag' => 'Pemulihan Akun',
+                'preheaderPrefix' => 'Kode reset kata sandi MOGOKIN Anda',
+            ],
+            default => [
+                'label' => 'masuk ke akun',
+                'heading' => 'Kode masuk MOGOKIN Anda',
+                'activity' => 'Masuk ke akun MOGOKIN',
+                'tag' => 'Keamanan Akun',
+                'preheaderPrefix' => 'Kode verifikasi masuk MOGOKIN Anda',
+            ],
         };
     }
 }

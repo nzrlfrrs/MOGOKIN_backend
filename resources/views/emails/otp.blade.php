@@ -1,95 +1,168 @@
+@php
+    $purposeValue = $purpose ?? 'login';
+    $ttl = (int) ($ttlMinutes ?? 5);
+    $headingText = $heading ?? \App\Mail\OtpVerificationMail::purposeHeading($purposeValue);
+    $activityText = $activityLabel ?? \App\Mail\OtpVerificationMail::purposeActivity($purposeValue);
+    $tagText = $headerTag ?? \App\Mail\OtpVerificationMail::purposeTag($purposeValue);
+    $preheaderText = $preheader ?? \App\Mail\OtpVerificationMail::purposePreheader($purposeValue, (string) ($code ?? ''), $ttl);
+    $purposePhrase = \App\Mail\OtpVerificationMail::purposeLabel($purposeValue);
+
+    $logoPath = public_path('emails/logo_mogokin_red.png');
+    $heroPath = public_path('emails/illustration_otp_hero.png');
+    $logoSrc = (isset($message) && is_file($logoPath)) ? $message->embed($logoPath) : '';
+    $heroSrc = (isset($message) && is_file($heroPath)) ? $message->embed($heroPath) : '';
+@endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="color-scheme" content="light dark">
-    <meta name="supported-color-schemes" content="light dark">
-    <title>Kode Verifikasi Masuk MOGOKIN</title>
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+    <title>{{ $headingText }} - MOGOKIN</title>
+    <style type="text/css">
+        body, table, td, p, a, span, h1 {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        table {
+            border-spacing: 0;
+        }
+        img {
+            -ms-interpolation-mode: bicubic;
+            border: 0;
+            outline: none;
+            text-decoration: none;
+        }
+        @media only screen and (max-width: 480px) {
+            .email-canvas {
+                padding: 16px 10px !important;
+            }
+            .email-pad {
+                padding-left: 16px !important;
+                padding-right: 16px !important;
+            }
+            .otp-bar-cell {
+                padding: 12px !important;
+            }
+            .otp-badge-cell {
+                padding: 12px 12px 12px 0 !important;
+            }
+            .otp-code {
+                font-size: 25px !important;
+                letter-spacing: 0.14em !important;
+            }
+        }
+    </style>
 </head>
-<body style="margin:0; padding:0; width:100%; background-color:#F5F7FA; font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <div role="presentation" style="margin:0; padding:0; background-color:#F5F7FA;">
-
-        {{-- ===== OUTER WRAPPER: max-width 480, centered ===== --}}
-        <div role="presentation" style="margin:0 auto; padding:0; max-width:480px; width:100%;">
-
-            {{-- ===== HEADER ===== --}}
-            <div style="background-color:#0B1B33; padding:28px 24px 24px 24px; text-align:center;">
-                <img src="cid:logo_mogokin_red.png"
-                     alt="MOGOKIN"
-                     width="56" height="56"
-                     style="display:inline-block; width:56px; height:56px; border-radius:14px; background:#FFFFFF; padding:6px; vertical-align:middle; border:0; outline:none; text-decoration:none;">
-                <div style="margin-top:14px;">
-                    <span style="display:inline-block; color:#FFFFFF; font-size:16px; font-weight:800; letter-spacing:1.5px; text-decoration:none;">MOGOKIN</span>
-                </div>
-                <p style="margin:6px 0 0; color:#94A3B8; font-size:11px; font-weight:500; letter-spacing:0.4px; line-height:1.4;">Your Roadside Assistance Partner</p>
-            </div>
-
-            {{-- ===== HERO ILLUSTRASI ===== --}}
-            <div style="background-color:#FFFFFF; border-bottom:1px solid #E2E8F0; line-height:0; overflow:hidden;">
-                <img src="cid:illustration_hero.png"
-                     alt="Ilustrasi bantuan darurat kendaraan MOGOKIN"
-                     width="480" height="180"
-                     style="display:block; width:100%; height:auto; max-height:180px; object-fit:cover; object-position:center; border:0; outline:none; text-decoration:none;">
-            </div>
-
-            {{-- ===== CONTENT ===== --}}
-            <div style="background-color:#FFFFFF; padding:40px 32px 0 32px;">
-
-                {{-- Heading + Greeting --}}
-                <div style="text-align:center; padding-bottom:28px; border-bottom:1px solid #F1F5F9;">
-                    <h1 style="margin:0 0 10px; color:#0B1B33; font-size:22px; font-weight:800; line-height:1.3; letter-spacing:-0.4px;">Verifikasi Identitas Anda</h1>
-                    <p style="margin:0; color:#64748B; font-size:14px; line-height:1.65;">Halo, <strong style="color:#0B1B33; font-weight:700;">{{ $user->name }}</strong>.<br>
-                    Gunakan kode di bawah ini untuk {{ \App\Mail\OtpVerificationMail::purposeLabel($purpose ?? 'login') }}.</p>
-                </div>
-
-                {{-- ===== OTP CARD ===== --}}
-                <div style="padding:32px 16px 8px 16px;">
-                    <div style="background-color:#0B1B33; border-radius:16px; padding:32px 24px; text-align:center;">
-                        <div style="color:#E5242A; font-size:11px; font-weight:800; letter-spacing:2.5px; margin-bottom:16px;">KODE VERIFIKASI</div>
-                        <div style="font-family:'Courier New',Courier,monospace; font-size:36px; font-weight:800; letter-spacing:10px; line-height:1.2; color:#FFFFFF; padding:0 8px;">{{ $code }}</div>
-                        <div style="margin-top:20px;">
-                            <span style="display:inline-block; background-color:#12243D; border:1px solid #1E3A5F; color:#94A3B8; font-size:12px; font-weight:600; padding:6px 16px; border-radius:999px;">
-                                Berlaku {{ $ttlMinutes ?? 5 }} menit
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- ===== INSTRUCTIONS ===== --}}
-                <div style="padding:8px 16px 0 16px;">
-                    <div style="background-color:#F5F7FA; border:1px solid #E2E8F0; border-radius:12px; padding:18px 20px;">
-                        <p style="margin:0; color:#334155; font-size:13px; line-height:1.75;">
-                            <strong style="color:#0B1B33; font-weight:700;">Cara menggunakan kode:</strong><br>
-                            Buka aplikasi MOGOKIN &rarr; masukkan 6 digit kode di atas &rarr; selesai.
-                        </p>
-                    </div>
-                </div>
-
-                {{-- ===== SECURITY NOTICE ===== --}}
-                <div style="padding:12px 16px 28px 16px;">
-                    <div style="border-left:3px solid #E5242A; background-color:#FEF2F2; border-radius:0 8px 8px 0; padding:12px 16px;">
-                        <p style="margin:0; color:#991B1B; font-size:12px; line-height:1.6;">
-                            <strong style="font-weight:700;">Jaga kerahasiaan kode.</strong>
-                            Jangan bagikan kode verifikasi ini kepada siapa pun. Jika Anda tidak memintanya, abaikan email ini.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- ===== FOOTER ===== --}}
-            <div style="background-color:#0B1B33; padding:28px 32px; text-align:center; border-top:3px solid #E5242A;">
-                <div style="color:#F5F7FA; font-size:13px; font-weight:800; letter-spacing:1px; margin-bottom:4px;">MOGOKIN</div>
-                <div style="color:#94A3B8; font-size:11px; margin-bottom:12px;">Roadside Assistance</div>
-                <div style="color:#475569; font-size:10px; line-height:1.7;">
-                    &copy; 2026 MOGOKIN Roadside Assistance. Hak cipta dilindungi.<br>
-                    Email ini dikirim otomatis oleh sistem. Jangan membalas email ini.
-                </div>
-            </div>
-
-        </div>
-
+<body style="margin:0; padding:0; background-color:#F1F5F9; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
+    <!-- Preheader tersembunyi untuk cuplikan inbox klien email -->
+    <div style="display:none; font-size:1px; color:#F1F5F9; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">
+        {{ $preheaderText }}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
     </div>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F1F5F9;">
+        <tr>
+            <td align="center" class="email-canvas" style="padding:24px 12px; background-color:#F1F5F9;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:520px; background-color:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; border-collapse:separate; border-spacing:0; overflow:hidden;">
+                    <!-- Garis aksen atas merah MOGOKIN -->
+                    <tr>
+                        <td style="height:4px; line-height:4px; font-size:0; background-color:#E53935;">&nbsp;</td>
+                    </tr>
+                    <!-- Top Brand Bar -->
+                    <tr>
+                        <td class="email-pad" style="padding:16px 24px 14px 24px; background-color:#FFFFFF; border-bottom:1px solid #F1F5F9;">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                                <tr>
+                                    <td align="left" valign="middle">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                            <tr>
+                                                @if ($logoSrc !== '')
+                                                    <td valign="middle" style="padding-right:8px;">
+                                                        <img src="{{ $logoSrc }}" alt="Logo MOGOKIN" width="29" height="24" style="display:block; width:29px; height:24px; border:0;">
+                                                    </td>
+                                                @endif
+                                                <td valign="middle" style="color:#0A1A36; font-size:15.5px; font-weight:800; letter-spacing:0.02em;">
+                                                    MOGOKIN
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td align="right" valign="middle" style="color:#475569; font-size:12px; font-weight:600;">
+                                        {{ $tagText }}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Above-the-fold Urgent OTP Zone -->
+                    <tr>
+                        <td class="email-pad" style="padding:20px 24px 16px 24px; text-align:left; background-color:#FFFFFF;">
+                            <h1 style="margin:0 0 6px 0; color:#0A1A36; font-size:19px; font-weight:800; line-height:1.3; letter-spacing:-0.02em;">
+                                {{ $headingText }}
+                            </h1>
+                            <p style="margin:0 0 16px 0; color:#475569; font-size:13.5px; line-height:1.55;">
+                                Halo <strong style="color:#0A1A36; font-weight:700;">{{ $user->name }}</strong>, masukkan 6 digit kode ini di aplikasi MOGOKIN untuk {{ $purposePhrase }}:
+                            </p>
+
+                            <!-- Sharp Code Bar -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; background-color:#F8FAFC; border:1.5px solid #0A1A36; border-radius:12px; border-collapse:separate; border-spacing:0;">
+                                <tr>
+                                    <td class="otp-bar-cell" align="left" valign="middle" style="padding:14px 16px;">
+                                        <span class="otp-code" style="font-family:'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; font-variant-numeric:tabular-nums; color:#0A1A36; font-size:30px; font-weight:800; letter-spacing:0.18em; line-height:1.1; display:inline-block;">{{ $code }}</span>
+                                    </td>
+                                    <td class="otp-badge-cell" align="right" valign="middle" style="padding:14px 16px 14px 0;">
+                                        <span style="display:inline-block; background-color:#FEE2E2; color:#B91C1C; font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:6px; white-space:nowrap;">
+                                            Berlaku {{ $ttl }} menit
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- 3-Row Transaction Summary -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:14px; border-top:1px solid #E2E8F0; border-bottom:1px solid #E2E8F0; font-size:12.5px;">
+                                <tr>
+                                    <td valign="top" style="padding:8px 0 4px 0; color:#475569; white-space:nowrap;">Akun</td>
+                                    <td align="right" valign="top" style="padding:8px 0 4px 12px; color:#0A1A36; font-weight:600; word-break:break-word;">{{ $user->email }}</td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" style="padding:4px 0; color:#475569; white-space:nowrap;">Aktivitas</td>
+                                    <td align="right" valign="top" style="padding:4px 0 4px 12px; color:#0A1A36; font-weight:600;">{{ $activityText }}</td>
+                                </tr>
+                                <tr>
+                                    <td valign="top" style="padding:4px 0 8px 0; color:#475569; white-space:nowrap;">Masa berlaku</td>
+                                    <td align="right" valign="top" style="padding:4px 0 8px 12px; color:#0A1A36; font-weight:600;">{{ $ttl }} menit (maks. 5 percobaan)</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Framed OTP Illustration + Security Note -->
+                    <tr>
+                        <td class="email-pad" style="padding:2px 24px 22px 24px; text-align:left; background-color:#FFFFFF;">
+                            @if ($heroSrc !== '')
+                                <div style="border:1px solid #E2E8F0; border-radius:10px; overflow:hidden; line-height:0; font-size:0;">
+                                    <img src="{{ $heroSrc }}" alt="Ilustrasi verifikasi kode OTP MOGOKIN" width="472" style="display:block; width:100%; height:auto; border:0;">
+                                </div>
+                            @endif
+                            <p style="margin:14px 0 0 0; color:#475569; font-size:12px; line-height:1.6;">
+                                Jangan bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku dari MOGOKIN. Jika Anda tidak meminta kode untuk {{ $purposePhrase }}, cukup abaikan email ini.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- Minimalist Footer -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:520px;">
+                    <tr>
+                        <td align="center" style="padding:14px 12px 4px 12px; color:#475569; font-size:11.5px; line-height:1.6;">
+                            &copy; {{ date('Y') }} <strong style="color:#334155;">MOGOKIN</strong> &middot; Bantuan Darurat Kendaraan 24/7 &middot; Email otomatis, mohon tidak membalas.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

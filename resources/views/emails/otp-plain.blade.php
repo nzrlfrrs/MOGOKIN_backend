@@ -1,12 +1,24 @@
+@php
+    $purposeValue = $purpose ?? 'login';
+    $ttl = (int) ($ttlMinutes ?? 5);
+    $headingText = $heading ?? \App\Mail\OtpVerificationMail::purposeHeading($purposeValue);
+    $activityText = $activityLabel ?? \App\Mail\OtpVerificationMail::purposeActivity($purposeValue);
+    $purposePhrase = \App\Mail\OtpVerificationMail::purposeLabel($purposeValue);
+@endphp
+MOGOKIN - {{ $headingText }}
+
 Halo {{ $user->name }},
 
-Gunakan kode berikut untuk {{ \App\Mail\OtpVerificationMail::purposeLabel($purpose ?? 'login') }} di MOGOKIN:
+Masukkan 6 digit kode berikut di aplikasi MOGOKIN untuk {{ $purposePhrase }}:
 
     {{ $code }}
 
-Kode ini berlaku selama {{ $ttlMinutes ?? 5 }} menit. Jangan bagikan kode ini kepada siapa pun.
+Detail Permintaan:
+- Akun: {{ $user->email }}
+- Aktivitas: {{ $activityText }}
+- Masa berlaku: {{ $ttl }} menit (maks. 5 percobaan)
 
-Jika Anda tidak memintanya, abaikan email ini.
+Jangan bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku dari MOGOKIN. Jika Anda tidak meminta kode ini, cukup abaikan email ini.
 
-MOGOKIN Roadside Assistance
-&copy; 2026
+(c) {{ date('Y') }} MOGOKIN - Bantuan Darurat Kendaraan 24/7
+Email otomatis, mohon tidak membalas.
