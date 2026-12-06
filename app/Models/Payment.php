@@ -63,5 +63,36 @@ class Payment extends Model
             (float) $this->mitra_earnings
         );
     }
+
+    /**
+     * Format kode metode pembayaran database menjadi label ramah pengguna.
+     */
+    public static function methodLabel(?string $method): string
+    {
+        $normalized = strtolower(trim((string) $method));
+
+        return match ($normalized) {
+            '', 'tunai', 'cash' => 'Tunai',
+            'qris' => 'QRIS',
+            'transfer_bank', 'transfer bank' => 'Transfer Bank',
+            default => ucwords(str_replace('_', ' ', $normalized)),
+        };
+    }
+
+    /**
+     * Rapikan catatan log lama yang masih memuat kode metode pembayaran mentah.
+     */
+    public static function sanitizeNotes(?string $notes): ?string
+    {
+        if ($notes === null) {
+            return null;
+        }
+
+        return str_replace(
+            ['TRANSFER_BANK', 'transfer_bank', 'via CASH', 'via cash', 'via TUNAI'],
+            ['Transfer Bank', 'Transfer Bank', 'via Tunai', 'via Tunai', 'via Tunai'],
+            $notes
+        );
+    }
 }
 

@@ -307,5 +307,9 @@ class DemoScenarioSeeder extends Seeder
                 'comment' => 'Penanganan sangat cepat dan tanggap saat rantai putus di tanjakan Gombel!',
             ]
         );
+
+        if (! app()->runningUnitTests()) {
+            app(\App\Services\UasMitraAssetSyncService::class)->syncAll();
+        }
     }
 }

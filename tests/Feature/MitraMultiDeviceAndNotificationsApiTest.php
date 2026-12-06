@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\MitraCommissionInvoice;
+use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Models\ServiceStatusLog;
@@ -336,5 +338,127 @@ class MitraMultiDeviceAndNotificationsApiTest extends TestCase
         $this->withHeader('Authorization', 'Bearer ' . $riderToken)
             ->patchJson('/api/mitra/notifications/read')
             ->assertForbidden();
+    }
+
+    public function test_notifications_format_transfer_bank_cleanly_group_chats_and_expose_deeplink_metadata(): void
+    {
+        $mitra = $this->createMitra(true, true);
+        [$rider, $vehicle] = $this->createRiderWithVehicle();
+        $mitraToken = $mitra->createToken('mitra_device')->plainTextToken;
+        $riderToken = $rider->createToken('rider_device')->plainTextToken;
+
+        $order = ServiceRequest::create([
+            'service_code' => 'MGN-20261206-0301',
+            'user_id' => $rider->id,
+            'mitra_id' => $mitra->id,
+            'vehicle_id' => $vehicle->id,
+            'problem_type' => 'ban_bocor',
+            'problem_description' => 'Ban belakang bocor.',
+            'pickup_address' => 'Jl. Pandanaran, Semarang',
+            'pickup_latitude' => -6.9895,
+            'pickup_longitude' => 110.4225,
+            'call_fee' => 10000,
+            'service_fee' => 25000,
+            'total_amount' => 35000,
+        ]);
+
+        ServiceStatusLog::create([
+            'service_request_id' => $order->id,
+            'status' => 'selesai',
+            'is_active' => true,
+            'status_at' => now()->subSeconds(40),
+            'notes' => 'Pembayaran lunas via TRANSFER_BANK. Pesanan servis selesai.',
+        ]);
+
+        Payment::create([
+            'service_request_id' => $order->id,
+            'amount' => 35000,
+            'platform_fee' => 3500,
+            'mitra_earnings' => 31500,
+            'payment_method' => 'transfer_bank',
+            'payment_status' => 'paid',
+            'paid_at' => now()->subSeconds(30),
+        ]);
+
+        // 2 pesan belum dibaca per order harus dikelompokkan jadi tepat 1 entri per role
+        OrderMessage::create([
+            'service_request_id' => $order->id,
+            'sender_id' => $mitra->id,
+            'body' => 'Halo kak, saya sudah berangkat.',
+            'read_at' => null,
+            'created_at' => now()->subSeconds(20),
+        ]);
+        OrderMessage::create([
+            'service_request_id' => $order->id,
+            'sender_id' => $mitra->id,
+            'body' => 'Mohon share patokan gang ya.',
+            'read_at' => null,
+            'created_at' => now()->subSeconds(10),
+        ]);
+        OrderMessage::create([
+            'service_request_id' => $order->id,
+            'sender_id' => $rider->id,
+            'body' => 'Siap mas, sebelah warung biru.',
+            'read_at' => null,
+            'created_at' => now()->subSeconds(8),
+        ]);
+        OrderMessage::create([
+            'service_request_id' => $order->id,
+            'sender_id' => $rider->id,
+            'body' => 'Saya sudah tunggu di depan.',
+            'read_at' => null,
+            'created_at' => now()->subSeconds(5),
+        ]);
+
+        $invoice = MitraCommissionInvoice::create([
+            'mitra_id' => $mitra->id,
+            'period_month' => '2026-12',
+            'total_orders' => 1,
+            'total_revenue' => 35000,
+            'commission_amount' => 3500,
+            'due_date' => now()->addDays(5)->toDateString(),
+            'status' => MitraCommissionInvoice::STATUS_UNPAID,
+        ]);
+
+        // Cek feed Mitra
+        $mitraResp = $this->withHeader('Authorization', 'Bearer ' . $mitraToken)
+            ->getJson('/api/mitra/notifications')
+            ->assertOk();
+
+        $mitraItems = collect($mitraResp->json('data.notifications'));
+        $mitraPayment = $mitraItems->firstWhere('type', 'payment_received');
+        $this->assertNotNull($mitraPayment);
+        $this->assertStringContainsString('Transfer Bank', $mitraPayment['body']);
+        $this->assertStringNotContainsString('TRANSFER_BANK', $mitraPayment['body']);
+        $this->assertSame('selesai', $mitraPayment['order_status']);
+
+        $mitraChats = $mitraItems->where('type', 'chat_message')->values();
+        $this->assertCount(1, $mitraChats);
+        $this->assertStringContainsString('(2 pesan baru)', $mitraChats[0]['body']);
+        $this->assertSame('selesai', $mitraChats[0]['order_status']);
+
+        $mitraComm = $mitraItems->firstWhere('type', 'commission_warning');
+        $this->assertSame((string) $invoice->id, $mitraComm['invoice_id']);
+
+        // Cek feed User
+        $this->app['auth']->forgetGuards();
+        $userResp = $this->withHeader('Authorization', 'Bearer ' . $riderToken)
+            ->getJson('/api/notifications')
+            ->assertOk();
+
+        $userItems = collect($userResp->json('data.notifications'));
+        $userPayment = $userItems->firstWhere('type', 'payment_confirmed');
+        $this->assertNotNull($userPayment);
+        $this->assertStringContainsString('Transfer Bank', $userPayment['body']);
+        $this->assertStringNotContainsString('TRANSFER_BANK', $userPayment['body']);
+        $this->assertSame('selesai', $userPayment['order_status']);
+
+        $userStatus = $userItems->firstWhere('type', 'order_status');
+        $this->assertStringNotContainsString('TRANSFER_BANK', $userStatus['body']);
+
+        $userChats = $userItems->where('type', 'chat_message')->values();
+        $this->assertCount(1, $userChats);
+        $this->assertStringContainsString('(2 pesan baru)', $userChats[0]['body']);
+        $this->assertSame('selesai', $userChats[0]['order_status']);
     }
 }

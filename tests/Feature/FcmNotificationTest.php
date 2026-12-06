@@ -995,4 +995,32 @@ class FcmNotificationTest extends TestCase
             && ($d['period_label'] ?? null) === $invoice->periodLabel()
             && ($d['amount_formatted'] ?? null) === 'Rp 20.000');
     }
+
+    public function test_chat_message_controller_sends_data_only_fcm_with_threading_metadata(): void
+    {
+        $fake = FcmService::fake();
+
+        ServiceStatusLog::create([
+            'service_request_id' => $this->serviceRequest->id,
+            'status' => 'menuju_lokasi',
+            'is_active' => true,
+            'status_at' => now(),
+        ]);
+        $fake->sent = [];
+
+        $this->actingAs($this->rider, 'sanctum')
+            ->postJson("/api/service-requests/{$this->serviceRequest->id}/messages", [
+                'body' => 'Posisi saya di sebelah minimarket ya mas.',
+            ])
+            ->assertCreated();
+
+        $fake->assertDataOnlySentTo($this->mitra, fn (array $d) => ($d['type'] ?? null) === 'chat_message'
+            && ($d['service_request_id'] ?? null) === (string) $this->serviceRequest->id
+            && ($d['service_code'] ?? null) === $this->serviceRequest->service_code
+            && ($d['sender_id'] ?? null) === (string) $this->rider->id
+            && ($d['sender_name'] ?? null) === $this->rider->name
+            && ! empty($d['message_id'])
+            && is_numeric($d['sent_at_ms'] ?? null)
+            && ($d['channel_id'] ?? null) === FcmService::CHANNEL_CHAT);
+    }
 }
