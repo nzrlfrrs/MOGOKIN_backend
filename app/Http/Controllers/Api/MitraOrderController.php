@@ -570,7 +570,7 @@ class MitraOrderController extends Controller
                 'status' => $newStatus,
                 'is_active' => true,
                 'status_at' => now(),
-                'notes' => $request->notes ?? "Status diperbarui menjadi {$newStatus}.",
+                'notes' => $request->notes ?? ('Status diperbarui menjadi ' . ServiceStatusLog::statusLabel($newStatus) . '.'),
             ]);
 
             if ($newStatus === 'dibatalkan' && $request->filled('notes')) {
