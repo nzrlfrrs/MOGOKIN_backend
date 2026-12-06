@@ -32,7 +32,8 @@ class AdminAuthWebTest extends TestCase
         $response = $this->get('/admin/login');
 
         $response->assertStatus(200);
-        $response->assertSee('placeholder="admin@mogokin.id"', false);
+        $response->assertSee('placeholder="Masukkan email administrator"', false);
+        $response->assertDontSee('admin@mogokin.id', false);
         $response->assertSee('placeholder="••••••••"', false);
         $response->assertSee('btn-toggle-password');
         $response->assertSee('toggleAdminPassword');
