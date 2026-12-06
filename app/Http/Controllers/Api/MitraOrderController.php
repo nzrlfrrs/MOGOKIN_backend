@@ -819,7 +819,7 @@ class MitraOrderController extends Controller
                 'status' => 'selesai',
                 'is_active' => true,
                 'status_at' => now(),
-                'notes' => 'Pembayaran via ' . strtoupper($payment->payment_method) . ' telah dikonfirmasi oleh montir. Pesanan servis selesai.',
+                'notes' => 'Pembayaran via ' . Payment::methodLabel($payment->payment_method) . ' telah dikonfirmasi oleh montir. Pesanan servis selesai.',
             ]);
 
             return ['order' => $order];
