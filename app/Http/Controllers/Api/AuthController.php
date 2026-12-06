@@ -656,6 +656,9 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Kode verifikasi telah dikirim ke email Anda',
+            'data' => [
+                'role' => $user->role,
+            ],
         ], 200);
     }
 
@@ -868,6 +871,9 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Jika email terdaftar, kode dikirim.',
+            'data' => [
+                'role' => $user->role,
+            ],
         ], 200);
     }
 
@@ -1000,6 +1006,9 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Sandi berhasil diubah.',
+            'data' => [
+                'role' => $user->role,
+            ],
         ], 200);
     }
 }
