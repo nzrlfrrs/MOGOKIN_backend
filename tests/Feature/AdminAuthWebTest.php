@@ -38,6 +38,14 @@ class AdminAuthWebTest extends TestCase
         $response->assertSee('btn-toggle-password');
         $response->assertSee('toggleAdminPassword');
         $response->assertSee('toggle-password-btn');
+        $response->assertSee('images/illustration_admin_login.png', false);
+
+        $illustrationPath = public_path('images/illustration_admin_login.png');
+        $this->assertFileExists($illustrationPath);
+        $dimensions = getimagesize($illustrationPath);
+        $this->assertIsArray($dimensions);
+        $this->assertSame(1200, $dimensions[0]);
+        $this->assertSame(675, $dimensions[1]);
     }
 
     public function test_guest_accessing_admin_overview_is_redirected_to_admin_login()
