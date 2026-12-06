@@ -582,7 +582,7 @@ class ServiceRequestController extends Controller
                 'status' => 'selesai',
                 'is_active' => true,
                 'status_at' => now(),
-                'notes' => 'Pembayaran lunas via ' . strtoupper($method) . '. Pesanan servis telah selesai.',
+                'notes' => 'Pembayaran lunas via ' . Payment::methodLabel($method) . '. Pesanan servis telah selesai.',
             ]);
 
             return [
@@ -615,7 +615,7 @@ class ServiceRequestController extends Controller
                 if ($mitra) {
                     $amount = (float) ($result['amount'] ?? 0);
                     $formatted = number_format($amount, 0, ',', '.');
-                    $methodLabel = strtoupper(str_replace('_', ' ', $method));
+                    $methodLabel = Payment::methodLabel($method);
                     $hasProof = (bool) ($result['has_proof'] ?? false);
                     $title = $requiresConfirmation
                         ? ($hasProof ? 'Bukti Pembayaran Diterima' : 'Konfirmasi Pembayaran Masuk')

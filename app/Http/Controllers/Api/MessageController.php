@@ -184,15 +184,19 @@ class MessageController extends Controller
                     : $user->name;
                 $preview = mb_strimwidth(trim($message->body), 0, 120, '...');
 
-                app(FcmService::class)->sendToUser(
+                app(FcmService::class)->sendDataOnlyToUser(
                     $recipient,
-                    "Pesan Baru dari {$senderName}",
-                    $preview,
                     [
                         'type' => 'chat_message',
+                        'title' => (string) $senderName,
+                        'body' => $preview,
                         'service_request_id' => (string) $order->id,
                         'service_code' => (string) ($order->service_code ?? ''),
+                        'message_id' => (string) $message->id,
+                        'sender_id' => (string) $user->id,
                         'sender_name' => (string) $senderName,
+                        'recipient_role' => (string) $recipient->role,
+                        'sent_at_ms' => (string) ($message->created_at?->getTimestampMs() ?? now()->getTimestampMs()),
                         'message_preview' => $preview,
                         'channel_id' => FcmService::CHANNEL_CHAT,
                     ]

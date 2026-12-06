@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\MitraCommissionInvoice;
+use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceRequest;
@@ -122,7 +123,9 @@ class MitraNotificationController extends Controller
             string $body,
             ?Carbon $timestamp,
             ?int $serviceRequestId = null,
-            ?string $serviceCode = null
+            ?string $serviceCode = null,
+            ?string $orderStatus = null,
+            ?int $invoiceId = null
         ) use ($readAt, $readIds): array {
             $at = $timestamp ?? now();
             $isRead = in_array($id, $readIds, true)
@@ -137,6 +140,8 @@ class MitraNotificationController extends Controller
                 'order_id' => $serviceRequestId !== null ? (string) $serviceRequestId : null,
                 'service_request_id' => $serviceRequestId !== null ? (string) $serviceRequestId : null,
                 'service_code' => $serviceCode,
+                'order_status' => $orderStatus,
+                'invoice_id' => $invoiceId !== null ? (string) $invoiceId : null,
                 'is_read' => $isRead,
                 'is_unread' => ! $isRead,
                 'created_at' => $at->toIso8601String(),
@@ -185,7 +190,8 @@ class MitraNotificationController extends Controller
                     "{$order->service_code} • {$address}",
                     $at ? Carbon::parse($at) : null,
                     $order->id,
-                    $order->service_code
+                    $order->service_code,
+                    'mencari_montir'
                 );
             }
         }
@@ -195,7 +201,7 @@ class MitraNotificationController extends Controller
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('mitra_id', $user->id);
             })
-            ->with('serviceRequest:id,service_code')
+            ->with(['serviceRequest:id,service_code', 'serviceRequest.activeStatusLog'])
             ->latest('paid_at')
             ->take(15)
             ->get();
@@ -203,7 +209,7 @@ class MitraNotificationController extends Controller
         foreach ($payments as $payment) {
             $order = $payment->serviceRequest;
             $earningsFormatted = number_format((float) ($payment->mitra_earnings ?? 0), 0, ',', '.');
-            $method = strtoupper((string) ($payment->payment_method ?? 'TUNAI'));
+            $method = Payment::methodLabel($payment->payment_method);
             $at = $payment->paid_at ?? $payment->updated_at ?? $payment->created_at;
 
             $entries[] = $makeEntry(
@@ -214,7 +220,8 @@ class MitraNotificationController extends Controller
                 "Order {$order?->service_code} lunas via {$method} • Pendapatan Rp{$earningsFormatted}",
                 $at ? Carbon::parse($at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status
             );
         }
 
@@ -223,7 +230,7 @@ class MitraNotificationController extends Controller
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('mitra_id', $user->id);
             })
-            ->with('serviceRequest:id,service_code,problem_type')
+            ->with(['serviceRequest:id,service_code,problem_type', 'serviceRequest.activeStatusLog'])
             ->latest('status_at')
             ->take(10)
             ->get();
@@ -232,7 +239,8 @@ class MitraNotificationController extends Controller
             $order = $log->serviceRequest;
             $isCancelled = $log->status === 'dibatalkan';
             $title = $isCancelled ? 'Pesanan Dibatalkan' : 'Pesanan Diterima';
-            $body = $log->notes
+            $cleanNotes = Payment::sanitizeNotes($log->notes);
+            $body = $cleanNotes
                 ?: ($isCancelled
                     ? "Order {$order?->service_code} dibatalkan."
                     : "Order {$order?->service_code} sedang ditangani.");
@@ -246,7 +254,8 @@ class MitraNotificationController extends Controller
                 $body,
                 $at ? Carbon::parse($at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status ?? $log->status
             );
         }
 
@@ -284,7 +293,7 @@ class MitraNotificationController extends Controller
         $reviews = Review::whereHas('serviceRequest', function ($q) use ($user) {
             $q->where('mitra_id', $user->id);
         })
-            ->with(['user:id,name', 'serviceRequest:id,service_code'])
+            ->with(['user:id,name', 'serviceRequest:id,service_code', 'serviceRequest.activeStatusLog'])
             ->latest('created_at')
             ->take(10)
             ->get();
@@ -305,7 +314,47 @@ class MitraNotificationController extends Controller
                 "{$customerName} memberi rating {$review->rating} bintang pada order {$order?->service_code}{$commentSnippet}",
                 $at ? Carbon::parse($at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status
+            );
+        }
+
+        // 5b. Pesan chat belum terbaca dikelompokkan 1 entri per order
+        $chatMessages = OrderMessage::where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')
+            ->whereHas('serviceRequest', function ($q) use ($user) {
+                $q->where('mitra_id', $user->id);
+            })
+            ->with([
+                'serviceRequest:id,service_code',
+                'serviceRequest.activeStatusLog',
+                'sender:id,name',
+            ])
+            ->latest('created_at')
+            ->latest('id')
+            ->take(30)
+            ->get();
+
+        foreach ($chatMessages->groupBy('service_request_id')->take(10) as $group) {
+            $latest = $group->first();
+            $unreadMsgCount = $group->count();
+            $order = $latest->serviceRequest;
+            $senderName = $latest->sender?->name ?: 'Pelanggan';
+            $snippet = Str::limit((string) $latest->body, 80);
+            $body = $unreadMsgCount > 1
+                ? "({$unreadMsgCount} pesan baru) {$snippet}"
+                : $snippet;
+
+            $entries[] = $makeEntry(
+                "mitra_chat_order_{$order?->id}_{$latest->id}",
+                'chat_message',
+                'order',
+                "Pesan Baru dari {$senderName}",
+                $body,
+                $latest->created_at ? Carbon::parse($latest->created_at) : null,
+                $order?->id,
+                $order?->service_code,
+                $order?->activeStatusLog?->status
             );
         }
 
@@ -347,7 +396,11 @@ class MitraNotificationController extends Controller
                 'finance',
                 $title,
                 $body,
-                $at ? Carbon::parse($at) : null
+                $at ? Carbon::parse($at) : null,
+                null,
+                null,
+                null,
+                $invoice->id
             );
         }
 

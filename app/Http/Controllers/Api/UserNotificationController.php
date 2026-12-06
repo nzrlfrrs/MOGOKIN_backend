@@ -136,7 +136,8 @@ class UserNotificationController extends Controller
             string $body,
             ?Carbon $timestamp,
             ?int $orderId = null,
-            ?string $serviceCode = null
+            ?string $serviceCode = null,
+            ?string $orderStatus = null
         ) use ($readAt, $readIds): array {
             $at = $timestamp ?? now();
             $isRead = in_array($id, $readIds, true)
@@ -151,6 +152,7 @@ class UserNotificationController extends Controller
                 'order_id' => $orderId !== null ? (string) $orderId : null,
                 'service_request_id' => $orderId !== null ? (string) $orderId : null,
                 'service_code' => $serviceCode,
+                'order_status' => $orderStatus,
                 'is_read' => $isRead,
                 'is_unread' => ! $isRead,
                 'created_at' => $at->toIso8601String(),
@@ -162,7 +164,11 @@ class UserNotificationController extends Controller
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })
-            ->with('serviceRequest:id,service_code,mitra_id', 'serviceRequest.mitra:id,name,workshop_name')
+            ->with([
+                'serviceRequest:id,service_code,mitra_id',
+                'serviceRequest.mitra:id,name,workshop_name',
+                'serviceRequest.activeStatusLog',
+            ])
             ->latest('status_at')
             ->take(15)
             ->get();
@@ -171,7 +177,8 @@ class UserNotificationController extends Controller
             $order = $log->serviceRequest;
             $workshopName = $order?->mitra?->workshop_name ?: ($order?->mitra?->name ?: 'Bengkel Mitra');
             $title = self::STATUS_TITLES[$log->status] ?? 'Pembaruan Status Pesanan';
-            $body = $log->notes ?: "Order {$order?->service_code} ({$workshopName}) kini berstatus {$log->status}.";
+            $cleanNote = Payment::sanitizeNotes($log->notes);
+            $body = $cleanNote ?: "Order {$order?->service_code} ({$workshopName}) kini berstatus {$log->status}.";
             $at = $log->status_at ?? $log->created_at;
 
             $entries[] = $makeEntry(
@@ -182,7 +189,8 @@ class UserNotificationController extends Controller
                 $body,
                 $at ? Carbon::parse($at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status ?? $log->status
             );
         }
 
@@ -190,7 +198,7 @@ class UserNotificationController extends Controller
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })
-            ->with('serviceRequest:id,service_code')
+            ->with(['serviceRequest:id,service_code', 'serviceRequest.activeStatusLog'])
             ->latest('paid_at')
             ->take(10)
             ->get();
@@ -198,7 +206,7 @@ class UserNotificationController extends Controller
         foreach ($payments as $payment) {
             $order = $payment->serviceRequest;
             $amountFormatted = number_format((float) ($payment->amount ?? 0), 0, ',', '.');
-            $method = strtoupper((string) ($payment->payment_method ?? 'TUNAI'));
+            $method = Payment::methodLabel($payment->payment_method);
             $at = $payment->paid_at ?? $payment->updated_at ?? $payment->created_at;
 
             $entries[] = $makeEntry(
@@ -209,7 +217,8 @@ class UserNotificationController extends Controller
                 "Pembayaran order {$order?->service_code} sebesar Rp{$amountFormatted} via {$method} telah lunas.",
                 $at ? Carbon::parse($at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status
             );
         }
 
@@ -235,7 +244,8 @@ class UserNotificationController extends Controller
                 "Bagaimana pelayanan {$workshopName} untuk order {$order->service_code}? Bagikan ulasan Anda.",
                 $at ? Carbon::parse($at) : null,
                 $order->id,
-                $order->service_code
+                $order->service_code,
+                'selesai'
             );
         }
 
@@ -244,25 +254,36 @@ class UserNotificationController extends Controller
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('user_id', $user->id);
             })
-            ->with(['serviceRequest:id,service_code', 'sender:id,name,workshop_name'])
+            ->with([
+                'serviceRequest:id,service_code',
+                'serviceRequest.activeStatusLog',
+                'sender:id,name,workshop_name',
+            ])
             ->latest('created_at')
-            ->take(10)
+            ->latest('id')
+            ->take(30)
             ->get();
 
-        foreach ($chatMessages as $msg) {
-            $order = $msg->serviceRequest;
-            $senderName = $msg->sender?->workshop_name ?: ($msg->sender?->name ?: 'Montir');
-            $snippet = Str::limit((string) $msg->body, 80);
+        foreach ($chatMessages->groupBy('service_request_id')->take(10) as $group) {
+            $latest = $group->first();
+            $unreadMsgCount = $group->count();
+            $order = $latest->serviceRequest;
+            $senderName = $latest->sender?->workshop_name ?: ($latest->sender?->name ?: 'Montir');
+            $snippet = Str::limit((string) $latest->body, 80);
+            $body = $unreadMsgCount > 1
+                ? "({$unreadMsgCount} pesan baru) {$snippet}"
+                : $snippet;
 
             $entries[] = $makeEntry(
-                "user_chat_{$msg->id}",
+                "user_chat_order_{$order?->id}_{$latest->id}",
                 'chat_message',
                 'order',
                 "Pesan Baru dari {$senderName}",
-                $snippet,
-                $msg->created_at ? Carbon::parse($msg->created_at) : null,
+                $body,
+                $latest->created_at ? Carbon::parse($latest->created_at) : null,
                 $order?->id,
-                $order?->service_code
+                $order?->service_code,
+                $order?->activeStatusLog?->status
             );
         }
 
