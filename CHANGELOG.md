@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.19] - 2026-12-06
+
+### Changed
+- **Web Admin Login FLORA Illustration Refresh (`#169`, PR `#170`)**:
+  - Replaced the legacy dark grey isometric `public/images/illustration_admin_login.png` with a custom sunlit urban dispatch studio FLORA AI illustration (`is2i-seedream-5-5-is2i`, quantized `1200x675` 16:9 PNG) aligned with MOGOKIN visual DNA.
+  - Updated `resources/views/admin/auth/login.blade.php` showcase frame (`aspect-ratio: 16 / 9`, `outline: 1px solid oklch(1 0 0 / 0.1)`, `?v=1619`), refreshed `docs/readme/admin-login.png`, and added dimension validation (`1200x675`) in `AdminAuthWebTest` (`325/325` PHPUnit tests, `2,697` assertions).
+  - Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.19`.
+
 ## [1.6.18] - 2026-12-06
 
 ### Fixed
