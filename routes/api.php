@@ -25,11 +25,11 @@ Route::get('/', function () {
 
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
 
 // OTP Authentication Routes
-Route::post('/otp/request', [AuthController::class, 'requestOtp']);
-Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
+Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:api-otp-request');
+Route::post('/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:api-otp-verify');
 
 // Password Reset Routes (Lupa Sandi via OTP Email)
 Route::prefix('auth')->group(function () {
