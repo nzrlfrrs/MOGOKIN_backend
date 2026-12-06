@@ -577,6 +577,38 @@ class MitraOrderController extends Controller
                 $lockedOrder->update(['cancellation_reason' => $request->notes]);
             }
 
+            // Sinkronisasi koordinat GPS terbaru montir saat update status (khususnya tiba di TKP)
+            $latInput = $request->input('latitude');
+            $lngInput = $request->input('longitude');
+            if ($latInput !== null && $lngInput !== null) {
+                $lat = (float) $latInput;
+                $lng = (float) $lngInput;
+                if (abs($lat) > 0.0001 || abs($lng) > 0.0001) {
+                    $user->forceFill([
+                        'latitude' => $lat,
+                        'longitude' => $lng,
+                    ])->save();
+                }
+            }
+
+            if ($newStatus === 'tiba' && $lockedOrder->pickup_latitude !== null && $lockedOrder->pickup_longitude !== null) {
+                $tkpLat = (float) $lockedOrder->pickup_latitude;
+                $tkpLng = (float) $lockedOrder->pickup_longitude;
+                $currentLat = $user->latitude !== null ? (float) $user->latitude : null;
+                $currentLng = $user->longitude !== null ? (float) $user->longitude : null;
+                $shouldSnapToTkp = $currentLat === null
+                    || $currentLng === null
+                    || (abs($currentLat) <= 0.0001 && abs($currentLng) <= 0.0001)
+                    || $this->haversineKm($currentLat, $currentLng, $tkpLat, $tkpLng) <= 0.15;
+
+                if ($shouldSnapToTkp) {
+                    $user->forceFill([
+                        'latitude' => $tkpLat,
+                        'longitude' => $tkpLng,
+                    ])->save();
+                }
+            }
+
             return ['order' => $lockedOrder];
         });
 

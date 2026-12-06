@@ -276,7 +276,15 @@ function applyMapTiles() {
     }).addTo(map);
 }
 
-function makeStatusCircleIcon(fillHex, shadowRgba, size = 22, innerDot = true) {
+const MITRA_ICON_SPECS = {
+    online_idle: ['#10B981', 'rgba(16,185,129,0.45)', 22, true],
+    en_route: ['#2563EB', 'rgba(37,99,235,0.45)', 24, true],
+    inspecting: ['#F59E0B', 'rgba(245,158,11,0.45)', 24, true],
+    waiting_payment: ['#7C3AED', 'rgba(124,58,237,0.45)', 24, true],
+    offline: ['#64748B', 'rgba(15,23,42,0.35)', 20, false],
+};
+
+function makeStatusCircleIcon(fillHex, shadowRgba, size = 22, innerDot = true, anchorOffsetX = 0) {
     const outer = document.createElement('div');
     outer.style.backgroundColor = fillHex;
     outer.style.width = `${size}px`;
@@ -287,6 +295,7 @@ function makeStatusCircleIcon(fillHex, shadowRgba, size = 22, innerDot = true) {
     outer.style.display = 'flex';
     outer.style.alignItems = 'center';
     outer.style.justifyContent = 'center';
+    outer.style.boxSizing = 'border-box';
 
     if (innerDot) {
         const dot = document.createElement('div');
@@ -301,23 +310,32 @@ function makeStatusCircleIcon(fillHex, shadowRgba, size = 22, innerDot = true) {
         className: 'custom-div-icon',
         html: outer.outerHTML,
         iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
+        iconAnchor: [size / 2 + anchorOffsetX, size / 2],
     });
 }
 
+function getMitraIcon(state, isOnline, anchorOffsetX = 0) {
+    const resolvedState = MITRA_ICON_SPECS[state] ? state : (isOnline ? 'online_idle' : 'offline');
+    if (anchorOffsetX === 0 && mitraIcons[resolvedState]) {
+        return mitraIcons[resolvedState];
+    }
+    const [fillHex, shadowRgba, size, innerDot] = MITRA_ICON_SPECS[resolvedState];
+    return makeStatusCircleIcon(fillHex, shadowRgba, size, innerDot, anchorOffsetX);
+}
+
 const mitraIcons = {
-    online_idle: makeStatusCircleIcon('#10B981', 'rgba(16,185,129,0.45)', 22, true),
-    en_route: makeStatusCircleIcon('#2563EB', 'rgba(37,99,235,0.45)', 24, true),
-    inspecting: makeStatusCircleIcon('#F59E0B', 'rgba(245,158,11,0.45)', 24, true),
-    waiting_payment: makeStatusCircleIcon('#7C3AED', 'rgba(124,58,237,0.45)', 24, true),
-    offline: makeStatusCircleIcon('#64748B', 'rgba(15,23,42,0.35)', 20, false),
+    online_idle: makeStatusCircleIcon(...MITRA_ICON_SPECS.online_idle),
+    en_route: makeStatusCircleIcon(...MITRA_ICON_SPECS.en_route),
+    inspecting: makeStatusCircleIcon(...MITRA_ICON_SPECS.inspecting),
+    waiting_payment: makeStatusCircleIcon(...MITRA_ICON_SPECS.waiting_payment),
+    offline: makeStatusCircleIcon(...MITRA_ICON_SPECS.offline),
 };
 
 const sosIcon = L.divIcon({
     className: 'custom-div-icon',
-    html: '<div class="sos-marker-wrap" aria-label="Order Darurat SOS"><span class="sos-marker-ring"></span><span class="sos-marker-core">SOS</span></div>',
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
+    html: '<div class="sos-marker-wrap" aria-label="Order Darurat SOS" style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;overflow:visible;"><span class="sos-marker-ring" style="position:absolute;inset:0;border-radius:50%;background-color:rgba(225,29,46,0.34);"></span><span class="sos-marker-core" style="position:relative;z-index:2;width:28px;height:28px;border-radius:50%;background-color:#E11D2E;border:2.5px solid #FFFFFF;color:#FFFFFF;font-size:9px;font-weight:800;line-height:1;letter-spacing:0.02em;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(225,29,46,0.45);box-sizing:border-box;">SOS</span></div>',
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
 });
 
 function buildOrderPopup(order) {
@@ -631,8 +649,34 @@ function updateMarkers(montirData, ordersData = orderItems.value) {
         if (mapFilter.value === 'all' && !(showOnline || showBusy || showOffline)) return;
 
         const key = `mitra:${m.id}`;
-        const icon = mitraIcons[state] || (isOnline ? mitraIcons.online_idle : mitraIcons.offline);
-        const marker = L.marker([Number(m.latitude), Number(m.longitude)], {
+        const mLat = Number(m.latitude);
+        const mLng = Number(m.longitude);
+        const activeOrder = m.active_order;
+        const pLat = activeOrder?.pickup_latitude !== null && activeOrder?.pickup_latitude !== undefined
+            ? Number(activeOrder.pickup_latitude)
+            : NaN;
+        const pLng = activeOrder?.pickup_longitude !== null && activeOrder?.pickup_longitude !== undefined
+            ? Number(activeOrder.pickup_longitude)
+            : NaN;
+        const hasPickupCoords = Number.isFinite(pLat) && Number.isFinite(pLng) && (Math.abs(pLat) > 0.0001 || Math.abs(pLng) > 0.0001);
+        const degDistance = hasPickupCoords ? Math.hypot(pLat - mLat, pLng - mLng) : Infinity;
+
+        if (busy && hasPickupCoords && degDistance > 0.00014) {
+            const lineColor = state === 'en_route'
+                ? '#2563EB'
+                : (state === 'waiting_payment' ? '#7C3AED' : '#F59E0B');
+            L.polyline([[mLat, mLng], [pLat, pLng]], {
+                color: lineColor,
+                weight: 3,
+                opacity: 0.78,
+                dashArray: '6 6',
+                interactive: false,
+            }).addTo(markersLayer);
+        }
+
+        const shouldOffsetPin = (state === 'inspecting' || state === 'waiting_payment') && hasPickupCoords && degDistance <= 0.00018;
+        const icon = getMitraIcon(state, isOnline, shouldOffsetPin ? 14 : 0);
+        const marker = L.marker([mLat, mLng], {
             icon,
             zIndexOffset: busy ? 250 : isOnline ? 100 : 0,
         }).bindPopup(buildMontirPopup(m));
@@ -1310,6 +1354,7 @@ onUnmounted(() => {
     border-radius: 16px;
     padding: 24px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    scroll-margin-top: 84px;
 }
 
 .map-section-header {
@@ -1436,6 +1481,7 @@ onUnmounted(() => {
     height: 560px;
     width: 100%;
     z-index: 10;
+    scroll-margin-top: 84px;
 }
 
 .map-atmosphere-layer {
@@ -1868,37 +1914,40 @@ onUnmounted(() => {
 
 .sos-marker-wrap {
     position: relative;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: visible;
 }
 
 .sos-marker-ring {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background-color: rgba(225, 29, 46, 0.35);
+    background-color: rgba(225, 29, 46, 0.34);
     animation: sos-radar 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 .sos-marker-core {
     position: relative;
     z-index: 2;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background-color: #e11d2e;
     border: 2.5px solid #ffffff;
     color: #ffffff;
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 800;
+    line-height: 1;
     letter-spacing: 0.02em;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 10px rgba(225, 29, 46, 0.45);
+    box-shadow: 0 4px 12px rgba(225, 29, 46, 0.45);
+    box-sizing: border-box;
 }
 
 .map-refresh-btn {

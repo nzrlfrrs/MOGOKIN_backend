@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.17] - 2026-12-06
+
+### Fixed
+- **Mitra Arrival GPS Sync & Web Admin Fleet Map SOS Pin (`#162`, PR `#163`)**:
+  - Updated `UpdateStatusRequest` & `MitraOrderController::updateStatus` to accept optional `latitude`/`longitude` coordinates and snap partner coordinates cleanly to `pickup_latitude`/`pickup_longitude` on `tiba` when reported GPS is missing or within `<= 150m` (`<= 0.15 km` Haversine) of the TKP.
+  - Exposed `mitra_id` in `active_orders` and `pickup_latitude`/`pickup_longitude` inside busy partners' `active_order` payload on `GET /admin/montir-sebaran` (`Admin\OverviewController`).
+  - Applied explicit inline styling to Leaflet `sosIcon` (`36x36` centered radar pin), added dashed active-order `L.polyline` connectors when partner distance exceeds `~15m`, added side-by-side `anchorOffsetX = 14` offset when inspecting/awaiting payment within `<= 20m` of TKP, and added `scroll-margin-top: 84px` on `.map-section-card` and `#montir-map` (`resources/js/pages/Admin/Overview.vue`, `MitraArrivalAndOverviewMapTest`; `323/323` PHPUnit tests, `2,655` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.17`.
+
 ## [1.6.16] - 2026-12-06
 
 ### Added

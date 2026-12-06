@@ -26,6 +26,8 @@ class UpdateStatusRequest extends FormRequest
         return [
             'status' => 'required|in:menuju_lokasi,tiba,inspeksi,menunggu_pembayaran,dibatalkan',
             'notes' => 'nullable|string|max:255',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ];
     }
 
@@ -39,6 +41,10 @@ class UpdateStatusRequest extends FormRequest
             'status.in' => 'Status yang dipilih tidak valid.',
             'notes.string' => 'Catatan harus berupa teks.',
             'notes.max' => 'Catatan status maksimal 255 karakter.',
+            'latitude.numeric' => 'Latitude lokasi montir tidak valid.',
+            'latitude.between' => 'Latitude lokasi montir harus berada di antara -90 hingga 90.',
+            'longitude.numeric' => 'Longitude lokasi montir tidak valid.',
+            'longitude.between' => 'Longitude lokasi montir harus berada di antara -180 hingga 180.',
         ];
     }
 
