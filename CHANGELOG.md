@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.15] - 2026-12-06
+
+### Changed
+- **OTP & Password Reset Email Redesign Opsi C (Urgent-First) (`#158`, PR `#159`)**:
+  - Redesigned `resources/views/emails/otp.blade.php` and `resources/views/emails/otp-plain.blade.php` (`App\Mail\OtpVerificationMail`) with a dark `#0F172A` urgent-first verification banner, high-contrast centered 6-digit OTP box (`tracking`), context-aware copy for `login` vs `reset_password`, crisp inline FLORA hero illustration (`public/emails/illustration_otp_hero.png`) and logo (`public/emails/logo_mogokin_red.png`), and clean mobile-safe tables (`315/315` PHPUnit tests, `2,556` assertions).
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.15`.
+
 ## [1.6.14] - 2026-12-06
 
 ### Added
