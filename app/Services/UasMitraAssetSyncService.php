@@ -253,13 +253,18 @@ class UasMitraAssetSyncService
                 ->orWhere('notes', 'like', '%transfer_bank%')
                 ->orWhere('notes', 'like', '%via CASH%')
                 ->orWhere('notes', 'like', '%via cash%')
-                ->orWhere('notes', 'like', '%via TUNAI%');
+                ->orWhere('notes', 'like', '%via TUNAI%')
+                ->orWhere('notes', 'like', '%menuju_lokasi%')
+                ->orWhere('notes', 'like', '%menunggu_pembayaran%')
+                ->orWhere('notes', 'like', '%mencari_montir%')
+                ->orWhere('notes', 'like', 'Status diperbarui menjadi %');
         })->get();
 
         $cleaned = 0;
         foreach ($logs as $log) {
-            $sanitized = Payment::sanitizeNotes($log->notes);
-            if ($sanitized !== $log->notes) {
+            $rawNotes = $log->getRawOriginal('notes');
+            $sanitized = ServiceStatusLog::sanitizeNotes($rawNotes);
+            if ($sanitized !== $rawNotes) {
                 $log->notes = $sanitized;
                 $log->save();
                 $cleaned++;
