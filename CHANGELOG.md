@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.20] - 2026-12-07
+
+### Security
+- **Public Auth/OTP Rate-Limiting & Approved KYC Document Lock (PR `#166`)**:
+  - Registered dual-key `email + IP` named rate limiters in `AppServiceProvider` (`api-login`: 15/min IP & 10/min email; `api-otp-request`: 6/min IP & 4/min email; `api-otp-verify`: 10/min IP & 8/min email) attached in `routes/api.php` to prevent `X-Forwarded-For` spoofing bypass behind Azure reverse proxy.
+  - Locked `MitraDocumentController::upload()` with HTTP `422` whenever a workshop verification is already `approved`, and extended `deleteManagedVerificationFile()` to clean up stale verification assets from `Storage::disk('public')` in addition to `local`.
+  - Added 5 automated regression tests in `tests/Feature/AuthRateLimitTest.php` and `tests/Feature/MitraDocumentApiTest.php` (`330/330` PHPUnit tests, `2,728` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.20`.
+
 ## [1.6.19] - 2026-12-06
 
 ### Changed
