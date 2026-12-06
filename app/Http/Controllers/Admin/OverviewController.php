@@ -166,6 +166,7 @@ class OverviewController extends Controller
                     'status' => $status,
                     'status_label' => $statusLabels[$status] ?? $status,
                     'pickup_address' => $order->pickup_address ?? 'Lokasi TKP',
+                    'mitra_id' => $order->mitra_id,
                     'mitra_name' => $order->mitra?->workshop_name ?: ($order->mitra?->name ?? 'Belum ditugaskan'),
                     'is_unassigned' => $status === 'mencari_montir',
                     'latitude' => (float) $order->pickup_latitude,
@@ -273,6 +274,8 @@ class OverviewController extends Controller
                     'status' => $orderStatus,
                     'status_label' => $orderStatusLabels[$orderStatus] ?? $orderStatus,
                     'rider_name' => $activeOrder->user?->name ?? 'Pengendara',
+                    'pickup_latitude' => $activeOrder->pickup_latitude !== null ? (float) $activeOrder->pickup_latitude : null,
+                    'pickup_longitude' => $activeOrder->pickup_longitude !== null ? (float) $activeOrder->pickup_longitude : null,
                     'detail_url' => "/admin/orders/{$activeOrder->id}",
                 ] : null,
             ];
