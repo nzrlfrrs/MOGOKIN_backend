@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.21] - 2026-12-07
+
+### Added
+- **Account Role Auto-Detection in OTP & Password Reset Responses (`#173`, PR `#174`)**:
+  - Updated `AuthController::requestOtp()`, `forgotPassword()`, and `resetPassword()` to include `data.role` (`user`/`mitra`) on HTTP `200` responses for registered non-admin accounts while keeping unregistered and admin `forgotPassword()` requests opaque without `data.role`.
+  - Added regression coverage in `tests/Feature/AuthApiTest.php` and `tests/Feature/PasswordResetTest.php` (`332/332` PHPUnit tests, `2,739` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.21`.
+
 ## [1.6.20] - 2026-12-07
 
 ### Security
