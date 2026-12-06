@@ -670,7 +670,7 @@
                                 required
                                 autofocus
                                 autocomplete="email"
-                                placeholder="admin@mogokin.id"
+                                placeholder="Masukkan email administrator"
                                 class="input-control"
                             >
                         </div>
