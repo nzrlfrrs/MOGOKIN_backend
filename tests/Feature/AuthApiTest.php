@@ -600,6 +600,23 @@ class AuthApiTest extends TestCase
         $this->assertFalse(Cache::has('otp_rate_user@mogokin.id'));
     }
 
+    public function test_request_otp_returns_account_role_for_user_and_mitra(): void
+    {
+        Cache::flush();
+
+        $userResponse = $this->postJson('/api/otp/request', [
+            'email' => 'user@mogokin.id',
+        ]);
+        $userResponse->assertStatus(200)
+            ->assertJsonPath('data.role', 'user');
+
+        $mitraResponse = $this->postJson('/api/otp/request', [
+            'email' => 'mitra@mogokin.id',
+        ]);
+        $mitraResponse->assertStatus(200)
+            ->assertJsonPath('data.role', 'mitra');
+    }
+
     // =========================================================================
     // 7. ROLE OTORISASI (USER VS MITRA)
     // =========================================================================

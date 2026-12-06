@@ -311,4 +311,38 @@ class PasswordResetTest extends TestCase
         $mismatchResponse->assertStatus(422)
             ->assertJsonValidationErrors(['password']);
     }
+
+    public function test_forgot_and_reset_password_return_account_role_for_mitra_and_user(): void
+    {
+        Mail::fake();
+        RateLimiter::clear('forgot_password_rate:mitra@mogokin.id');
+        RateLimiter::clear('forgot_password_rate:unregistered@mogokin.id');
+
+        $mitraForgot = $this->postJson('/api/auth/forgot-password', [
+            'email' => 'mitra@mogokin.id',
+        ]);
+        $mitraForgot->assertStatus(200)
+            ->assertJsonPath('data.role', 'mitra');
+
+        $unregisteredForgot = $this->postJson('/api/auth/forgot-password', [
+            'email' => 'unregistered@mogokin.id',
+        ]);
+        $unregisteredForgot->assertStatus(200)
+            ->assertJsonMissingPath('data.role');
+
+        $tokenRecord = DB::table('password_reset_tokens')
+            ->where('email', 'mitra@mogokin.id')
+            ->where('purpose', 'reset_password')
+            ->first();
+        $this->assertNotNull($tokenRecord);
+
+        $resetResponse = $this->postJson('/api/auth/reset-password', [
+            'email' => 'mitra@mogokin.id',
+            'otp' => $tokenRecord->token,
+            'password' => 'mitraBaru123',
+            'password_confirmation' => 'mitraBaru123',
+        ]);
+        $resetResponse->assertStatus(200)
+            ->assertJsonPath('data.role', 'mitra');
+    }
 }
