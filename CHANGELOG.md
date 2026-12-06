@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.16] - 2026-12-06
+
+### Added
+- **UAS Clean Data & Complete 4 Legal Documents Sync (`#160`, PR `#161`)**:
+  - Added `App\Services\UasMitraAssetSyncService`, Artisan command `mogokin:sync-uas-assets`, and idempotent migration `database/migrations/2026_12_06_000002_sync_uas_mitra_documents_and_clean_demo_data.php` (`DemoScenarioSeeder` integration) powered by a curated 19-file offline asset pool under `resources/assets/uas/` (`workshops`, `mechanics`, `riders`, `inspections`, open-source `DejaVuSans` fonts).
+  - Generated all 4 private legal verification documents (`id_card_photo`, `workshop_photo`, `business_permit`, `mechanic_certificate` under `Storage::disk('local')`) and valid unique 16-digit dummy NIK numbers for every mitra account while strictly preserving existing `verification_status`, `rejection_reason`, and `verified_at`.
+  - Diversified missing, broken, or duplicate-hash profile avatars onto `Storage::disk('public')` and replaced junk demo diagnoses (`bigger`, `tes`), tall mobile screenshots, missing inspection photos, and legacy `TRANSFER_BANK` status log notes.
+- **High-Priority Data-Only Chat FCM & Grouped Unread Feeds (`#160`, PR `#161`)**:
+  - Switched `MessageController::store` chat notifications to `FcmService::sendDataOnlyToUser()` carrying rich thread metadata (`type`, `service_request_id`, `service_code`, `message_id`, `sender_id`, `sender_name`, `recipient_role`, `sent_at_ms`, `message_preview`, `channel_id`) so Android bundles incoming chat bubbles cleanly per order using `MessagingStyleInformation`.
+  - Added `Payment::methodLabel()` & `Payment::sanitizeNotes()` eliminating raw `TRANSFER_BANK` labels across order receipts and notifications, enriched `UserNotificationController` & `MitraNotificationController` with `order_status` and `invoice_id` metadata, and grouped unread order chat notifications into one clean entry per `service_request_id` (`319/319` PHPUnit tests, `2,635` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.16`.
+
 ## [1.6.15] - 2026-12-06
 
 ### Changed
