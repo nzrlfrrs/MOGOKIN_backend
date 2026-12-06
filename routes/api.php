@@ -18,18 +18,18 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.19',
+        'version' => '1.6.20',
         'server_time' => now()->toIso8601String(),
     ]);
 });
 
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
 
 // OTP Authentication Routes
-Route::post('/otp/request', [AuthController::class, 'requestOtp']);
-Route::post('/otp/verify', [AuthController::class, 'verifyOtp']);
+Route::post('/otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:api-otp-request');
+Route::post('/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:api-otp-verify');
 
 // Password Reset Routes (Lupa Sandi via OTP Email)
 Route::prefix('auth')->group(function () {

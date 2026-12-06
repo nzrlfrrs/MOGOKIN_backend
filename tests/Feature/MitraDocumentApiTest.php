@@ -197,4 +197,69 @@ class MitraDocumentApiTest extends TestCase
         Storage::disk('local')->assertExists($newPath);
         Storage::disk('local')->assertMissing($oldPath);
     }
+
+    public function test_approved_mitra_cannot_overwrite_verified_documents(): void
+    {
+        Storage::fake('local');
+
+        $mitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+        ]);
+
+        $verification = Verification::create([
+            'user_id' => $mitra->id,
+            'id_card_number' => '3374012805980033',
+            'id_card_photo' => 'verifications/existing_ktp.png',
+            'workshop_photo' => 'verifications/existing_ws.png',
+            'verification_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($mitra, 'sanctum')
+            ->postJson('/api/mitra/documents', [
+                'type' => 'id_card',
+                'id_card_number' => '3374012805980033',
+                'file' => $this->tinyPngUpload('ktp_replace.png'),
+            ]);
+
+        $response
+            ->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+            ]);
+
+        $this->assertSame('verifications/existing_ktp.png', $verification->fresh()->id_card_photo);
+    }
+
+    public function test_reupload_cleans_up_legacy_file_on_public_disk(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $mitra = User::factory()->create([
+            'role' => 'mitra',
+            'is_active' => true,
+        ]);
+
+        Storage::disk('public')->put('verifications/legacy_workshop.png', 'legacy-bytes');
+
+        Verification::create([
+            'user_id' => $mitra->id,
+            'id_card_number' => '3374012805980044',
+            'id_card_photo' => 'verifications/existing_ktp.png',
+            'workshop_photo' => 'verifications/legacy_workshop.png',
+            'verification_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($mitra, 'sanctum')
+            ->post('/api/mitra/documents', [
+                'type' => 'workshop_photo',
+                'file' => $this->tinyPngUpload('ws_baru.png'),
+            ]);
+
+        $response->assertStatus(200);
+        $newPath = (string) $response->json('data.path');
+        Storage::disk('local')->assertExists($newPath);
+        Storage::disk('public')->assertMissing('verifications/legacy_workshop.png');
+    }
 }
