@@ -134,6 +134,13 @@ class MitraDocumentController extends Controller
             ->latest('id')
             ->first();
 
+        if ($existingVerification && $existingVerification->verification_status === 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dokumen legalitas bengkel Anda sudah terverifikasi (approved) dan tidak dapat diubah langsung. Hubungi admin bila perlu pembaruan data.',
+            ], 422);
+        }
+
         $validator = Validator::make($request->all(), [
             'type' => ['required', 'string', 'in:id_card,business_permit,workshop_photo,mechanic_certificate'],
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -235,6 +242,10 @@ class MitraDocumentController extends Controller
 
         if (Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
         }
     }
 }
