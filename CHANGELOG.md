@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.23] - 2026-12-07
+
+### Added
+- **In-App Auto-Update API & Admin APK Release Panel (`#175`, PR `#176`)**:
+  - Added `App\Services\MobileReleaseService` backed by `app_settings` (`mobile_latest_release`) and persistent `storage/app/app-releases` with ZIP magic byte (`PK`) + `\ZipArchive` `AndroidManifest.xml` inspection, server-generated filenames (`mogokin-b<build>.apk`), server-computed SHA-256 checksums, path confinement, and old build pruning (retaining latest 2 builds).
+  - Exposed public rate-limited endpoints `GET /api/app-version` (`?current_build=`, returning `update_available`, `must_update`, `sha256`, `file_size_bytes`, and `download_url`) and `GET /api/app-version/apk` (`application/vnd.android.package-archive`, `X-Content-Type-Options: nosniff`, `X-APK-SHA256`).
+  - Added Web Admin SPA module `/admin/app-release` (`Admin\AppReleaseController`, `resources/js/pages/Admin/AppRelease/Index.vue`, sidebar menu `Rilis Aplikasi` in `AdminLayout.vue`, and `app_release.published`/`app_release.cleared` activity audit logs) and raised Docker Nginx/PHP upload limits to `100M`/`105M`.
+  - Added 6 feature & security tests in `tests/Feature/AppAutoUpdateTest.php` (`342/342` PHPUnit tests, `2,854` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.23`.
+
 ## [1.6.22] - 2026-12-07
 
 ### Fixed

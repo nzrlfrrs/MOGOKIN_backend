@@ -403,10 +403,10 @@ onUnmounted(() => {
 
             <div class="sidebar-footer">
                 <div class="sidebar-footer-full">
-                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.22</div>
+                    <div style="font-size: 11px; color: var(--color-neutral-500);">MOGOKIN Admin v1.6.23</div>
                     <div style="font-size: 11px; color: var(--color-neutral-300);">PBL-202601-07 Polines</div>
                 </div>
-                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.22">v1.6.22</div>
+                <div class="sidebar-footer-compact" title="MOGOKIN Admin v1.6.23">v1.6.23</div>
             </div>
         </aside>
 
