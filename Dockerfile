@@ -9,7 +9,7 @@ RUN install-php-extensions pdo_pgsql bcmath gd zip intl exif pcntl opcache sodiu
 
 # Production PHP settings + upload limit
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && printf "upload_max_filesize=20M\npost_max_size=20M\n" > "$PHP_INI_DIR/conf.d/uploads.ini"
+    && printf "upload_max_filesize=100M\npost_max_size=105M\nmax_input_time=120\nmax_execution_time=120\n" > "$PHP_INI_DIR/conf.d/uploads.ini"
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 

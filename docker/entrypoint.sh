@@ -8,7 +8,7 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 # storage/ is a volume, so make sure the folders exist and belong to www-data
-mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+mkdir -p storage/app/public storage/app/app-releases storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 chmod -R ug+rwX storage bootstrap/cache
 
