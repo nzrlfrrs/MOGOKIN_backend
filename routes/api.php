@@ -81,6 +81,10 @@ Route::get('/pricing', function (\Illuminate\Http\Request $request) {
     ]);
 });
 
+// Pembaruan Otomatis Aplikasi Mobile (Cek Versi & Unduh APK Resmi)
+Route::get('/app-version', [\App\Http\Controllers\Api\AppVersionController::class, 'show'])->middleware('throttle:60,1');
+Route::get('/app-version/apk', [\App\Http\Controllers\Api\AppVersionController::class, 'downloadApk'])->middleware('throttle:20,1');
+
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

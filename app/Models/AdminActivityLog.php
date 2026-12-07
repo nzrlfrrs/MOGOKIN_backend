@@ -21,6 +21,8 @@ class AdminActivityLog extends Model
         'commission.approved' => 'Verifikasi Lunas Tagihan Komisi',
         'commission.rejected' => 'Tolak Bukti Setor Komisi',
         'pricing.updated' => 'Perbarui Tarif Panggilan Jarak',
+        'app_release.published' => 'Publikasi Rilis APK Mobile',
+        'app_release.cleared' => 'Hapus Berkas APK Rilis Mobile',
     ];
 
     protected $fillable = [
