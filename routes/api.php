@@ -18,7 +18,7 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.22',
+        'version' => '1.6.23',
         'server_time' => now()->toIso8601String(),
     ]);
 });
@@ -80,6 +80,10 @@ Route::get('/pricing', function (\Illuminate\Http\Request $request) {
         'estimate' => $estimate,
     ]);
 });
+
+// Pembaruan Otomatis Aplikasi Mobile (Cek Versi & Unduh APK Resmi)
+Route::get('/app-version', [\App\Http\Controllers\Api\AppVersionController::class, 'show'])->middleware('throttle:60,1');
+Route::get('/app-version/apk', [\App\Http\Controllers\Api\AppVersionController::class, 'downloadApk'])->middleware('throttle:20,1');
 
 // Protected Routes (Bearer Token Sanctum)
 Route::middleware('auth:sanctum')->group(function () {

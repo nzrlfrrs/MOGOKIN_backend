@@ -54,6 +54,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Modul Administrator Internal & Pengaturan Tarif
         Route::get('/tarif', [\App\Http\Controllers\Admin\PricingController::class, 'index'])->name('tarif.index');
         Route::put('/tarif', [\App\Http\Controllers\Admin\PricingController::class, 'update'])->name('tarif.update');
+        Route::get('/app-release', [\App\Http\Controllers\Admin\AppReleaseController::class, 'index'])->name('app-release.index');
+        Route::post('/app-release', [\App\Http\Controllers\Admin\AppReleaseController::class, 'store'])->name('app-release.store');
+        Route::delete('/app-release', [\App\Http\Controllers\Admin\AppReleaseController::class, 'destroy'])->name('app-release.destroy');
         Route::get('/administrators', [\App\Http\Controllers\Admin\AdministratorController::class, 'index'])->name('administrators.index');
         Route::get('/administrators/{id}', [\App\Http\Controllers\Admin\AdministratorController::class, 'show'])->whereNumber('id')->name('administrators.show');
         Route::get('/aktivitas', [\App\Http\Controllers\Admin\AdminActivityLogController::class, 'index'])->name('aktivitas.index');
