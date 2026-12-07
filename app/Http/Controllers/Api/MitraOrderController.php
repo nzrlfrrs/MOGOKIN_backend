@@ -705,6 +705,13 @@ class MitraOrderController extends Controller
                     )['call_fee'];
                 $totalAmount = round($lockedCallFee + $serviceFee, 2);
 
+                if ($totalAmount <= 0) {
+                    return [
+                        'error' => 'Total tagihan servis harus lebih dari Rp0 sebelum melanjutkan ke pembayaran.',
+                        'status' => 422,
+                    ];
+                }
+
                 $updatePayload = [
                     'diagnosis' => $request->diagnosis,
                     'call_fee' => $lockedCallFee,

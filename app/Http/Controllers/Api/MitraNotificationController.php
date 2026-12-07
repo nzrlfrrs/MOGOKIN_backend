@@ -149,9 +149,18 @@ class MitraNotificationController extends Controller
             ];
         };
 
-        // 1. Order masuk terbuka (mencari_montir dalam 60 menit terakhir & belum ditolak mitra)
+        // 1. Order masuk terbuka (mencari_montir dalam 60 menit terakhir, mitra online, tidak overdue, & dalam radius 15 km)
         $latestVerification = $user->latestVerification;
-        if ($latestVerification && $latestVerification->verification_status === 'approved') {
+        $canReceiveIncoming = $latestVerification
+            && $latestVerification->verification_status === 'approved'
+            && (bool) $user->is_online
+            && ! \App\Services\CommissionBillingService::hasOverdueInvoice($user);
+
+        if ($canReceiveIncoming) {
+            $mitraLat = $user->latitude !== null ? (float) $user->latitude : null;
+            $mitraLng = $user->longitude !== null ? (float) $user->longitude : null;
+            $radiusKm = 15.0;
+
             $incomingOrders = ServiceRequest::whereNull('mitra_id')
                 ->whereHas('activeStatusLog', function ($q) {
                     $q->where('status', 'mencari_montir')
@@ -166,15 +175,40 @@ class MitraNotificationController extends Controller
                 ->latest('id')
                 ->take(10)
                 ->get()
-                ->reject(function ($order) use ($user) {
+                ->reject(function ($order) use ($user, $mitraLat, $mitraLng, $radiusKm) {
                     $declinedIds = Cache::get("order_declined_mitras_{$order->id}", []);
 
                     if (in_array($user->id, $declinedIds, true)) {
                         return true;
                     }
 
-                    return $order->isPreferredMitraExclusiveActive($declinedIds)
-                        && (int) $order->preferred_mitra_id !== (int) $user->id;
+                    if (
+                        $order->isPreferredMitraExclusiveActive($declinedIds)
+                        && (int) $order->preferred_mitra_id !== (int) $user->id
+                    ) {
+                        return true;
+                    }
+
+                    // Untuk broadcast terbuka (bukan bengkel pilihan), terapkan filter radius 15 km
+                    if (
+                        (int) $order->preferred_mitra_id !== (int) $user->id
+                        && $mitraLat !== null
+                        && $mitraLng !== null
+                        && $order->pickup_latitude !== null
+                        && $order->pickup_longitude !== null
+                    ) {
+                        $distanceKm = $this->haversineKm(
+                            $mitraLat,
+                            $mitraLng,
+                            (float) $order->pickup_latitude,
+                            (float) $order->pickup_longitude
+                        );
+                        if ($distanceKm > $radiusKm) {
+                            return true;
+                        }
+                    }
+
+                    return false;
                 });
 
             foreach ($incomingOrders as $order) {
@@ -196,20 +230,39 @@ class MitraNotificationController extends Controller
             }
         }
 
-        // 2. Pembayaran lunas milik mitra
-        $payments = Payment::where('payment_status', 'paid')
+        // 2. Pembayaran lunas & menunggu konfirmasi milik mitra
+        $payments = Payment::whereIn('payment_status', ['paid', 'pending_confirmation'])
             ->whereHas('serviceRequest', function ($q) use ($user) {
                 $q->where('mitra_id', $user->id);
             })
             ->with(['serviceRequest:id,service_code', 'serviceRequest.activeStatusLog'])
-            ->latest('paid_at')
+            ->orderByRaw('COALESCE(paid_at, updated_at, created_at) DESC')
             ->take(15)
             ->get();
 
         foreach ($payments as $payment) {
             $order = $payment->serviceRequest;
-            $earningsFormatted = number_format((float) ($payment->mitra_earnings ?? 0), 0, ',', '.');
             $method = Payment::methodLabel($payment->payment_method);
+
+            if ($payment->payment_status === 'pending_confirmation') {
+                $amountFormatted = number_format((float) ($payment->amount ?? 0), 0, ',', '.');
+                $at = $payment->updated_at ?? $payment->created_at;
+
+                $entries[] = $makeEntry(
+                    "payment_pending_{$payment->id}",
+                    'payment_submitted',
+                    'finance',
+                    'Konfirmasi Pembayaran Masuk',
+                    "Order {$order?->service_code} dibayar via {$method} (Rp{$amountFormatted}). Segera konfirmasi lunas.",
+                    $at ? Carbon::parse($at) : null,
+                    $order?->id,
+                    $order?->service_code,
+                    $order?->activeStatusLog?->status ?? 'menunggu_pembayaran'
+                );
+                continue;
+            }
+
+            $earningsFormatted = number_format((float) ($payment->mitra_earnings ?? 0), 0, ',', '.');
             $at = $payment->paid_at ?? $payment->updated_at ?? $payment->created_at;
 
             $entries[] = $makeEntry(
@@ -411,5 +464,16 @@ class MitraNotificationController extends Controller
 
             return $item;
         }, array_slice($entries, 0, 30));
+    }
+
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return $earthRadius * 2 * atan2(sqrt($a), sqrt(max(0.0, 1 - $a)));
     }
 }
