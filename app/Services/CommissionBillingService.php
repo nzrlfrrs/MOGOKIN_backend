@@ -133,13 +133,7 @@ class CommissionBillingService
                 ]);
 
                 if ($invoice->mitra && $invoice->mitra->role === 'mitra') {
-                    $invoice->mitra->update([
-                        'is_active' => false,
-                        'is_online' => false,
-                        'suspend_reason' => MitraCommissionInvoice::OVERDUE_SUSPEND_REASON,
-                        'suspended_by' => 'Sistem Otomatis',
-                        'suspended_at' => now(),
-                    ]);
+                    $this->applyOverdueLockToMitra($invoice->mitra);
                 }
 
                 $affected++;
@@ -228,16 +222,36 @@ class CommissionBillingService
         ]);
 
         if ($isPastDue && $invoice->mitra && $invoice->mitra->role === 'mitra') {
-            $invoice->mitra->update([
-                'is_active' => false,
-                'is_online' => false,
-                'suspend_reason' => MitraCommissionInvoice::OVERDUE_SUSPEND_REASON,
-                'suspended_by' => 'Sistem Otomatis',
-                'suspended_at' => now(),
-            ]);
+            $this->applyOverdueLockToMitra($invoice->mitra);
         }
 
         return $invoice->fresh(['mitra']);
+    }
+
+    /**
+     * Terapkan kunci komisi overdue ke akun mitra tanpa menimpa alasan suspend manual Admin.
+     */
+    private function applyOverdueLockToMitra(User $mitra): void
+    {
+        $hasManualAdminSuspend = ! $mitra->is_active
+            && $mitra->suspend_reason !== null
+            && $mitra->suspend_reason !== MitraCommissionInvoice::OVERDUE_SUSPEND_REASON;
+
+        if ($hasManualAdminSuspend) {
+            if ($mitra->is_online) {
+                $mitra->update(['is_online' => false]);
+            }
+
+            return;
+        }
+
+        $mitra->update([
+            'is_active' => false,
+            'is_online' => false,
+            'suspend_reason' => MitraCommissionInvoice::OVERDUE_SUSPEND_REASON,
+            'suspended_by' => 'Sistem Otomatis',
+            'suspended_at' => now(),
+        ]);
     }
 
     public static function hasOverdueInvoice(User $user): bool

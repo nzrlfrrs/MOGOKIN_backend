@@ -59,10 +59,26 @@ class AuthController extends Controller
             if ($excessCount > 0) {
                 $idsToRevoke = $existingTokens->take($excessCount)->pluck('id')->all();
                 $user->tokens()->whereIn('id', $idsToRevoke)->delete();
+                $this->syncUserFcmToken($user);
             }
 
             return $user->createToken($tokenName)->plainTextToken;
         });
+    }
+
+    /**
+     * Sinkronkan kolom `users.fcm_token` agar selalu mencerminkan token perangkat
+     * yang masih aktif (atau null jika seluruh sesi sudah dicabut/logout).
+     */
+    protected function syncUserFcmToken(User $user): void
+    {
+        $fallbackToken = $user->tokens()
+            ->whereNotNull('fcm_token')
+            ->where('fcm_token', '!=', '')
+            ->latest('id')
+            ->value('fcm_token');
+
+        $user->forceFill(['fcm_token' => $fallbackToken])->save();
     }
 
     /**
@@ -550,6 +566,7 @@ class AuthController extends Controller
         $user = $request->user();
         if ($user) {
             $user->currentAccessToken()?->delete();
+            $this->syncUserFcmToken($user);
         }
 
         return response()->json([
