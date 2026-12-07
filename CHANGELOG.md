@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.22] - 2026-12-07
+
+### Fixed
+- **Backend Audit Hardening & Consistency (`#171`, PR `#172`)**:
+  - Added `$totalAmount <= 0` -> HTTP `422` validation in `MitraOrderController::storeInspection()` to prevent permanent order/account deadlocks before advancing to `menunggu_pembayaran` (cleaning up any uploaded inspection photos on rejection).
+  - Extracted `CommissionBillingService::applyOverdueLockToMitra()` so `enforceOverdue()`, `rejectPayment()`, and `approvePayment()` never overwrite or prematurely clear manual Admin account suspension metadata.
+  - Added `AuthController::syncUserFcmToken()` invoked after `logout()` and FIFO >3-device session eviction so logged-out or evicted devices no longer receive stale FCM notifications.
+  - Updated `MitraNotificationController` to filter `order_incoming` entries by `is_online`, absence of overdue commission invoices, and 15 km Haversine broadcast radius (excluding direct preferred-workshop matches), and added `payment_submitted` entries for `pending_confirmation` payments.
+  - Added 4 regression tests in `tests/Feature/AuditBackendBugfixes171Test.php` (`336/336` PHPUnit tests, `2,766` assertions).
+
+### Changed
+- Updated API health endpoint (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.22`.
+
 ## [1.6.21] - 2026-12-07
 
 ### Added
