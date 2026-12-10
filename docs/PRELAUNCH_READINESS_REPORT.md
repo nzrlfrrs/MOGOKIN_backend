@@ -71,10 +71,19 @@ Hasil terukur setelah container `v1.6.25` (`pm.max_children = 24`) live di Azure
 - **Akar Masalah (`#183`)**: `CACHE_STORE=file` pada produksi memakai `Illuminate\Cache\FileStore::increment()` yang bersifat non-atomic (`getPayload` -> `+1` -> `put` tanpa `LOCK_EX`), sehingga 20 worker PHP-FPM serentak saling menimpa counter!
 - **Perbaikan (`v1.6.26`)**: Dipasang **atomic L7 edge rate-limiting di `docker/nginx.conf`** (`limit_req_zone` shared-memory C dengan `map $http_x_forwarded_for $limit_client_ip`, `api_general` `120r/m burst=59 nodelay`, `api_auth_strict` `10r/m burst=9/14 nodelay`, `error_page 429 = @rate_limited` JSON seragam) di depan limiter per-email/per-user Laravel (*defense-in-depth*).
 
-### RUN 3 (Verifikasi Pasca-Deploy `v1.6.26`)
-Jalankan perintah yang sama setelah container `v1.6.26` aktif di Azure untuk membuktikan:
-1. Header `X-Response-Time-Ms` aktif, `Server: nginx` tanpa versi, `5xx=0`, dan latensi p95 ~500 ms.
-2. `GET /api/pricing` (75 paralel) memicu `HTTP 429` secara atomik setelah kuota burst 60.
-3. `POST /api/register` (20 paralel) memicu `HTTP 429` secara atomik setelah kuota burst 10.
-4. PHPUnit penuh PHP 8.4: **`349/349` tests (`3,011` assertions) PASSED**.
-5. Verdict akhir: **`RUN RESULT: PASSED`**.
+### RUN 3 (TERVERIFIKASI LIVE AZURE `v1.6.26` - PASSED!)
+Perintah (150 request paralel melintasi dual-CGNAT 2 IP publik lokal):
+```bash
+python scripts/prelaunch_stress_test.py \
+  --base-url https://mogokin-api.indonesiacentral.cloudapp.azure.com \
+  --concurrency 150 --register-burst 25 --workers 25 --mode safe-live --expect-429
+```
+
+Hasil nyata terukur di produksi Azure:
+- `GET /up`: `HTTP 200` (`114.2 ms`)
+- `GET /api/`: `HTTP 200` (`X-Response-Time-Ms: 20.0`, `Server: nginx` tanpa versi)
+- `GET /api/pricing` (150 paralel, 25 worker): `wall=2771.1 ms`, `p50=410.7 ms`, **`p95=568.4 ms`** (turun **6,8x** vs `v1.6.24`), `statuses={'200': 42, '429': 108}`, `5xx=0`, `net_err=0` (33 diblokir atomik di edge Nginx sebelum PHP-FPM + 75 diblokir oleh Laravel `throttle:api`).
+- `POST /api/register` (25 paralel, 25 worker): `wall=654.8 ms`, `p50=318.9 ms`, **`p95=440.5 ms`** (turun **4,4x** vs `v1.6.24`), `statuses={'422': 10, '429': 15}`, `5xx=0`, `net_err=0` (8 diblokir atomik di edge Nginx + 7 diblokir oleh Laravel `api-register`).
+- PHPUnit penuh PHP 8.4: **`349/349` tests (`3,012` assertions) PASSED**.
+- Temuan minor `v1.6.26`: `location ^~ /api/` memicu `301` trailing-slash pada `GET /api` tanpa garis miring akhir -> langsung ditutup pada `v1.6.27` dengan `location = /api`.
+- Verdict akhir: **`RUN RESULT: PASSED` (`EXIT=0`)**.
