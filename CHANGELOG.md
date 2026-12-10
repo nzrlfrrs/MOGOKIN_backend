@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.27] - 2026-12-11
+
+### Fixed
+- **Direct Exact Match `GET /api` & Live `RUN 3: PASSED` Proof**:
+  - Added `location = /api` in `docker/nginx.conf` above `location ^~ /api/` so `GET /api` (without trailing slash) returns `HTTP 200 OK` directly without Nginx's trailing-slash `301` redirect to `http://`.
+  - Recorded live Azure `RUN 3: PASSED` telemetry in `docs/PRELAUNCH_READINESS_REPORT.md` (150 parallel `/api/pricing` -> `42`x `200`, `108`x `429`, `p95=568.4ms`, `0` `5xx`; 25 parallel `/api/register` -> `10`x `422`, `15`x `429`, `p95=440.5ms`, `0` `5xx`; `349/349` PHPUnit passed).
+
 ## [1.6.26] - 2026-12-11
 
 ### Fixed
