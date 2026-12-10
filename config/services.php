@@ -37,6 +37,7 @@ return [
 
     'fcm' => [
         'credentials' => env('FCM_CREDENTIALS', env('FIREBASE_CREDENTIALS')),
+        'async' => filter_var(env('FCM_ASYNC', true), FILTER_VALIDATE_BOOL),
     ],
 
     'firebase' => [
@@ -45,6 +46,7 @@ return [
 
     'mogokin_alerts' => [
         'webhook_url' => env('MOGOKIN_ALERT_WEBHOOK_URL'),
+        'telegram_chat_id' => env('MOGOKIN_ALERT_TELEGRAM_CHAT_ID'),
         'slow_request_ms' => (int) env('MOGOKIN_SLOW_REQUEST_MS', 1500),
         'slow_query_ms' => (int) env('MOGOKIN_SLOW_QUERY_MS', 500),
         'dedupe_seconds' => (int) env('MOGOKIN_ALERT_DEDUPE_SECONDS', 60),

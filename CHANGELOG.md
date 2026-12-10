@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.28] - 2026-12-11
+
+### Added
+- **Multi-Channel Operational Alert Webhooks (Discord / Telegram / Slack) & CLI Test Command**:
+  - Upgraded `App\Services\OperationalAlertService` with automatic channel formatting for **Discord Rich Embeds** (severity-colored cards + structured fields), **Telegram Bot API HTML** (`?chat_id=...` extraction or `MOGOKIN_ALERT_TELEGRAM_CHAT_ID` with HTML escaping), and Slack/Generic JSON fallback, plus non-blocking async dispatch via `App\Jobs\SendOperationalAlertJob`.
+  - Added `php artisan mogokin:test-alert {--message=}` in `routes/console.php` to verify live webhook delivery on demand with masked URL reporting.
+- **Dedicated Supervisor Queue Worker for Async FCM Push & SMTP OTP Emails**:
+  - Added `[program:queue-worker]` running as `www-data` in `docker/supervisord.conf` (`queue:work --sleep=1 --tries=3 --backoff=5 --max-time=3600 --timeout=30 --memory=192`).
+  - Added `App\Jobs\SendFcmPushJob` (`FcmService` automatic async offload when `QUEUE_CONNECTION != sync` & `FCM_ASYNC=true`) and `App\Jobs\SendOtpMailJob` (`AuthController::requestOtp` & `forgotPassword` async offload with sync fallback preserved for tests).
+- **Async Server-Side GD Photo Optimizer**:
+  - Added `App\Services\ImageOptimizerService` & `App\Jobs\OptimizeUploadedImageJob` (native PHP GD + EXIF auto-orient, `<=1600px` downscale, atomic replacement only on real size/dimension reduction, 20 MP memory guard) hooked after commit on `ServiceRequestController::store()` and `MitraOrderController::storeInspection()`.
+- **Redis 7 Ready Container Stack & Expanded Hardening Tests**:
+  - Installed `phpredis` (`redis`) extension in `Dockerfile`, added lightweight `redis:7-alpine` (`64MB` LRU) with healthcheck and `REDIS_HOST=redis` default in `docker-compose.yml`, and updated `.env.example`, `.env.production.example`, and `docs/PRELAUNCH_READINESS_REPORT.md`.
+  - Added 4 automated tests in `tests/Feature/PrelaunchHardeningTest.php` (`353/353` PHPUnit passed, `3,042` assertions on PHP 8.4; Vite SPA `602` modules built cleanly).
+
 ## [1.6.27] - 2026-12-11
 
 ### Fixed

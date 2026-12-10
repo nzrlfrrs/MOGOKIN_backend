@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreInspectionRequest;
 use App\Http\Requests\Api\UpdateStatusRequest;
+use App\Jobs\OptimizeUploadedImageJob;
 use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
@@ -764,6 +765,9 @@ class MitraOrderController extends Controller
         }
 
         $order = $result['order'];
+        foreach ($uploadedPhotoPaths as $uploadedPath) {
+            OptimizeUploadedImageJob::dispatch('public', $uploadedPath);
+        }
         $order->load([
             'user:id,name,phone,profile_photo',
             'vehicle',

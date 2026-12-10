@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendFcmPushJob;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Kreait\Firebase\Contract\Messaging;
@@ -185,8 +186,15 @@ class FcmService
         return $stringData;
     }
 
+    protected function shouldDispatchAsync(): bool
+    {
+        return $this->messaging === null
+            && (bool) config('services.fcm.async', true)
+            && config('queue.default', 'sync') !== 'sync';
+    }
+
     /**
-     * Kirim notifikasi push FCM ke user tertentu.
+     * Kirim notifikasi push FCM ke user tertentu (otomatis via queue worker saat produksi).
      */
     public function sendToUser(User $user, string $title, string $body, array $data = []): bool
     {
@@ -198,6 +206,32 @@ class FcmService
             );
         }
 
+        if (! $this->hasValidCredentials()) {
+            return false;
+        }
+
+        $deviceTokens = $this->resolveDeviceTokens($user);
+
+        if (empty($deviceTokens)) {
+            Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
+
+            return false;
+        }
+
+        if ($this->shouldDispatchAsync()) {
+            SendFcmPushJob::dispatch($user->id, $title, $body, $data, false);
+
+            return true;
+        }
+
+        return $this->deliverNowToUser($user, $title, $body, $data);
+    }
+
+    /**
+     * Eksekusi pengiriman FCM secara langsung ke Firebase (dipanggil worker antrean atau mode sync).
+     */
+    public function deliverNowToUser(User $user, string $title, string $body, array $data = []): bool
+    {
         if (! $this->hasValidCredentials()) {
             return false;
         }
@@ -266,6 +300,32 @@ class FcmService
      * agar background handler Android dapat merender custom Live Order Progress Notification.
      */
     public function sendDataOnlyToUser(User $user, array $data): bool
+    {
+        if (! $this->hasValidCredentials()) {
+            return false;
+        }
+
+        $deviceTokens = $this->resolveDeviceTokens($user);
+
+        if (empty($deviceTokens)) {
+            Log::warning("User [{$user->id}] tidak memiliki fcm_token.");
+
+            return false;
+        }
+
+        if ($this->shouldDispatchAsync()) {
+            SendFcmPushJob::dispatch($user->id, '', '', $data, true);
+
+            return true;
+        }
+
+        return $this->deliverNowDataOnlyToUser($user, $data);
+    }
+
+    /**
+     * Eksekusi pengiriman FCM data-only secara langsung ke Firebase.
+     */
+    public function deliverNowDataOnlyToUser(User $user, array $data): bool
     {
         if (! $this->hasValidCredentials()) {
             return false;
