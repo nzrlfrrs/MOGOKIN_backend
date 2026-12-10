@@ -459,26 +459,35 @@ onUnmounted(() => {
 }
 
 .admin-select-pop-enter-active,
+.admin-select-pop-leave-active {
+    transform-origin: top center;
+}
+
+.admin-select-pop-up-enter-active,
+.admin-select-pop-up-leave-active {
+    transform-origin: bottom center;
+}
+
+.admin-select-pop-enter-active,
 .admin-select-pop-up-enter-active {
     transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .admin-select-pop-leave-active,
 .admin-select-pop-up-leave-active {
-    transition: opacity 130ms ease-out, transform 130ms ease-out;
+    transition: opacity 120ms ease-out, transform 120ms ease-out;
 }
 
 .admin-select-pop-enter-from,
 .admin-select-pop-leave-to {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-6px) scale(0.97);
 }
 
 .admin-select-pop-up-enter-from,
 .admin-select-pop-up-leave-to {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
-    transform-origin: bottom center;
+    transform: translateY(6px) scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
