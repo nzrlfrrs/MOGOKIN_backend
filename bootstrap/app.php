@@ -30,10 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(prepend: [
+            \App\Http\Middleware\MonitorApiPerformance::class,
             \App\Http\Middleware\ValidateJsonPayload::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->reportable(function (\Throwable $e): void {
+            $request = app()->bound('request') ? request() : null;
+            app(\App\Services\OperationalAlertService::class)->notifyServerException(
+                $e,
+                $request instanceof Request ? $request : null
+            );
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
@@ -78,6 +87,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     'success' => false,
                     'message' => 'Format payload JSON tidak valid atau rusak.',
                 ], 400);
+            }
+        });
+
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $headers = $e->getHeaders();
+                $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terlalu banyak permintaan. Silakan coba lagi dalam beberapa saat.',
+                    'retry_after' => $retryAfter,
+                ], 429, $headers);
             }
         });
     })->create();

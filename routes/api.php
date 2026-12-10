@@ -18,13 +18,13 @@ Route::get('/', function () {
     return response()->json([
         'success' => true,
         'message' => 'MOGOKIN API is running successfully!',
-        'version' => '1.6.23',
+        'version' => '1.6.25',
         'server_time' => now()->toIso8601String(),
     ]);
-});
+})->middleware('throttle:api');
 
 // Public Authentication Routes
-Route::post('/register', [AuthController::class, 'register']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:api-register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api-login');
 
 // OTP Authentication Routes
@@ -33,8 +33,8 @@ Route::post('/otp/verify', [AuthController::class, 'verifyOtp'])->middleware('th
 
 // Password Reset Routes (Lupa Sandi via OTP Email)
 Route::prefix('auth')->group(function () {
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:api-forgot-password');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:api-reset-password');
 });
 
 // Master Data: Problem Types (termasuk 'lainnya' sesuai revisi PBL)
@@ -50,10 +50,10 @@ Route::get('/problem-types', function () {
             ['key' => 'lainnya', 'label' => 'Masalah Lainnya', 'description' => 'Kendala mekanis atau kelistrikan lainnya di luar kategori utama'],
         ],
     ]);
-});
+})->middleware('throttle:api');
 
 // Master Data: Daftar Bengkel Mitra Terverifikasi (dibuka tanpa login)
-Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'index']);
+Route::get('/mitra', [\App\Http\Controllers\Api\MitraPublicController::class, 'index'])->middleware('throttle:api');
 
 // Konfigurasi & Estimator Tarif Panggilan Otomatis Berbasis Jarak (model Gojek/ShopeeFood, flat 24 jam)
 Route::get('/pricing', function (\Illuminate\Http\Request $request) {
@@ -79,19 +79,21 @@ Route::get('/pricing', function (\Illuminate\Http\Request $request) {
         'data' => $config,
         'estimate' => $estimate,
     ]);
-});
+})->middleware('throttle:api');
 
 // Pembaruan Otomatis Aplikasi Mobile (Cek Versi & Unduh APK Resmi)
 Route::get('/app-version', [\App\Http\Controllers\Api\AppVersionController::class, 'show'])->middleware('throttle:60,1');
 Route::get('/app-version/apk', [\App\Http\Controllers\Api\AppVersionController::class, 'downloadApk'])->middleware('throttle:20,1');
 
 // Protected Routes (Bearer Token Sanctum)
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::prefix('mitra')->group(function () {
         Route::get('/commissions', [\App\Http\Controllers\Api\MitraCommissionController::class, 'index']);
-        Route::post('/commissions/{id}/proof', [\App\Http\Controllers\Api\MitraCommissionController::class, 'uploadProof'])->whereNumber('id');
+        Route::post('/commissions/{id}/proof', [\App\Http\Controllers\Api\MitraCommissionController::class, 'uploadProof'])
+            ->whereNumber('id')
+            ->middleware('throttle:api-upload');
     });
 
     Route::middleware('active')->group(function () {
@@ -106,7 +108,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Alur Pesanan Servis Darurat
         Route::apiResource('/service-requests', \App\Http\Controllers\Api\ServiceRequestController::class)->only(['index', 'store', 'show']);
         Route::post('/service-requests/{id}/cancel', [\App\Http\Controllers\Api\ServiceRequestController::class, 'cancel']);
-        Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment']);
+        Route::post('/service-requests/{id}/payment', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storePayment'])->middleware('throttle:api-upload');
         Route::post('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'storeReview']);
         Route::put('/service-requests/{id}/review', [\App\Http\Controllers\Api\ServiceRequestController::class, 'updateReview']);
 
@@ -125,11 +127,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('mitra')->group(function () {
             Route::put('/bank-account', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateBankAccount']);
             Route::put('/operating-hours', [\App\Http\Controllers\Api\MitraProfileController::class, 'updateOperatingHours']);
-            Route::post('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'uploadQris']);
+            Route::post('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'uploadQris'])->middleware('throttle:api-upload');
             Route::delete('/qris', [\App\Http\Controllers\Api\MitraProfileController::class, 'deleteQris']);
             Route::get('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'index']);
             Route::get('/documents/{type}', [\App\Http\Controllers\Api\MitraDocumentController::class, 'show']);
-            Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload']);
+            Route::post('/documents', [\App\Http\Controllers\Api\MitraDocumentController::class, 'upload'])->middleware('throttle:api-upload');
             Route::patch('/status', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateStatus']);
             Route::patch('/location', [\App\Http\Controllers\Api\MitraStatusController::class, 'updateLocation']);
             Route::get('/earnings', [\App\Http\Controllers\Api\MitraOrderController::class, 'earnings']);
@@ -142,7 +144,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::post('/{id}/accept', [\App\Http\Controllers\Api\MitraOrderController::class, 'accept']);
                 Route::post('/{id}/decline', [\App\Http\Controllers\Api\MitraOrderController::class, 'decline']);
                 Route::patch('/{id}/status', [\App\Http\Controllers\Api\MitraOrderController::class, 'updateStatus']);
-                Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection']);
+                Route::post('/{id}/inspection', [\App\Http\Controllers\Api\MitraOrderController::class, 'storeInspection'])->middleware('throttle:api-upload');
                 Route::post('/{id}/confirm-payment', [\App\Http\Controllers\Api\MitraOrderController::class, 'confirmPayment']);
             });
         });
