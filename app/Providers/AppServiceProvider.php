@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Services\OperationalAlertService;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -93,5 +97,17 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(20)->by($key);
         });
+
+        $slowQueryMs = (int) config('services.mogokin_alerts.slow_query_ms', 500);
+        if ($slowQueryMs > 0) {
+            DB::whenQueryingForLongerThan($slowQueryMs, function (Connection $connection, QueryExecuted $event): void {
+                app(OperationalAlertService::class)->notifySlowQuery(
+                    $connection->getName(),
+                    (float) $connection->totalQueryDuration(),
+                    (float) $event->time,
+                    $event->sql
+                );
+            });
+        }
     }
 }

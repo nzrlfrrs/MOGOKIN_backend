@@ -30,10 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(prepend: [
+            \App\Http\Middleware\MonitorApiPerformance::class,
             \App\Http\Middleware\ValidateJsonPayload::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->reportable(function (\Throwable $e): void {
+            $request = app()->bound('request') ? request() : null;
+            app(\App\Services\OperationalAlertService::class)->notifyServerException(
+                $e,
+                $request instanceof Request ? $request : null
+            );
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

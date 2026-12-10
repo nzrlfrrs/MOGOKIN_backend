@@ -43,4 +43,11 @@ return [
         'credentials' => env('FIREBASE_CREDENTIALS', env('FCM_CREDENTIALS')),
     ],
 
+    'mogokin_alerts' => [
+        'webhook_url' => env('MOGOKIN_ALERT_WEBHOOK_URL'),
+        'slow_request_ms' => (int) env('MOGOKIN_SLOW_REQUEST_MS', 1500),
+        'slow_query_ms' => (int) env('MOGOKIN_SLOW_QUERY_MS', 500),
+        'dedupe_seconds' => (int) env('MOGOKIN_ALERT_DEDUPE_SECONDS', 60),
+    ],
+
 ];
