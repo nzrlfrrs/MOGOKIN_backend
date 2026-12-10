@@ -9,6 +9,8 @@ use App\Models\OrderMessage;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -189,19 +191,37 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
-            'phone' => $request->phone,
-            'workshop_name' => $request->role === 'mitra' ? $request->workshop_name : null,
-            'workshop_address' => $request->role === 'mitra' ? $request->workshop_address : null,
-            'latitude' => $request->role === 'mitra' ? $request->latitude : null,
-            'longitude' => $request->role === 'mitra' ? $request->longitude : null,
-            'is_active' => true,
-            'is_online' => false,
-        ]);
+        try {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $email,
+                'password' => Hash::make($request->password),
+                'role' => $request->role,
+                'phone' => $request->phone,
+                'workshop_name' => $request->role === 'mitra' ? $request->workshop_name : null,
+                'workshop_address' => $request->role === 'mitra' ? $request->workshop_address : null,
+                'latitude' => $request->role === 'mitra' ? $request->latitude : null,
+                'longitude' => $request->role === 'mitra' ? $request->longitude : null,
+                'is_active' => true,
+                'is_online' => false,
+            ]);
+        } catch (UniqueConstraintViolationException|QueryException $e) {
+            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            $isDuplicateEmail = $e instanceof UniqueConstraintViolationException
+                || in_array($sqlState, ['23505', '23000'], true);
+
+            if ($isDuplicateEmail && str_contains(strtolower($e->getMessage()), 'email')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validasi gagal.',
+                    'errors' => [
+                        'email' => ['Email sudah terdaftar.'],
+                    ],
+                ], 422);
+            }
+
+            throw $e;
+        }
 
         $token = $this->issueMultiDeviceToken($user, $request->input('device_name'));
 
@@ -639,8 +659,8 @@ class AuthController extends Controller
             ], 429);
         }
 
-        // Generate 6 digit angka acak
-        $code = sprintf('%06d', mt_rand(100000, 999999));
+        // Generate 6 digit angka acak secara kriptografis (CSPRNG)
+        $code = sprintf('%06d', random_int(100000, 999999));
 
         // Simpan di Cache selama 5 menit
         Cache::put('otp_' . $email, [
@@ -841,8 +861,8 @@ class AuthController extends Controller
             ], 200);
         }
 
-        // Generate 6 digit angka acak (infrastruktur yang sama dengan requestOtp)
-        $code = sprintf('%06d', mt_rand(100000, 999999));
+        // Generate 6 digit angka acak secara kriptografis (CSPRNG)
+        $code = sprintf('%06d', random_int(100000, 999999));
 
         // Reset penghitung percobaan salah saat OTP baru diterbitkan
         RateLimiter::clear('reset_password_attempts:' . $email);

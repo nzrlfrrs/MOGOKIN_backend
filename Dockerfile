@@ -28,6 +28,7 @@ RUN npm ci && npm run build && rm -rf node_modules
 
 # 4) Config files and startup script
 COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/php-fpm-www.conf /usr/local/etc/php-fpm.d/zz-mogokin.conf
 COPY docker/supervisord.conf /etc/supervisord.conf
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
