@@ -80,4 +80,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 400);
             }
         });
+
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $headers = $e->getHeaders();
+                $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terlalu banyak permintaan. Silakan coba lagi dalam beberapa saat.',
+                    'retry_after' => $retryAfter,
+                ], 429, $headers);
+            }
+        });
     })->create();

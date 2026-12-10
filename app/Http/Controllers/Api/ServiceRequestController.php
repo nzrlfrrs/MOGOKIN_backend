@@ -17,6 +17,8 @@ use App\Services\CallFeePricingService;
 use App\Services\CommissionBillingService;
 use App\Services\FcmService;
 use App\Services\FinancialService;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -128,109 +130,130 @@ class ServiceRequestController extends Controller
         }
 
         // 3. Database Transaction: Cek order aktif + Batalkan pencarian lama + Generate sequence + Insert order
+        $txResult = null;
+        $maxSequenceAttempts = 5;
+
         try {
-            $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath, $preferredMitra) {
-            // Cegah double active order pada pengendara (termasuk multi-device)
-            $ongoingOrder = ServiceRequest::where('user_id', $user->id)
-                ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
-                    'diterima',
-                    'menuju_lokasi',
-                    'tiba',
-                    'inspeksi',
-                    'menunggu_pembayaran',
-                ]))
-                ->lockForUpdate()
-                ->first();
+            for ($attempt = 1; $attempt <= $maxSequenceAttempts; $attempt++) {
+                try {
+                    $txResult = DB::transaction(function () use ($user, $vehicle, $request, $photoPath, $preferredMitra) {
+                        // Cegah double active order pada pengendara (termasuk multi-device)
+                        $ongoingOrder = ServiceRequest::where('user_id', $user->id)
+                            ->whereHas('activeStatusLog', fn ($q) => $q->whereIn('status', [
+                                'diterima',
+                                'menuju_lokasi',
+                                'tiba',
+                                'inspeksi',
+                                'menunggu_pembayaran',
+                            ]))
+                            ->lockForUpdate()
+                            ->first();
 
-            if ($ongoingOrder) {
-                return ['conflict' => $ongoingOrder];
+                        if ($ongoingOrder) {
+                            return ['conflict' => $ongoingOrder];
+                        }
+
+                        // Cegah order mencari_montir menumpuk di radar mitra saat user memesan ulang
+                        $staleSearchingOrders = ServiceRequest::where('user_id', $user->id)
+                            ->whereNull('mitra_id')
+                            ->whereHas('activeStatusLog', fn ($q) => $q->where('status', 'mencari_montir'))
+                            ->lockForUpdate()
+                            ->get();
+
+                        foreach ($staleSearchingOrders as $staleOrder) {
+                            $staleReason = 'Digantikan oleh pesanan darurat terbaru.';
+                            ServiceStatusLog::where('service_request_id', $staleOrder->id)
+                                ->where('is_active', true)
+                                ->update(['is_active' => false]);
+
+                            ServiceStatusLog::create([
+                                'service_request_id' => $staleOrder->id,
+                                'status' => 'dibatalkan',
+                                'is_active' => true,
+                                'status_at' => now(),
+                                'notes' => $staleReason,
+                            ]);
+
+                            $staleOrder->update(['cancellation_reason' => $staleReason]);
+                        }
+
+                        $todayStr = now()->format('Ymd');
+                        $prefix = "MGN-{$todayStr}-";
+
+                        // Serialisasi alokasi nomor urut harian pada PostgreSQL agar aman
+                        // meski 0 baris tersedia (order pertama hari itu) atau beban serentak.
+                        if (DB::getDriverName() === 'pgsql') {
+                            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('mogokin:service_code:' . $todayStr)]);
+                        }
+
+                        $latestToday = ServiceRequest::where('service_code', 'like', "{$prefix}%")
+                            ->orderBy('id', 'desc')
+                            ->lockForUpdate()
+                            ->first();
+
+                        $sequence = 1;
+                        if ($latestToday && preg_match('/-(\d{4})$/', $latestToday->service_code, $matches)) {
+                            $sequence = (int) $matches[1] + 1;
+                        }
+                        $serviceCode = sprintf('%s%04d', $prefix, $sequence);
+
+                        $pricingConfig = CallFeePricingService::getConfig();
+                        $initialCallFee = $preferredMitra
+                            ? CallFeePricingService::calculateFromCoords(
+                                $preferredMitra->latitude !== null ? (float) $preferredMitra->latitude : null,
+                                $preferredMitra->longitude !== null ? (float) $preferredMitra->longitude : null,
+                                (float) $request->pickup_latitude,
+                                (float) $request->pickup_longitude,
+                                $pricingConfig
+                            )['call_fee']
+                            : $pricingConfig['base_fee'];
+
+                        $order = ServiceRequest::create([
+                            'service_code' => $serviceCode,
+                            'user_id' => $user->id,
+                            'mitra_id' => null,
+                            'preferred_mitra_id' => $preferredMitra?->id,
+                            'vehicle_id' => $vehicle->id,
+                            'problem_type' => $request->problem_type,
+                            'problem_description' => $request->problem_description,
+                            'problem_photo' => $photoPath,
+                            'diagnosis' => null,
+                            'inspection_photo' => null,
+                            'pickup_address' => $request->pickup_address,
+                            'pickup_latitude' => $request->pickup_latitude,
+                            'pickup_longitude' => $request->pickup_longitude,
+                            'call_fee' => $initialCallFee,
+                            'service_fee' => 0,
+                            'total_amount' => 0,
+                            'cancellation_reason' => null,
+                        ]);
+
+                        $initialNote = $preferredMitra
+                            ? 'Pesanan baru dibuat dan diprioritaskan ke bengkel ' . ($preferredMitra->workshop_name ?: $preferredMitra->name) . '.'
+                            : 'Pesanan baru dibuat, sistem sedang mencari montir bengkel terdekat.';
+
+                        // Status awal wajib 'mencari_montir' dengan is_active=true
+                        ServiceStatusLog::create([
+                            'service_request_id' => $order->id,
+                            'status' => 'mencari_montir',
+                            'is_active' => true,
+                            'status_at' => now(),
+                            'notes' => $initialNote,
+                        ]);
+
+                        return ['order' => $order];
+                    });
+                    break;
+                } catch (UniqueConstraintViolationException|QueryException $e) {
+                    $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                    $isServiceCodeCollision = ($e instanceof UniqueConstraintViolationException || in_array($sqlState, ['23505', '23000'], true))
+                        && str_contains(strtolower($e->getMessage()), 'service_code');
+
+                    if (! $isServiceCodeCollision || $attempt >= $maxSequenceAttempts) {
+                        throw $e;
+                    }
+                }
             }
-
-            // Cegah order mencari_montir menumpuk di radar mitra saat user memesan ulang
-            $staleSearchingOrders = ServiceRequest::where('user_id', $user->id)
-                ->whereNull('mitra_id')
-                ->whereHas('activeStatusLog', fn ($q) => $q->where('status', 'mencari_montir'))
-                ->lockForUpdate()
-                ->get();
-
-            foreach ($staleSearchingOrders as $staleOrder) {
-                $staleReason = 'Digantikan oleh pesanan darurat terbaru.';
-                ServiceStatusLog::where('service_request_id', $staleOrder->id)
-                    ->where('is_active', true)
-                    ->update(['is_active' => false]);
-
-                ServiceStatusLog::create([
-                    'service_request_id' => $staleOrder->id,
-                    'status' => 'dibatalkan',
-                    'is_active' => true,
-                    'status_at' => now(),
-                    'notes' => $staleReason,
-                ]);
-
-                $staleOrder->update(['cancellation_reason' => $staleReason]);
-            }
-
-            $todayStr = now()->format('Ymd');
-            $prefix = "MGN-{$todayStr}-";
-
-            // Kunci baris terakhir hari ini dengan lockForUpdate untuk mencegah nomor urut bentrok
-            $latestToday = ServiceRequest::where('service_code', 'like', "{$prefix}%")
-                ->orderBy('id', 'desc')
-                ->lockForUpdate()
-                ->first();
-
-            $sequence = 1;
-            if ($latestToday && preg_match('/-(\d{4})$/', $latestToday->service_code, $matches)) {
-                $sequence = (int) $matches[1] + 1;
-            }
-            $serviceCode = sprintf('%s%04d', $prefix, $sequence);
-
-            $pricingConfig = CallFeePricingService::getConfig();
-            $initialCallFee = $preferredMitra
-                ? CallFeePricingService::calculateFromCoords(
-                    $preferredMitra->latitude !== null ? (float) $preferredMitra->latitude : null,
-                    $preferredMitra->longitude !== null ? (float) $preferredMitra->longitude : null,
-                    (float) $request->pickup_latitude,
-                    (float) $request->pickup_longitude,
-                    $pricingConfig
-                )['call_fee']
-                : $pricingConfig['base_fee'];
-
-            $order = ServiceRequest::create([
-                'service_code' => $serviceCode,
-                'user_id' => $user->id,
-                'mitra_id' => null,
-                'preferred_mitra_id' => $preferredMitra?->id,
-                'vehicle_id' => $vehicle->id,
-                'problem_type' => $request->problem_type,
-                'problem_description' => $request->problem_description,
-                'problem_photo' => $photoPath,
-                'diagnosis' => null,
-                'inspection_photo' => null,
-                'pickup_address' => $request->pickup_address,
-                'pickup_latitude' => $request->pickup_latitude,
-                'pickup_longitude' => $request->pickup_longitude,
-                'call_fee' => $initialCallFee,
-                'service_fee' => 0,
-                'total_amount' => 0,
-                'cancellation_reason' => null,
-            ]);
-
-            $initialNote = $preferredMitra
-                ? 'Pesanan baru dibuat dan diprioritaskan ke bengkel ' . ($preferredMitra->workshop_name ?: $preferredMitra->name) . '.'
-                : 'Pesanan baru dibuat, sistem sedang mencari montir bengkel terdekat.';
-
-            // Status awal wajib 'mencari_montir' dengan is_active=true
-            ServiceStatusLog::create([
-                'service_request_id' => $order->id,
-                'status' => 'mencari_montir',
-                'is_active' => true,
-                'status_at' => now(),
-                'notes' => $initialNote,
-            ]);
-
-                return ['order' => $order];
-            });
         } catch (\Throwable $e) {
             if ($photoPath) {
                 Storage::disk('public')->delete($photoPath);
