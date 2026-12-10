@@ -1,6 +1,6 @@
 <div align="center">
 
-  <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.24">
+  <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.25">
     <img src="docs/readme/hero-banner.svg" alt="MOGOKIN Backend Animated Banner" width="100%" />
   </a>
 
@@ -13,8 +13,8 @@
   <p><strong>On-Demand Roadside Assistance Dispatch Engine, Sanctum REST API, and Real-Time Operations Dashboard.</strong></p>
 
   <p>
-    <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.24"><img src="https://img.shields.io/badge/Gitea_Release-v1.6.24-16A34A?style=for-the-badge&logo=gitea&logoColor=white" alt="Gitea Release v1.6.24" /></a>
-    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.24"><img src="https://img.shields.io/badge/GitHub_Mirror-v1.6.24-0F172A?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Mirror v1.6.24" /></a>
+    <a href="https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.25"><img src="https://img.shields.io/badge/Gitea_Release-v1.6.25-16A34A?style=for-the-badge&logo=gitea&logoColor=white" alt="Gitea Release v1.6.25" /></a>
+    <a href="https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.25"><img src="https://img.shields.io/badge/GitHub_Mirror-v1.6.25-0F172A?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Mirror v1.6.25" /></a>
     <a href="https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login"><img src="https://img.shields.io/badge/Live_Demo-Azure_24%2F7-16A34A?style=for-the-badge&logo=microsoftazure&logoColor=white" alt="Live Demo Azure 24/7" /></a>
     <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4" /></a>
     <a href="https://laravel.com/"><img src="https://img.shields.io/badge/Laravel-12_Sanctum-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" /></a>
@@ -49,7 +49,7 @@ Built with **Laravel 12**, **Laravel Sanctum**, **Inertia v3 + Vue 3**, and **Po
 
 ## 🖼️ Visual Previews
 
-Captured from the Web Admin SPA deployment (`v1.6.24` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
+Captured from the Web Admin SPA deployment (`v1.6.25` live) at [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login):
 
 <table>
   <tr>
@@ -93,6 +93,7 @@ Captured from the Web Admin SPA deployment (`v1.6.24` live) at [mogokin-api.indo
 ### 🔐 Multi-Role Auth, Multi-Device Sync &amp; Hardening
 - **Multi-Device FIFO Sanctum Auth**: Allows up to **3 concurrent active devices** per user/partner account with per-device FCM push tokens and automatic FIFO eviction of the oldest session.
 - **HTML Email OTP &amp; Password Reset with Account Role Detection (`#158`, PR `#159`; `#173`, PR `#174`)**: Branded Opsi C urgent-first dark-banner HTML + plain-text OTP login (5-minute TTL, max 5 attempts, 60s rate limit) and isolated 10-minute password reset templates featuring inline FLORA hero artwork (`illustration_otp_hero.png`), revoking all previous Sanctum sessions on reset, returning `data.role` (`user`/`mitra`) cleanly for registered non-admin accounts (`#173` / PR `#174`) so mobile auto-switches role UI & routing seamlessly while keeping unregistered/admin forgot-password responses opaque, backed by bounded 15s SMTP timeout handling (`503` fail-loud).
+- **Pre-Launch Rate Limiting, Concurrency Safety, CSPRNG OTP &amp; Proactive Alerting (`#180`, `#181`)**: Extends rate limiting across `api-register` (10/IP, 5/email), `api-forgot-password` (10/IP), `api-reset-password` (15/IP), global `throttle:api` (120/min user, 60/min guest), and `throttle:api-upload` (20/min) with unified JSON `429` + `Retry-After` responses; switches OTP generation to `random_int()` CSPRNG; guards concurrent `register()` duplicate emails (`422`) and daily `MGN-YYYYMMDD-XXXX` sequence generation via PostgreSQL `pg_advisory_xact_lock` + bounded retry; scopes Nginx `client_max_body_size` (`25M` global, `105M` isolated to `/admin/app-release`) and tunes PHP-FPM (`pm.max_children = 24`); and adds `MonitorApiPerformance` (`X-Response-Time-Ms`), slow-query (`>=500ms`) &amp; slow-request (`>=1500ms`) + 5xx exception hooks via `OperationalAlertService` (with deduped optional webhook), `scripts/prelaunch_stress_test.py`, and `docs/PRELAUNCH_READINESS_REPORT.md`.
 - **Strict Trust-Boundary Guards, Audit Consistency (`#171`, PR `#172`), Dual-Key Rate-Limiting (`PR #166`), Private Document Streaming (`#151`) &amp; Overdue Commission Enforcement**: Enforces dual-key `email + IP` rate-limiting (`api-login`, `api-otp-request`, `api-otp-verify`) resistant to `X-Forwarded-For` spoofing, locks re-uploads of `approved` workshop KYC documents (`422`) and cleans legacy `public` disk files (`PR #166`), prevents zero-total inspection order deadlocks (`#171` / PR `#172`), protects manual Admin suspensions from overdue billing overwrites, syncs `users.fcm_token` on logout and FIFO eviction, filters partner notification feeds by online status, overdue guard, 15 km radius, and pending payment confirmations, blocks `admin` role on mobile APIs (`403`), blocks unverified partners from toggling Online (`mitra_unverified`), blocks overdue partners on `MitraOrderController` (`403 commission_overdue`), excludes overdue workshops from `GET /api/mitra` while exposing `operational_hours` &amp; `emergency_24h`, rejects overdue `preferred_mitra_id` (`422`), serves partner KYC status (`GET /api/mitra/documents`) and owner-only private document streams (`GET /api/mitra/documents/{type}`) with MIME-safe hardened uploads &amp; old-file cleanup, sanitizes Leaflet popup DOM &amp; SVG fallbacks, and permits selective login/profile reads for commission-overdue partners so they can settle invoices cleanly.
 
 ### 💳 Direct-Payment Reconciliation &amp; 10% Commission Billing
@@ -101,7 +102,7 @@ Captured from the Web Admin SPA deployment (`v1.6.24` live) at [mogokin-api.indo
 - **Automated Monthly Commission Billing**: Includes `mitra_commission_invoices`, scheduled Artisan commands (`commissions:generate` &amp; `commissions:enforce-overdue`), hardened `MitraCommissionController::uploadProof()` (MIME-detected extensions, 8-hex random filenames, DB-failure rollback, and safe old-proof cleanup), partner invoice APIs (`/api/mitra/commissions`), and Web Admin approval/rejection with automatic account reactivation.
 
 ### 🖥️ 100% Web Admin SPA &amp; Cloud Operations
-- **Inertia v3 + Vue 3 Dashboard (`v1.6.24`)**: Zero-reload SPA featuring a full-viewport responsive executive login split screen (`100dvh`, sunlit FLORA AI urban dispatch studio `16:9` showcase `#169`, clean email placeholder `#164`, consistent across `1366x768 @ 125%` through `1920x1080`), multi-tab session-expiry detection with a clean **"Anda Telah Keluar"** redirect dialog (`401` + `X-Mogokin-Session-Expired` + cross-tab `localStorage` sync), outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), **spatial-origin dropdown transitions (`AdminSelect.vue` top/bottom origin &amp; `AdminLayout.vue` `profile-pop` `top right`) + consistent `scale(0.96)` tactile button press (`#177` / PR `#178`)**, Overview analytics + full-width **6-color Leaflet operational fleet map (`#155`, `#162`: Siaga `#10B981`, OTW `#2563EB`, Inspeksi `#F59E0B`, Bayar `#7C3AED`, Luring `#64748B`, inline pulsing `36x36` SOS `#E11D2E` pins, dashed active-order route lines, side-by-side pin offset on arrival, sticky-topbar scroll clearance, and TKP GPS sync on `tiba`)** with interactive legend &amp; `Tugas` drawer tab (15s polling, weather HUD, and `Semua Pin` adaptive fit-bounds reset), live **Distance Call Fee Management (`/admin/tarif`)**, **Mobile APK Release &amp; Auto-Update Distribution (`/admin/app-release`, `GET /api/app-version`, `GET /api/app-version/apk` with SHA-256 verification and `100M` Nginx/PHP upload support `#175`)**, Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, formatted method badges, CSV export, and corporate A4 landscape Print/PDF report with official MOGOKIN letterhead, readable filters, status/method breakdown, and grand total footer), redesigned `Users/Index.vue` &amp; `Users/Show.vue` with real profile avatars, formatted weekly hours, QRIS zoom preview, &amp; modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), scroll-safe elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, **UAS Roleplay Demo Script &amp; Live Azure Account Verification (`docs/ROLEPLAY_DEMO_UAS.md`, `#148` / PR `#179`)**, and Activity Audit Trail.
+- **Inertia v3 + Vue 3 Dashboard (`v1.6.25`)**: Zero-reload SPA featuring a full-viewport responsive executive login split screen (`100dvh`, sunlit FLORA AI urban dispatch studio `16:9` showcase `#169`, clean email placeholder `#164`, consistent across `1366x768 @ 125%` through `1920x1080`), multi-tab session-expiry detection with a clean **"Anda Telah Keluar"** redirect dialog (`401` + `X-Mogokin-Session-Expired` + cross-tab `localStorage` sync), outer-layer desktop collapsible sidebar toggle (`240px` / `76px` with smooth transitions), **spatial-origin dropdown transitions (`AdminSelect.vue` top/bottom origin &amp; `AdminLayout.vue` `profile-pop` `top right`) + consistent `scale(0.96)` tactile button press (`#177` / PR `#178`)**, Overview analytics + full-width **6-color Leaflet operational fleet map (`#155`, `#162`: Siaga `#10B981`, OTW `#2563EB`, Inspeksi `#F59E0B`, Bayar `#7C3AED`, Luring `#64748B`, inline pulsing `36x36` SOS `#E11D2E` pins, dashed active-order route lines, side-by-side pin offset on arrival, sticky-topbar scroll clearance, and TKP GPS sync on `tiba`)** with interactive legend &amp; `Tugas` drawer tab (15s polling, weather HUD, and `Semua Pin` adaptive fit-bounds reset), live **Distance Call Fee Management (`/admin/tarif`)**, **Mobile APK Release &amp; Auto-Update Distribution (`/admin/app-release`, `GET /api/app-version`, `GET /api/app-version/apk` with SHA-256 verification and `100M` Nginx/PHP upload support `#175`)**, Order Timeline Details, responsive Workshop Verification, Transaction Reconciliation (integer Rupiah, formatted method badges, CSV export, and corporate A4 landscape Print/PDF report with official MOGOKIN letterhead, readable filters, status/method breakdown, and grand total footer), redesigned `Users/Index.vue` &amp; `Users/Show.vue` with real profile avatars, formatted weekly hours, QRIS zoom preview, &amp; modalized Suspend with inline validation, `AdminConfirmModal.vue` (`danger`/`warning`/`info`/`success`), scroll-safe elevated `AdminSelect.vue` (`z-index: 10050`), Commission Billing (`/admin/komisi` animated rejection &amp; `Teleport` proof modals), auto/manual refresh, **UAS Roleplay Demo Script &amp; Live Azure Account Verification (`docs/ROLEPLAY_DEMO_UAS.md`, `#148` / PR `#179`)**, and Activity Audit Trail.
 - **24/7 Production Infrastructure**: Containerized with PHP 8.4-FPM Alpine, Nginx, Supervisor, and PostgreSQL 16; deployed on **Azure Indonesia Central (Jakarta)** via Dokploy HTTPS with automated daily PostgreSQL backups (`scripts/backup.sh`, 02:00 WIB cron, 14-day retention).
 
 ---
@@ -146,29 +147,30 @@ mogokin_backend/
 │   │   ├── Controllers/
 │   │   │   ├── Admin/               # Inertia SPA controllers (Overview, Pricing, AppRelease, Verification, Commission, ActivityLog, Users, Orders, Transactions)
 │   │   │   └── Api/                 # REST API controllers (Auth, AppVersion, ServiceRequest, MitraOrder, MitraCommission, MitraNotification, UserNotification, Message, Vehicle, Pricing)
-│   │   ├── Middleware/              # EnsureUserIsAdmin, EnsureUserIsActive, HandleInertiaRequests, ValidateJsonPayload
+│   │   ├── Middleware/              # EnsureUserIsAdmin, EnsureUserIsActive, HandleInertiaRequests, MonitorApiPerformance, ValidateJsonPayload
 │   │   └── Requests/Api/            # FormRequest validators (5 MB image MIME checks, preferred_mitra_id, payments, multi-photo inspection)
 │   ├── Mail/                        # OtpVerificationMail (HTML + plain-text inline assets)
 │   ├── Models/                      # User, Vehicle, Verification, ServiceRequest, ServiceStatusLog, ServiceItem, Payment, Review, MitraCommissionInvoice, AdminActivityLog, AppSetting
 │   ├── Observers/                   # ServiceStatusLogObserver (triggers multi-device FCM push alerts)
-│   └── Services/                    # FinancialService (10%/90% split), CallFeePricingService, MobileReleaseService, CommissionBillingService, FcmService, UasMitraAssetSyncService
+│   └── Services/                    # FinancialService (10%/90% split), CallFeePricingService, MobileReleaseService, OperationalAlertService, CommissionBillingService, FcmService, UasMitraAssetSyncService
 ├── database/
 │   ├── migrations/                  # 31 schema migrations (PostgreSQL 16 & SQLite compatible)
 │   └── seeders/                     # DatabaseSeeder & DemoScenarioSeeder (default admin, rider, verified/pending workshops)
-├── docker/                          # nginx.conf, supervisord.conf, entrypoint.sh (auto storage:link, migrate, optimize)
+├── docker/                          # nginx.conf (scoped 25M/105M upload), php-fpm-www.conf (24 workers), supervisord.conf, entrypoint.sh
 ├── docs/
 │   ├── DEPLOY.md                    # Azure Dokploy & Docker Compose production deployment runbook
+│   ├── PRELAUNCH_READINESS_REPORT.md # Pre-launch hardening matrix, stress-test proof & honest trade-offs (#181)
 │   ├── ROLEPLAY_DEMO_UAS.md         # 4-member UAS Roleplay Demo script & live Azure account audit (#148)
 │   ├── SWIMLANE_SCENARIO_TESTING_BACKEND.md # 6 UML 2.5 Swimlane Activity Diagrams & Scenario/Integration Testing (#147)
 │   ├── diagrams/                    # 6 static SVG UML swimlanes (SCN-01..SCN-06) & printable PNG-export HTML gallery
 │   └── readme/                      # Animated SVG hero banner &amp; live Web Admin screenshots
 ├── resources/js/
 │   ├── components/admin/            # Reusable Vue 3 components (AdminConfirmModal, AdminSelect, MetricCard, StatusPill, Pagination, ToastStack, TableSkeleton, EmptyState)
-│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.24), cross-tab session guard, pending counter badge, and animated profile dropdown
+│   ├── layouts/AdminLayout.vue      # Outer-toggle collapsible SPA sidebar (v1.6.25), cross-tab session guard, pending counter badge, and animated profile dropdown
 │   └── pages/Admin/                 # 10 Inertia Vue 3 modules (Overview, Pricing, AppRelease, Verifications, Transactions, Commissions, ActivityLogs, Users, Notifications, Orders)
 ├── routes/                          # api.php (REST endpoints), web.php (Admin SPA), console.php (commission schedulers)
-├── scripts/backup.sh                # Non-interactive cron PostgreSQL backup script with 14-day retention
-├── tests/Feature/                   # 342 automated PHPUnit feature, security &amp; regression tests (API + Web Admin)
+├── scripts/                         # backup.sh (cron PostgreSQL backup) & prelaunch_stress_test.py (concurrency & 429 verifier)
+├── tests/Feature/                   # 349 automated PHPUnit feature, security &amp; hardening tests (API + Web Admin)
 ├── Dockerfile                       # Multi-stage PHP 8.4-FPM Alpine + Vite 8 production build
 └── docker-compose.yml               # App + PostgreSQL 16 stack with healthchecks & persistent volumes
 ```
@@ -245,7 +247,7 @@ Developed by **Team PBL-202601-07 (IK-2B)**, D3 Teknik Informatika, **Politeknik
 - **Suko Tyas Pernanda, S.ST., M.Cs.** (Mobile Programming)
 
 **Related Resources:**
-- 🌿 Primary Gitea Releases (Polines): [kai/mogokin-web-laravel/releases (v1.6.24)](https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.24) &middot; [GitHub Mirror](https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.24)
+- 🌿 Primary Gitea Releases (Polines): [kai/mogokin-web-laravel/releases (v1.6.25)](https://git.informatikapolines.id/kai/mogokin-web-laravel/releases/tag/v1.6.25) &middot; [GitHub Mirror](https://github.com/nzrlfrrs/MOGOKIN_backend/releases/tag/v1.6.25)
 - 📱 Mobile Flutter Repository: [kai/mogokin-mobile-flutter (Gitea Primary)](https://git.informatikapolines.id/kai/mogokin-mobile-flutter) &middot; [UnnamedPeople-Chin/mogokin-app (GitHub Mirror)](https://github.com/UnnamedPeople-Chin/mogokin-app)
 - 🌐 Live Web Admin &amp; API: [mogokin-api.indonesiacentral.cloudapp.azure.com](https://mogokin-api.indonesiacentral.cloudapp.azure.com/admin/login)
 - 📊 Public Project Timeline: [unnamedpeople-chin.github.io/mogokin-timeline](https://unnamedpeople-chin.github.io/mogokin-timeline/)

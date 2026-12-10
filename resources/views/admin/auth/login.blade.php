@@ -602,7 +602,7 @@
 
             <div class="showcase-footer">
                 <span>PBL-202601-07 Polines</span>
-                <span>Portal Administrator v1.6.23</span>
+                <span>Portal Administrator v1.6.25</span>
             </div>
         </section>
 

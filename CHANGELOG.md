@@ -2,8 +2,30 @@
 
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.6.25] - 2026-12-11
+
+### Security & Hardening
+- **Pre-Launch API Rate Limiting, Concurrency Safety, CSPRNG OTP & Nginx/PHP-FPM Hardening (`#180`)**:
+  - Added named rate limiters in `AppServiceProvider` and wired `routes/api.php`: `api-register` (10/min IP & 5/min email), `api-forgot-password` (10/min IP), `api-reset-password` (15/min IP), global `throttle:api` (120/min authenticated user, 60/min guest IP), and `api-upload` (20/min per user/IP on KYC documents, QRIS, commission proof, payment proof, and multi-photo inspection uploads), with unified JSON `429` + `Retry-After` rendering in `bootstrap/app.php`.
+  - Wrapped `AuthController::register()` `User::create()` in unique-email race handling (returns HTTP `422` instead of `500`), replaced `mt_rand()` with `random_int(100000, 999999)` for OTP login & password reset, and hardened `ServiceRequestController::store()` daily `MGN-YYYYMMDD-XXXX` sequence generation with PostgreSQL `pg_advisory_xact_lock` + 5-attempt unique-collision retry.
+  - Scoped `client_max_body_size` in `docker/nginx.conf` to `25M` globally (`server_tokens off`, `30s` body/send timeouts) with `105M` isolated strictly to `location = /admin/app-release` (direct `fastcgi_pass`), and added `docker/php-fpm-www.conf` raising PHP-FPM workers from default `5` to `pm.max_children = 24`.
+
+### Added
+- **Proactive Observability, Stress-Test Suite & Pre-Launch Readiness Report (`#181`)**:
+  - Added `App\Services\OperationalAlertService` & `App\Http\Middleware\MonitorApiPerformance` (`X-Response-Time-Ms` header, slow-request `>=1500ms` alert, `DB::whenQueryingForLongerThan` `>=500ms` alert, reportable 5xx exception alert, and deduplicated optional webhook via `MOGOKIN_ALERT_WEBHOOK_URL`).
+  - Added `tests/Feature/PrelaunchHardeningTest.php` (7 hardening/observability tests), `scripts/prelaunch_stress_test.py` (parallel concurrency & rate-limit verifier), and `docs/PRELAUNCH_READINESS_REPORT.md` documenting verified safeguards alongside honest remaining trade-offs.
+
+### Changed
+- Updated API health version (`routes/api.php`), Web Admin SPA sidebar & login versions (`AdminLayout.vue`, `login.blade.php`), `README.md`, and animated `docs/readme/hero-banner.svg` to `v1.6.25`.
+
+## [1.6.24] - 2026-12-10
+
+### Added
+- **Web Admin Motion Polish & UAS Roleplay Demo Script (`#177`, PR `#178`; `#148`, PR `#179`)**:
+  - Applied spatial-origin transitions to `AdminSelect.vue` (`top`/`bottom` flip) and `AdminLayout.vue` (`profile-pop` `top right`), plus consistent `scale(0.96)` tactile button press across Web Admin SPA buttons.
+  - Added 4-member UAS Roleplay Demo Script & live Azure account audit in `docs/ROLEPLAY_DEMO_UAS.md`.
 
 ## [1.6.23] - 2026-12-07
 
