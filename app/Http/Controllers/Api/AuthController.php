@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendOtpMailJob;
 use App\Mail\OtpVerificationMail;
 use App\Models\MitraCommissionInvoice;
 use App\Models\OrderMessage;
@@ -673,9 +674,13 @@ class AuthController extends Controller
         // Catat di log server (selalu tercatat di storage/logs/laravel.log untuk kemudahan demo)
         Log::info("MOGOKIN OTP Code for [{$user->email}]: {$code} (berlaku 5 menit)");
 
-        // Kirim email HTML professional via Mailable
+        // Kirim email HTML professional via antrean background (produksi) atau sinkron (testing/sync)
         try {
-            Mail::to($user->email)->send(new \App\Mail\OtpVerificationMail($code, $user->name, $user->email, 'login'));
+            if (config('queue.default', 'sync') !== 'sync') {
+                SendOtpMailJob::dispatch($code, $user->name, $user->email, 'login', 5);
+            } else {
+                Mail::to($user->email)->send(new OtpVerificationMail($code, $user->name, $user->email, 'login'));
+            }
         } catch (\Throwable $e) {
             Log::error("Gagal mengirim email OTP untuk [{$user->email}]: " . $e->getMessage());
 
@@ -880,15 +885,19 @@ class AuthController extends Controller
         // Catat di log server (infrastruktur yang sama dengan requestOtp)
         Log::info("MOGOKIN Reset Password OTP Code for [{$user->email}]: {$code} (berlaku 10 menit)");
 
-        // Kirim email HTML yang sama dengan alur OTP login.
+        // Kirim email HTML via antrean background (produksi) atau sinkron (testing/sync)
         try {
-            Mail::send(new OtpVerificationMail(
-                $code,
-                $user->name,
-                $user->email,
-                'password_reset',
-                10
-            ));
+            if (config('queue.default', 'sync') !== 'sync') {
+                SendOtpMailJob::dispatch($code, $user->name, $user->email, 'password_reset', 10);
+            } else {
+                Mail::send(new OtpVerificationMail(
+                    $code,
+                    $user->name,
+                    $user->email,
+                    'password_reset',
+                    10
+                ));
+            }
         } catch (\Throwable $e) {
             Log::error("Gagal mengirim email OTP reset password untuk [{$user->email}]: " . $e->getMessage());
 

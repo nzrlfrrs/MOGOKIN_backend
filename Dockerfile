@@ -5,7 +5,7 @@ RUN apk add --no-cache nginx supervisor su-exec nodejs npm
 
 # PHP extensions Laravel commonly needs
 COPY --from=ghcr.io/mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_pgsql bcmath gd zip intl exif pcntl opcache sodium
+RUN install-php-extensions pdo_pgsql bcmath gd zip intl exif pcntl opcache sodium redis
 
 # Production PHP settings + upload limit
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \

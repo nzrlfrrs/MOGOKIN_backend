@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StorePaymentRequest;
 use App\Http\Requests\Api\StoreReviewRequest;
 use App\Http\Requests\Api\StoreServiceRequestRequest;
+use App\Jobs\OptimizeUploadedImageJob;
 use App\Models\OrderMessage;
 use App\Models\Payment;
 use App\Models\Review;
@@ -278,6 +279,9 @@ class ServiceRequestController extends Controller
         }
 
         $serviceRequest = $txResult['order'];
+        if ($photoPath) {
+            OptimizeUploadedImageJob::dispatch('public', $photoPath);
+        }
         $serviceRequest->load([
             'vehicle',
             'preferredMitra:id,name,phone,workshop_name,workshop_address,latitude,longitude,profile_photo',
