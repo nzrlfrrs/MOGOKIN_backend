@@ -24,22 +24,26 @@ Dokumen ini merangkum hasil audit, hardening keamanan/konkurensi, observability 
 - **[PASS] Scoped Big-Upload Guard & PHP-FPM Concurrency Tuning (`#180`)**:
   - `docker/nginx.conf`: `server_tokens off`, `client_max_body_size 25M` secara global untuk melindungi seluruh rute API dari payload raksasa, sementara batas `105M` dibatasi eksklusif pada `location = /admin/app-release` (direct `fastcgi_pass` tanpa internal redirect).
   - `docker/php-fpm-www.conf`: pool PHP-FPM dinaikkan dari default Alpine `5` worker menjadi `pm.max_children = 24` (`start_servers = 4`, `min_spare_servers = 3`, `max_spare_servers = 8`, `max_requests = 500`).
-- **[PASS] Proactive Failure & Slow-Request Alerting (`#181`)**:
+- **[PASS] Proactive Failure & Slow-Request Alerting + Multi-Channel Webhook (`#181`, `v1.6.28`)**:
   - `MonitorApiPerformance` menambahkan header `X-Response-Time-Ms` pada setiap respons API dan memicu `[MOGOKIN_ALERT][SLOW_REQUEST]` bila durasi >= `MOGOKIN_SLOW_REQUEST_MS` (default `1500 ms`).
   - `AppServiceProvider` memantau akumulasi query database lambat melalui `DB::whenQueryingForLongerThan` (`MOGOKIN_SLOW_QUERY_MS`, default `500 ms`).
-  - `bootstrap/app.php` (`$exceptions->reportable`) melaporkan exception server `5xx` melalui `OperationalAlertService` (mengabaikan `4xx`/validasi/auth normal), dengan dukungan webhook opsional `MOGOKIN_ALERT_WEBHOOK_URL` dan deduplikasi `Cache::add` (`60s`) agar tidak terjadi badai alert.
+  - `bootstrap/app.php` (`$exceptions->reportable`) melaporkan exception server `5xx` melalui `OperationalAlertService` (mengabaikan `4xx`/validasi/auth normal), dengan auto-format **Discord Rich Embed** (warna per severity), **Telegram Bot API HTML** (`?chat_id=...` atau `MOGOKIN_ALERT_TELEGRAM_CHAT_ID`), dan **Slack/Generic JSON**, pengiriman async via `SendOperationalAlertJob`, deduplikasi `Cache::add` (`60s`), serta perintah uji `php artisan mogokin:test-alert`.
+- **[PASS] Dedicated Supervisor Queue Worker untuk SMTP OTP, Push FCM & Alert Webhook (`v1.6.28`)**:
+  - `docker/supervisord.conf` menjalankan worker antrean khusus `[program:queue-worker]` sebagai `www-data` (`artisan queue:work --sleep=1 --tries=3 --backoff=5 --max-time=3600 --timeout=30 --memory=192`).
+  - `FcmService` (`SendFcmPushJob`), `AuthController` (`SendOtpMailJob`), dan `OperationalAlertService` (`SendOperationalAlertJob`) otomatis mengantrekan pengiriman I/O eksternal saat `QUEUE_CONNECTION != sync` agar worker PHP-FPM tidak pernah tertahan oleh latensi SMTP Gmail atau Google FCM.
+- **[PASS] Redis 7 Ready Stack & Async Server-Side GD Photo Optimizer (`v1.6.28`)**:
+  - `Dockerfile` menambahkan ekstensi `phpredis` (`redis`) dan `docker-compose.yml` menyertakan layanan ringan `redis:7-alpine` (`--maxmemory 64mb --maxmemory-policy allkeys-lru --save ""`, healthcheck `redis-cli ping`, default `REDIS_HOST=redis`) sehingga `CACHE_STORE=redis` siap aktif kapan saja di belakang atomic Nginx `limit_req_zone`.
+  - `ImageOptimizerService` + `OptimizeUploadedImageJob` (native PHP GD + EXIF auto-orient, tanpa dependensi baru) otomatis memperkecil foto keluhan dan foto inspeksi > `1600px` secara asinkron dengan penggantian atomik hanya saat ukuran/dimensi benar-benar berkurang.
 
 ---
 
 ### Still Shaky / Keterbatasan & Trade-Off yang Jujur
 - **[WATCH] Password Reset `data.role` (Trade-Off UX Mobile)**:
-  - `POST /api/auth/forgot-password` tetap menyertakan `data.role` (`user`/`mitra`) bagi email non-admin yang terdaftar karena layar `ForgotPasswordScreen` Flutter memakainya untuk auto-detect tema dan navigasi peran (`PasswordResetTest`). Risiko enumerasi dimitigasi dengan batas `3 req / 15 menit` per email + `10 req / menit` per IP. Untuk hardening tingkat perbankan di fase pasca-UAS, `data.role` dapat dipindahkan agar baru dikembalikan pada tahap `reset-password` setelah OTP terverifikasi.
-- **[WATCH] Pengiriman SMTP Email & Push FCM Masih Sinkron**:
-  - `Mail::send` (OTP) dan panggilan HTTP FCM masih berjalan di dalam proses request PHP-FPM dengan timeout terbatas, belum dipindahkan ke worker queue terpisah (`php artisan queue:work` di Supervisor). Bila SMTP Gmail mengalami lonjakan latensi, worker PHP-FPM tertahan hingga timeout; namun kini terdeteksi dini oleh `MonitorApiPerformance`.
-- **[WATCH] Arsitektur Single-Container & Cache Berbasis Database**:
-  - Deployment Azure saat ini memakai 1 container app (`nginx + php-fpm`) + PostgreSQL 16 (`CACHE_STORE=database`). Untuk trafik organik skala besar (>5.000 user aktif serentak), jalur upgrade yang disarankan adalah migrasi `CACHE_STORE`/`SESSION_DRIVER` ke Redis, menambah worker queue terpisah, dan memasang auto-scaling horizontal di belakang load balancer.
-- **[WATCH] Big File Uploads Non-APK (Foto 4x5 MB)**:
-  - Endpoint inspeksi mengizinkan hingga 4 foto x 5 MB (maksimum 20 MB per request, sesuai batas global Nginx `25M`). Kompresi gambar saat ini bertumpu pada klien Flutter; jika nanti dibuka untuk klien web publik, kompresi/resize sisi server (GD/Imagick) pada background job disarankan untuk menghemat disk.
+  - `POST /api/auth/forgot-password` tetap menyertakan `data.role` (`user`/`mitra`) bagi email non-admin yang terdaftar karena layar `ForgotPasswordScreen` Flutter (`v1.6.22+35`) memakainya untuk auto-detect tema dan navigasi peran (`PasswordResetTest`). Risiko enumerasi dimitigasi dengan atomic Nginx `api_auth_strict` (`10/min` per IP) + Laravel `3 req / 15 menit` per email + CSPRNG `random_int()` + `hash_equals()`. Untuk hardening tingkat perbankan di fase pasca-UAS, `data.role` dapat dipindahkan agar baru dikembalikan pada tahap `reset-password` setelah OTP terverifikasi (perlu sinkronisasi rilis Mobile).
+- **[WATCH] Aktivasi Env Webhook & Redis pada Dokploy Azure**:
+  - Seluruh dukungan kode Discord/Telegram webhook (`MOGOKIN_ALERT_WEBHOOK_URL`) dan container `redis:7-alpine` sudah terpasang penuh di stack `v1.6.28`; admin cukup mengisi URL webhook Discord/Telegram di tab Environment Dokploy lalu menjalankan `php artisan mogokin:test-alert` untuk mengaktifkan notifikasi langsung ke ponsel, serta menyetel `CACHE_STORE=redis` bila ingin memindahkan cache aplikasi dari file/DB ke Redis.
+- **[WATCH] Arsitektur Single-Node VM Azure**:
+  - Deployment Azure saat ini berjalan di 1 VPS (container `app` + `db` PostgreSQL 16 + `redis` 7). Sangat memadai untuk kebutuhan demo UAS hingga ribuan pengguna harian; untuk skala nasional (>10.000 user aktif serentak), jalur upgrade berikutnya adalah multi-node app di belakang load balancer + managed PostgreSQL/Redis.
 
 ---
 
@@ -84,6 +88,6 @@ Hasil nyata terukur di produksi Azure:
 - `GET /api/`: `HTTP 200` (`X-Response-Time-Ms: 20.0`, `Server: nginx` tanpa versi)
 - `GET /api/pricing` (150 paralel, 25 worker): `wall=2771.1 ms`, `p50=410.7 ms`, **`p95=568.4 ms`** (turun **6,8x** vs `v1.6.24`), `statuses={'200': 42, '429': 108}`, `5xx=0`, `net_err=0` (33 diblokir atomik di edge Nginx sebelum PHP-FPM + 75 diblokir oleh Laravel `throttle:api`).
 - `POST /api/register` (25 paralel, 25 worker): `wall=654.8 ms`, `p50=318.9 ms`, **`p95=440.5 ms`** (turun **4,4x** vs `v1.6.24`), `statuses={'422': 10, '429': 15}`, `5xx=0`, `net_err=0` (8 diblokir atomik di edge Nginx + 7 diblokir oleh Laravel `api-register`).
-- PHPUnit penuh PHP 8.4: **`349/349` tests (`3,012` assertions) PASSED**.
+- PHPUnit penuh PHP 8.4 (`v1.6.28`): **`353/353` tests (`3,042` assertions) PASSED** (termasuk 11 test hardening/async/webhook/GD optimizer di `PrelaunchHardeningTest`).
 - Temuan minor `v1.6.26`: `location ^~ /api/` memicu `301` trailing-slash pada `GET /api` tanpa garis miring akhir -> langsung ditutup pada `v1.6.27` dengan `location = /api`.
 - Verdict akhir: **`RUN RESULT: PASSED` (`EXIT=0`)**.
