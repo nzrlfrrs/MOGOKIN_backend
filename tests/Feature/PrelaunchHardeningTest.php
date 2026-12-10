@@ -186,6 +186,11 @@ class PrelaunchHardeningTest extends TestCase
         $this->assertStringContainsString('client_max_body_size 25M;', $nginxConf);
         $this->assertStringContainsString('location = /admin/app-release', $nginxConf);
         $this->assertStringContainsString('client_max_body_size 105M;', $nginxConf);
+        $this->assertStringContainsString('limit_req_zone $limit_client_ip zone=api_general:10m', $nginxConf);
+        $this->assertStringContainsString('limit_req_zone $limit_client_ip zone=api_auth_strict:10m', $nginxConf);
+        $this->assertStringContainsString('limit_req_status 429;', $nginxConf);
+        $this->assertStringContainsString('location = /api/register', $nginxConf);
+        $this->assertStringContainsString('location ^~ /api/', $nginxConf);
 
         $phpFpmConf = file_get_contents(base_path('docker/php-fpm-www.conf'));
         $this->assertIsString($phpFpmConf);
