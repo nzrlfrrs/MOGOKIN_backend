@@ -22,3 +22,24 @@ Artisan::command('commissions:enforce-overdue', function () {
     $count = app(\App\Services\CommissionBillingService::class)->enforceOverdue();
     $this->info("Berhasil menandai {$count} tagihan menunggak dan menonaktifkan akun terkait.");
 })->purpose('Tandai tagihan komisi lewat jatuh tempo sebagai overdue dan nonaktifkan akun mitra');
+
+Artisan::command('mogokin:test-alert {--message=}', function () {
+    $customMessage = $this->option('message');
+    $result = app(\App\Services\OperationalAlertService::class)->sendTestAlert(
+        is_string($customMessage) && trim($customMessage) !== '' ? trim($customMessage) : null
+    );
+
+    if (! $result['ok']) {
+        $this->error('Gagal mengirim alert uji: ' . ($result['error'] ?? 'Kesalahan tidak diketahui.'));
+
+        return 1;
+    }
+
+    $this->info(sprintf(
+        'Alert uji terkirim ke %s (HTTP %d).',
+        $result['target'],
+        $result['status'] ?? 200
+    ));
+
+    return 0;
+})->purpose('Kirim pesan uji ke webhook alert operasional (Discord/Telegram/Slack/HTTP)');
