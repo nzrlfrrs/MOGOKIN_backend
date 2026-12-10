@@ -491,42 +491,44 @@ onUnmounted(() => {
                         </svg>
                     </button>
 
-                    <div v-if="profileMenuOpen" class="profile-dropdown" role="menu">
-                        <div class="profile-dropdown-header">
-                            <div class="profile-dropdown-name">{{ user?.name ?? 'Admin MOGOKIN' }}</div>
-                            <div class="profile-dropdown-email">{{ user?.email ?? 'admin@mogokin.id' }}</div>
-                        </div>
+                    <Transition name="profile-pop">
+                        <div v-if="profileMenuOpen" class="profile-dropdown" role="menu">
+                            <div class="profile-dropdown-header">
+                                <div class="profile-dropdown-name">{{ user?.name ?? 'Admin MOGOKIN' }}</div>
+                                <div class="profile-dropdown-email">{{ user?.email ?? 'admin@mogokin.id' }}</div>
+                            </div>
 
-                        <div class="profile-dropdown-divider" />
+                            <div class="profile-dropdown-divider" />
 
-                        <Link
-                            v-if="user?.id"
-                            :href="`/admin/administrators/${user.id}`"
-                            class="profile-dropdown-item"
-                            role="menuitem"
-                            @click="closeProfileMenu"
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                <circle cx="12" cy="7" r="4" />
-                            </svg>
-                            <span>Lihat Detail Akun Admin</span>
-                        </Link>
-
-                        <div class="profile-dropdown-divider" />
-
-                        <form action="/admin/logout" method="POST" @submit="handleLogoutSubmit">
-                            <input type="hidden" name="_token" :value="csrfToken">
-                            <button type="submit" class="profile-dropdown-item profile-dropdown-item--danger" role="menuitem">
+                            <Link
+                                v-if="user?.id"
+                                :href="`/admin/administrators/${user.id}`"
+                                class="profile-dropdown-item"
+                                role="menuitem"
+                                @click="closeProfileMenu"
+                            >
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                    <polyline points="16 17 21 12 16 7" />
-                                    <line x1="21" y1="12" x2="9" y2="12" />
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
                                 </svg>
-                                <span>Keluar</span>
-                            </button>
-                        </form>
-                    </div>
+                                <span>Lihat Detail Akun Admin</span>
+                            </Link>
+
+                            <div class="profile-dropdown-divider" />
+
+                            <form action="/admin/logout" method="POST" @submit="handleLogoutSubmit">
+                                <input type="hidden" name="_token" :value="csrfToken">
+                                <button type="submit" class="profile-dropdown-item profile-dropdown-item--danger" role="menuitem">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                        <polyline points="16 17 21 12 16 7" />
+                                        <line x1="21" y1="12" x2="9" y2="12" />
+                                    </svg>
+                                    <span>Keluar</span>
+                                </button>
+                            </form>
+                        </div>
+                    </Transition>
                 </div>
             </header>
 
@@ -608,7 +610,11 @@ onUnmounted(() => {
     border: 1px solid transparent;
     background: transparent;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.profile-trigger:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 .profile-trigger:hover,
@@ -652,6 +658,23 @@ onUnmounted(() => {
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
     padding: 6px;
     z-index: 60;
+    transform-origin: top right;
+}
+
+.profile-pop-enter-active {
+    transform-origin: top right;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.profile-pop-leave-active {
+    transform-origin: top right;
+    transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+.profile-pop-enter-from,
+.profile-pop-leave-to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
 }
 
 .profile-dropdown-header {
@@ -811,15 +834,15 @@ onUnmounted(() => {
     font-weight: 700;
     font-family: inherit;
     cursor: pointer;
-    transition: background-color 0.15s ease, transform 0.08s ease;
+    transition: background-color 0.15s ease, transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .session-expired-btn:hover {
     background: #142b52;
 }
 
-.session-expired-btn:active {
-    transform: scale(0.99);
+.session-expired-btn:active:not(:disabled) {
+    transform: scale(0.96);
 }
 
 .session-expired-btn:focus-visible {
@@ -830,6 +853,18 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
     .session-expired-dialog {
         animation: none;
+    }
+
+    .profile-pop-enter-active,
+    .profile-pop-leave-active {
+        transition: opacity 100ms ease-out;
+    }
+
+    .profile-pop-enter-from,
+    .profile-pop-leave-to,
+    .profile-trigger:active,
+    .session-expired-btn:active {
+        transform: none;
     }
 }
 </style>
