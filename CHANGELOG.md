@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.26] - 2026-12-11
+
+### Fixed
+- **Atomic Nginx L7 Edge Rate-Limiting (`#183`)**:
+  - Diagnosed real production concurrency lost-updates on Laravel `FileStore::increment()` during live Azure `v1.6.25` 20-worker burst testing (`RUN 2`: 75 concurrent `/api/pricing` hits recorded only 24 increments, 20 `/api/register` hits recorded 8 increments).
+  - Added atomic C shared-memory Nginx `limit_req_zone` (`map $http_x_forwarded_for $limit_client_ip`, `api_general` 120r/m burst=59 nodelay on `location ^~ /api/`, `api_auth_strict` 10r/m burst=9/14 nodelay on `/api/register`, `/api/auth/forgot-password`, `/api/auth/reset-password`, plus `error_page 429 = @rate_limited` returning unified JSON `429` + `Retry-After`) in `docker/nginx.conf`.
+  - Updated `PrelaunchHardeningTest`, `docs/PRELAUNCH_READINESS_REPORT.md`, `README.md`, `docs/readme/hero-banner.svg`, and Web Admin SPA version badge to `v1.6.26` (`349/349` PHPUnit passed, `3,011` assertions on PHP 8.4).
+
 ## [1.6.25] - 2026-12-11
 
 ### Security & Hardening

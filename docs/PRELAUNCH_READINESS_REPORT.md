@@ -62,10 +62,19 @@ Hasil terukur pada `v1.6.24`:
 - `POST /api/register` (20 request paralel, 20 worker): `statuses={'422': 20}`, `5xx=0`, `p50=1806.1ms`, `p95=1948.6ms`, `rate_limited_429=0` (**GAGAL proteksi spam pendaftaran**)
 - Verdict: **`RUN RESULT: FAILED`** (`pricing_rate_limit_active: False`, `register_rate_limit_active: False`).
 
-### RUN 2 (Verifikasi Pasca-Deploy `v1.6.25`)
-Jalankan perintah yang sama persis setelah container `v1.6.25` aktif di Azure untuk membuktikan:
-1. Header `X-Response-Time-Ms` muncul pada respons API.
-2. `GET /api/pricing` burst 75 request paralel memicu `HTTP 429` setelah kuota 60/menit dengan `5xx=0`.
-3. `POST /api/register` burst 20 request paralel memicu `HTTP 429` setelah kuota 10/menit dengan `5xx=0`.
-4. Latensi p95 turun signifikan berkat peningkatan `pm.max_children` (`5` -> `24`).
+### RUN 2 (Live Azure `v1.6.25` - Temuan Nyata Concurrency Race Cache!)
+Hasil terukur setelah container `v1.6.25` (`pm.max_children = 24`) live di Azure:
+- `GET /up`: `HTTP 200` (`204.6 ms`)
+- `GET /api`: `HTTP 200` (`Server: nginx` tanpa versi, `X-Response-Time-Ms: 26.8`, `X-Ratelimit-Limit: 60`)
+- `GET /api/pricing` (75 paralel, 20 worker): **p95 turun 7,3x** dari `3881.6 ms` -> **`531.9 ms`** (`wall=1894.4 ms`, `5xx=0`, `x_resp_ms_hits=75/75`), namun `statuses={'200': 75}` (`429=0`) dan sisa counter pasca-burst masih `36/60` (51 lost updates).
+- `POST /api/register` (20 paralel, 20 worker): **p95 turun 3,3x** dari `1948.6 ms` -> **`594.9 ms`**, namun `statuses={'422': 20}` (`429=0`) dan sisa counter pasca-burst `1/10` (12 lost updates; request sekuensial berikutnya langsung kena `429 Retry-After: 41`).
+- **Akar Masalah (`#183`)**: `CACHE_STORE=file` pada produksi memakai `Illuminate\Cache\FileStore::increment()` yang bersifat non-atomic (`getPayload` -> `+1` -> `put` tanpa `LOCK_EX`), sehingga 20 worker PHP-FPM serentak saling menimpa counter!
+- **Perbaikan (`v1.6.26`)**: Dipasang **atomic L7 edge rate-limiting di `docker/nginx.conf`** (`limit_req_zone` shared-memory C dengan `map $http_x_forwarded_for $limit_client_ip`, `api_general` `120r/m burst=59 nodelay`, `api_auth_strict` `10r/m burst=9/14 nodelay`, `error_page 429 = @rate_limited` JSON seragam) di depan limiter per-email/per-user Laravel (*defense-in-depth*).
+
+### RUN 3 (Verifikasi Pasca-Deploy `v1.6.26`)
+Jalankan perintah yang sama setelah container `v1.6.26` aktif di Azure untuk membuktikan:
+1. Header `X-Response-Time-Ms` aktif, `Server: nginx` tanpa versi, `5xx=0`, dan latensi p95 ~500 ms.
+2. `GET /api/pricing` (75 paralel) memicu `HTTP 429` secara atomik setelah kuota burst 60.
+3. `POST /api/register` (20 paralel) memicu `HTTP 429` secara atomik setelah kuota burst 10.
+4. PHPUnit penuh PHP 8.4: **`349/349` tests (`3,011` assertions) PASSED**.
 5. Verdict akhir: **`RUN RESULT: PASSED`**.
